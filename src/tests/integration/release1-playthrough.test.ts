@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kingdomView, prepView, suggestedArmy, trainQuote } from '../../application/view';
 import type { GameBuildingId } from '../../content/game/types';
-import { G, army, commander, harness, repo } from '../fixtures/game';
+import { G, army, harness, repo } from '../fixtures/game';
 
 const HOUR = 3_600_000;
 
@@ -15,7 +15,7 @@ describe('Release 1 playthrough using only player commands', () => {
     const plan: GameBuildingId[] = ['bahayHari', 'minahan', 'kamalig', 'sanayan', 'palayan'];
     let hours = 0;
     for (; hours < 24 * 14 && s.document.stageStars.some((x) => x === 0); hours++) {
-      const v = kingdomView(G, s.document, commander);
+      const v = kingdomView(G, s.document);
       const next = plan.find((id) => (v.buildings.find((b) => b.id === id)?.level ?? 0) < (id === 'minahan' || id === 'kamalig' ? 1 : 2));
       if (next) s.upgrade(next);
       if (!next || next === 'palayan') {
@@ -24,7 +24,7 @@ describe('Release 1 playthrough using only player commands', () => {
       }
       const stage = s.document.stageStars.indexOf(0) + 1;
       const troops = suggestedArmy(s.document.army.available, v.army.cap);
-      if (prepView(G, s.document, { stage, troops, formation: 'hanay' }, commander).outlook === 'likely') s.fight(stage, troops, 'hanay');
+      if (prepView(G, s.document, { stage, troops, formation: 'hanay' }).outlook === 'likely') s.fight(stage, troops, 'hanay');
       h.time.pass(HOUR);
       s.tick();
     }

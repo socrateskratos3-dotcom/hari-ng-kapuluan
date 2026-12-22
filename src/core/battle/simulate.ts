@@ -3,6 +3,7 @@ import { TROOP_TYPES } from './troops';
 import { BATTLE_SCHEMA_VERSION } from './types';
 import type { BattleEvent, ResolverInput, BattleResult, EndReason, Side, SideResult, SideSetup, SideSnapshot } from './types';
 import { createPrng } from './prng';
+import { skillEffect } from './skills';
 import { splitCasualties } from './casualties';
 
 /**
@@ -30,9 +31,6 @@ export function matchup(rules: BattleRules, g: TroopType, h: TroopType): number 
   if (rules.counters[g] === h) return rules.counterAdvantage;
   if (rules.counters[h] === g) return rules.counterDisadvantage;
   return 1;
-}
-export function skillEffect(base: number, rarityScale: number, level: number, growth: number): number {
-  return base * rarityScale * (1 + growth * (level - 1));
 }
 export function morale(rules: BattleRules, s: SideSetup): number {
   return s.starving ? rules.starvationMorale : 1;

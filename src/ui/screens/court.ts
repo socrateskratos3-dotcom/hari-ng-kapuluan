@@ -3,7 +3,7 @@ import { painting } from '../art';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
-import { APT, BLD, HERO, RES, clock, num } from '../text';
+import { APT, BLD, HERO, SKILL, RES, clock, num } from '../text';
 import { heirsSection } from './heirs';
 import { guide } from './screens';
 
@@ -52,25 +52,30 @@ export function heroesScreen(v: KingdomView): string {
 export const familyScreen = (v: KingdomView): string => `<div class="head"><h2>Family</h2></div><div class="body"><h3>Consorts</h3><div class="people-grid">${card('hiyas', 'Hiyas', trustWord(v.consorts.hiyas))}
   <div class="person empty"><span><b>Others will come</b><small>Each with her own story</small></span></div></div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p>${heirsSection(v)}</div>`;
 
-export function personSheet(v: KingdomView, id: PersonId, attributes: Readonly<Record<string, number>>): [string, string] {
+export function personSheet(v: KingdomView, id: PersonId): [string, string] {
   if (id === 'hiyas') return consortSheet(v, id);
+  const h = v.heroes.find((x) => x.id === id);
+  if (!h) return ['', ''];
+  const names: [keyof typeof h.attributes, string][] = [['lakas', 'Lakas'], ['liksi', 'Liksi'], ['tatag', 'Tatag'], ['talino', 'Talino'], ['pamumuno', 'Pamumuno']];
+  const busy = h.post !== null || h.teaches !== null;
+  const war = `<div class="attrs">${names.map(([k, n]) => `<div><small>${n}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
+    ${h.skill ? `<div class="panel"><b class="gold">${SKILL[h.skill.id][0]}</b><p>When leading, in rounds 2 and 6: ${SKILL[h.skill.id][1](Math.round(h.skill.effect * 100))}.</p></div>` : ''}
+    ${!h.joined ? note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`) : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { kind: 'primary', wide: true, off: busy })}
+    ${h.joined && busy ? `<p class="sub">${HERO[id]} has a duty at court and cannot go to battle until called back.</p>` : ''}`;
   if (id === 'lapuLapu') {
     return ['Lapu-Lapu', `${painting('lapuLapu', 'large', 'Artist’s idea of Lapu-Lapu, a tattooed Visayan warrior with a red headwrap and kampilan')}<p class="sub">Chief of Mactan</p>
       <div class="panel"><b class="gold">Based on history</b><p>He was a chief of Mactan who refused to submit to Ferdinand Magellan. Magellan was killed in the battle there on April 27, 1521.</p></div>
-      <div class="panel"><b class="gold">Imagined for this game</b><p>His face, clothes, tattoos and words. No portrait from his lifetime is known.</p></div>${v.heroes.find((h) => h.id === 'lapuLapu')?.joined ? note('info', 'He can hold a court post. He cannot lead your army yet.') : note('info', 'Win Stage 1 and he will join your court.')}${button('Court posts', 'posts', { wide: true })}`];
+      <div class="panel"><b class="gold">Imagined for this game</b><p>His face, clothes, tattoos and words. No portrait from his lifetime is known.</p></div>${war}${button('Court posts', 'posts', { wide: true })}`];
   }
   if (id !== 'bagwis') {
     const t = IMAGINED[id];
-    const h = v.heroes.find((x) => x.id === id);
-    const best = v.posts.list.filter((p) => h && p.affinity === h.heroClass).map((p) => BLD[p.building][0]).join(' or ');
+    const best = v.posts.list.filter((p) => p.affinity === h.heroClass).map((p) => BLD[p.building][0]).join(' or ');
     return [HERO[id], `${painting(id, 'large', t.alt)}<p class="sub">${t.role}</p><p>${t.about}</p>
-      <div class="panel"><b class="gold">At court</b><p>Best posted at ${best}.${h?.subject ? ` Can teach an heir ${APT[h.subject][0]} (${APT[h.subject][1]}).` : ''}</p></div>
-      ${h?.joined ? '' : note('info', `Win Stage ${h?.joinsAfterStage} to welcome ${HERO[id]} to your court.`)}<p class="sub">An original character, imagined for this game.</p>${button('Court posts', 'posts', { wide: true })}`];
+      <div class="panel"><b class="gold">At court</b><p>Best posted at ${best}.${h.subject ? ` Can teach an heir ${APT[h.subject][0]} (${APT[h.subject][1]}).` : ''}</p></div>
+      ${war}<p class="sub">An original character, imagined for this game.</p>${button('Court posts', 'posts', { wide: true })}`];
   }
-  const names: [string, string][] = [['lakas', 'Lakas'], ['liksi', 'Liksi'], ['tatag', 'Tatag'], ['talino', 'Talino'], ['pamumuno', 'Pamumuno']];
   return ['Bagwis', `${painting('bagwis', 'large', 'Bagwis, a young captain in blue with a spear and shield')}<div class="row"><span class="sub">River-guard captain · Mandirigma · Ilaya</span><span><b class="lv">Lv 1</b> ${icon('i-star', 18, 'gold')}</span></div>
-    <div class="attrs">${names.map(([k, n]) => `<div><small>${n}</small><b>${attributes[k] ?? 0}</b></div>`).join('')}</div>
-    <div class="panel"><b class="gold">Sugod</b><p>In rounds 2 and 6, your whole army attacks 30% harder for that round.</p></div>${button('Open army', 'army', { wide: true })}`];
+    ${war}${button('Open army', 'army', { wide: true })}`];
 }
 
 const trustWord = (c: Bond): string => (c.status === 'consort' ? 'Your consort' : c.status === 'friend' ? 'Your friend and counselor'

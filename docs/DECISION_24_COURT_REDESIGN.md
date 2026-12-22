@@ -47,7 +47,7 @@ New numbers (trust, post bonuses, heir limits with several consorts) are **not s
 Semi-realistic 3D-anime render, warm natural light, waist-up portrait, 2:3. Clothing, weapons and buildings draw on Philippine sources; no Chinese, Japanese, Korean or European costume or architecture. Samples: `art-samples/lapu-lapu-v1.jpg`, `art-samples/consort-v2.jpg` (v2 replaces v1's high collar and glass lamps). Both are AI-generated and have had no historical or cultural review.
 
 ## 7. Built so far
-Throne room home, Heroes and Consorts screens, painted Bagwis, Lapu-Lapu and Hiyas (first consort; name and story provisional). Lapu-Lapu cannot lead an army.
+Throne room home, Heroes and Consorts screens, painted Bagwis, Lapu-Lapu and Hiyas (first consort; name and story provisional). At first only Bagwis could lead an army.
 
 Royal judging follows SYS §20: from Kingdom 2, one petition every 8 h, three waiting at most, and a Habag/Higpit axis that never changes stats. Twelve petitions. **PROVISIONAL — NOT CANON:** every amount except the famine example, the ±20 thresholds, the fixed order, and the first petition arriving at once. Ugnayan effects wait for Diplomacy. Save format is now v3; older saves are upgraded.
 
@@ -57,7 +57,9 @@ Courtship: Hiyas has six saved scenes. Some wait for a Stage 2 win, three judgme
 
 Heirs (SYS §23): births at Kingdom 4, 7 and 9, aptitudes, growth stages, tutors, regent and marshal follow the spec. Envoy is not built because Diplomacy does not exist yet, and no Pantas or Mandaragat hero exists, so only Digma could be taught at first. The Consorts tab is now Family. **PROVISIONAL — NOT CANON:** without a consort the heir is a child of the court taken into the family; Hiyas's aptitudes (55/40/70); the six names; one heir per role, changeable at any time; no penalty below 50; lessons start at the Child stage and may continue in adulthood; a tutor cannot also hold a post or lead the army. Save format v6.
 
-Two more heroes, both painted: Marikit (Bible H02, Pantas; joins free after Stage 1, SYS §8) and Habagat (H06, Mandaragat). Heirs can now learn all three aptitudes. Both can hold posts and teach, but cannot lead an army. **PROVISIONAL — NOT CANON:** Habagat joins after Stage 3, because summons and Guest Heroes are not built; their ages, looks and descriptions. No save change.
+Two more heroes, both painted: Marikit (Bible H02, Pantas; joins free after Stage 1, SYS §8) and Habagat (H06, Mandaragat). Heirs can now learn all three aptitudes. Both can hold posts and teach. **PROVISIONAL — NOT CANON:** Habagat joins after Stage 3, because summons and Guest Heroes are not built; their ages, looks and descriptions. No save change.
+
+Choosing a leader (the user answered "yes"): any hero who has joined and has no court duty can lead the army. **This replaces Decision 18C item 2 (Bagwis as the sole commander).** Attributes follow SYS §9 and active skills SYS §11 at level 1: Sugod (Bagwis, Lapu-Lapu), Tuso (Marikit), Daluyong (Habagat). Still without lieutenants, passives, command skills, leveling or stars. **PROVISIONAL — NOT CANON:** Lapu-Lapu's strength, which comes from his provisional rarity. Save format v7.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

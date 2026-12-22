@@ -6,7 +6,8 @@ import {
   NO_BONUSES, appoint, aptitude, checkBattle, fightStage, heirStage, nameHeir, productionBonuses, roleBonus, setRole, setTutor, simulate, welcomeHeirs,
   type Heir, type Outcome,
 } from '../../core/index';
-import { G, T0, army, commander, fresh, harness, levels, rich, upgrade, withTroops } from '../fixtures/game';
+import { BAGWIS_ATTRIBUTES } from '../fixtures/battle';
+import { G, T0, army, fresh, harness, levels, rich, upgrade, withTroops } from '../fixtures/game';
 
 const D = 24 * 3_600_000;
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
@@ -69,7 +70,7 @@ describe('lessons', () => {
     expect(code(appoint(G, d, 'sanayan', 'bagwis', at))).toBe('HERO_BUSY');
     expect(code(setTutor(G, ok(appoint(G, family(heir()), 'sanayan', 'lapuLapu', at)), 0, 'lapuLapu', at))).toBe('HERO_BUSY');
     const order = { stage: 1, troops: army(10), formation: 'hanay' as const };
-    expect(checkBattle(G, withTroops(d, army(10)), order, commander)).toMatchObject({ code: 'COMMANDER_AWAY' });
+    expect(checkBattle(G, withTroops(d, army(10)), order)).toMatchObject({ code: 'COMMANDER_AWAY' });
   });
 });
 
@@ -91,13 +92,13 @@ describe('adult roles', () => {
     expect(roleBonus(G, d, 'marshal', now)).toBeCloseTo(0.05, 12);
     const order = { stage: 1, troops: army(40, 40), formation: 'hanay' as const };
     const hit = (s: SaveDocument): number => {
-      const r = fightStage(G, s, order, commander, now);
+      const r = fightStage(G, s, order, now);
       if (!r.ok) throw new Error(r.code);
       const e = r.report.result.events.find((x) => x.type === 'attack' && x.side === 'player');
       return e?.type === 'attack' ? e.damage : 0;
     };
     expect(hit(d) / hit({ ...d, heirs: [] })).toBeCloseTo(1.05, 10);
-    const side = { troops: army(1), commander: commander.attributes, lieutenants: [], formation: 'hanay' as const, strength: 1, starving: false, passives: [] };
+    const side = { troops: army(1), commander: BAGWIS_ATTRIBUTES, lieutenants: [], formation: 'hanay' as const, strength: 1, starving: false, passives: [] };
     for (const attackBonus of [-0.1, NaN, Infinity]) expect(() => simulate(G.battle, { stage: 1, player: { ...side, attackBonus } }, 1)).toThrow();
   });
 });
@@ -131,7 +132,7 @@ describe('heirs in saves', () => {
     const again = h.make();
     await again.start();
     expect(again.takeWelcomeBack()?.family).toEqual([{ type: 'heirGrown', name: 'Dayaw', stage: 'adult' }]);
-    expect(kingdomView(G, again.document, commander).heirs[0]?.aptitudes.find((a) => a.id === 'digma')?.taught).toBe(11);
+    expect(kingdomView(G, again.document).heirs[0]?.aptitudes.find((a) => a.id === 'digma')?.taught).toBe(11);
   });
 });
 const repoText = async (d: SaveDocument): Promise<string> => (await import('../fixtures/game')).repo().exportText(d);

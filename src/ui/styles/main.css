@@ -129,3 +129,8 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 @media (min-height: 701px) { .paint.large { height: min(38dvh, 420px); } }
 
 .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .skills { display: grid; gap: 12px; }
+
+.leaders { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.leader { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 6px 4px 8px; border: 2px solid transparent; border-radius: 14px; background: #ffffff0d; color: inherit; font: inherit; }
+.leader .paint { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; object-fit: cover; object-position: 50% 12%; } .leader b { font-size: 13px; } .leader small { font-size: 12px; }
+.leader[aria-pressed="true"] { border-color: var(--gold); } .leader:disabled { opacity: .55; }

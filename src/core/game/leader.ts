@@ -1,0 +1,33 @@
+import type { Attributes } from '../../content/battle/types';
+import type { HeroId } from '../../content/heroes/roster';
+import type { GameRules } from '../../content/game/types';
+import type { ActiveSetup } from '../battle/types';
+import { heroJoined, postOf, tutorOf } from './posts';
+import type { GameState, Outcome } from './state';
+
+export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup }
+
+/** SYS §9 attributes at star 1, and the SYS §11 active skill at skill level 1 (18C item 3). */
+export function commanderFor(rules: GameRules, id: HeroId): Commander {
+  const r = rules.heroes;
+  const { heroClass, rarity, level } = r.roster[id];
+  const { primary, secondary, skillScale } = r.attributes[rarity];
+  const at = (k: keyof Attributes): number => {
+    const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;
+    return base + growth * (level - 1);
+  };
+  const skill = r.active[heroClass];
+  return {
+    attributes: { lakas: at('lakas'), tatag: at('tatag'), liksi: at('liksi'), talino: at('talino'), pamumuno: at('pamumuno') },
+    ...(skill ? { active: { id: skill, level: 1, rarityScale: skillScale } } : {}),
+  };
+}
+
+/** SYS §13: a hero with a court post, or teaching an heir, cannot go to battle. */
+export const heroBusy = (s: GameState, id: HeroId): boolean => postOf(s, id) !== null || tutorOf(s, id) !== null;
+
+export function setLeader<S extends GameState>(rules: GameRules, s: S, id: HeroId): Outcome<S> {
+  if (!Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, s, id)) return { ok: false, code: 'HERO_ABSENT' };
+  if (heroBusy(s, id)) return { ok: false, code: 'HERO_BUSY' };
+  return { ok: true, state: { ...s, leader: id } };
+}

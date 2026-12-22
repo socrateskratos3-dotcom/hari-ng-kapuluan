@@ -13,3 +13,4 @@ export * from './game/court';
 export * from './game/posts';
 export * from './game/consorts';
 export * from './game/heirs';
+export * from './game/leader';

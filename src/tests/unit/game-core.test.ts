@@ -5,7 +5,7 @@ import {
   type Outcome,
 } from '../../core/index';
 import type { SaveDocument } from '../../application/save-document';
-import { G, T0, army, commander, fresh, levels, rich, withTroops } from '../fixtures/game';
+import { G, T0, army, fresh, levels, rich, withTroops } from '../fixtures/game';
 
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
 const code = (r: Outcome<SaveDocument>): string => (r.ok ? 'ok' : r.code);
@@ -87,23 +87,23 @@ describe('training (SYS §14)', () => {
 describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
   const ready = withTroops(levels(fresh(), {}, 1), army(40, 40));
   const order = { stage: 1, troops: army(40, 40), formation: 'hanay' as const };
-  it('ArmyCap is 150 + 5 x Pamumuno + 50 x Sanayan level', () => expect(armyCap(G, ready, commander)).toBe(240));
+  it('ArmyCap is 150 + 5 x Pamumuno + 50 x Sanayan level', () => expect(armyCap(G, ready)).toBe(240));
   it('rewards follow the first-clear table', () => {
     expect(firstClearReward(G, 1)).toEqual({ resources: { palay: 85, kahoy: 85, ginto: 110 }, aralSmall: 2, panawagan: 1 });
     expect(firstClearReward(G, 4)).toEqual({ resources: { palay: 160, kahoy: 160, ginto: 200 }, aralSmall: 3, panawagan: 1 });
   });
   it('refuses locked stages, locked formations and impossible armies', () => {
-    const c = (o: object) => checkBattle(G, ready, { ...order, ...o }, commander)?.code;
+    const c = (o: object) => checkBattle(G, ready, { ...order, ...o })?.code;
     expect(c({})).toBeUndefined();
     for (const stage of [0, 2, 5, 1.5]) expect(c({ stage })).toBe('STAGE_LOCKED');
     expect(c({ formation: 'sibat' })).toBe('FORMATION_LOCKED');
     expect(c({ formation: 'toString' })).toBe('FORMATION_LOCKED');
     expect(c({ troops: army() })).toBe('EMPTY_ARMY');
     expect(c({ troops: army(41) })).toBe('NOT_ENOUGH_TROOPS');
-    expect(checkBattle(G, withTroops(ready, army(300)), { ...order, troops: army(241) }, commander)?.code).toBe('OVER_ARMY_CAP');
+    expect(checkBattle(G, withTroops(ready, army(300)), { ...order, troops: army(241) })?.code).toBe('OVER_ARMY_CAP');
   });
   it('a win conserves troops, unlocks the next stage and pays the first clear once', () => {
-    const r = fightStage(G, ready, order, commander, T0);
+    const r = fightStage(G, ready, order, T0);
     if (!r.ok) throw new Error(r.code);
     const p = r.report.result.player;
     expect(r.report.result.winner).toBe('player');
@@ -113,7 +113,7 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
     expect(r.state.inventory).toEqual({ panawagan: 4, aralSmall: 2 });
     expect(r.state.economy.resources).toMatchObject({ palay: 585, kahoy: 385, ginto: 310 });
     expect(stageUnlocked(r.state, 2)).toBe(true);
-    const again = fightStage(G, withTroops(r.state, army(200)), { ...order, troops: army(200) }, commander, T0);
+    const again = fightStage(G, withTroops(r.state, army(200)), { ...order, troops: army(200) }, T0);
     if (!again.ok) throw new Error(again.code);
     expect(again.report.reward).toBeNull();
     expect(again.state.inventory).toEqual(r.state.inventory);
@@ -121,7 +121,7 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
     expect(again.state.stageStars[0]).toBe(Math.max(r.report.result.stars, again.report.result.stars));
   });
   it('a loss pays nothing and unlocks nothing', () => {
-    const r = fightStage(G, ready, { ...order, troops: army(5) }, commander, T0);
+    const r = fightStage(G, ready, { ...order, troops: army(5) }, T0);
     if (!r.ok) throw new Error(r.code);
     expect(r.report.result.winner).toBe('enemy');
     expect(r.report.reward).toBeNull();
@@ -129,7 +129,7 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
     expect(r.state.economy.resources).toEqual(ready.economy.resources);
   });
   it('wounded return exactly 20 minutes later and eat meanwhile', () => {
-    const r = fightStage(G, ready, order, commander, T0);
+    const r = fightStage(G, ready, order, T0);
     if (!r.ok) throw new Error(r.code);
     expect(recoverWounded(r.state, T0 + min(20) - 1).state).toBe(r.state);
     const healed = recoverWounded(r.state, T0 + min(20)).state;

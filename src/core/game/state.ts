@@ -36,6 +36,8 @@ export interface GameState {
   readonly posts: PostsState;
   readonly consorts: Readonly<Record<ConsortId, Bond>>;
   readonly heirs: readonly Heir[];
+  /** The hero who leads the army. */
+  readonly leader: HeroId;
 }
 export interface Heir {
   /** null until the player has chosen. */
@@ -132,6 +134,6 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     stageStars: rules.battle.stages.map(() => 0),
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [],
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader,
   };
 }

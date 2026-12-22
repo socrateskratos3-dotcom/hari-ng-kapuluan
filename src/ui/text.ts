@@ -1,4 +1,4 @@
-import type { Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { ActiveSkillId, Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
 export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
   palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
@@ -31,6 +31,13 @@ export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = 
 export const POST: Record<PostBonus, string> = {
   palay: 'more Palay', kahoy: 'more Kahoy', bakal: 'more Bakal', ginto: 'more harbor Ginto', dangal: 'more Dangal',
   tahananTax: 'more Ginto from your people', trainingTime: 'less training time',
+};
+/** Skill name, what it does for a round, and the battle line when a leader uses it. */
+export const SKILL: Record<ActiveSkillId, readonly [name: string, effect: (pct: number) => string, call: string]> = {
+  sugod: ['Sugod', (n) => `your army attacks ${n}% harder`, 'calls the charge. Your army attacks harder.'],
+  tuso: ['Tuso', (n) => `enemy attacks are ${n}% weaker`, 'springs a trick. The enemy attacks weaken.'],
+  daluyong: ['Daluyong', (n) => `enemy defense is ${n}% lower`, 'strikes like a wave. The enemy guard breaks.'],
+  hasik: ['Hasik', (n) => `your army defends ${n}% better`, 'raises the defenses. Your army stands firm.'],
 };
 export const STAGE: Record<HeirStage, string> = { infant: 'Infant', child: 'Child', youth: 'Youth', adult: 'Adult' };
 export const APT: Record<Aptitude, readonly [name: string, gloss: string]> = {
@@ -82,7 +89,7 @@ export function refusalText(r: Refusal): string {
     case 'HERO_ABSENT': return 'That hero is not free for this post.';
     case 'SEATS_FULL': return 'Every court seat is taken. Call someone back first.';
     case 'ALREADY_POSTED': return 'That hero already holds this post.';
-    case 'COMMANDER_AWAY': return 'Bagwis is busy at court, so your army has no leader.';
+    case 'COMMANDER_AWAY': return 'Your leader is busy at court. Choose another, or call them back.';
     case 'NOT_FREE_TO_MEET': return 'She has her own work to do right now.';
     case 'STORY_LOCKED': return 'She is not ready to talk about that yet.';
     case 'NO_HEIR': return 'That is no longer possible for this heir.';

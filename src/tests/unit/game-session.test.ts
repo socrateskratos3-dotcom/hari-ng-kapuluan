@@ -5,7 +5,7 @@ import { kingdomView, prepView, suggestedArmy, trainQuote } from '../../applicat
 import { NO_BONUSES } from '../../core/index';
 import { MemoryBlobStore } from '../../infrastructure/persistence/memory-blob-store';
 import { WebCryptoHasher } from '../../infrastructure/persistence/sha256-hasher';
-import { G, T0, army, commander, fresh, harness, levels, repo, rich, withTroops } from '../fixtures/game';
+import { G, T0, army, fresh, harness, levels, repo, rich, withTroops } from '../fixtures/game';
 
 const MIN = 60_000;
 const H = 60 * MIN;
@@ -180,7 +180,7 @@ describe('GameSession', () => {
 
 describe('views', () => {
   it('explain why an upgrade is blocked and what it improves', () => {
-    const v = kingdomView(G, fresh(), commander);
+    const v = kingdomView(G, fresh());
     const b = (id: string) => v.buildings.find((x) => x.id === id)!;
     expect(b('minahan').next?.refusal).toMatchObject({ code: 'NEEDS_KINGDOM_LEVEL' });
     expect(b('kamalig').next?.effect).toEqual([['storage', 1500, 2500], ['offlineHours', 8, 8.5]]);
@@ -191,7 +191,7 @@ describe('views', () => {
   it('quote training and battle preparation from the rules', () => {
     const d = withTroops(levels(rich(fresh()), {}, 1), army(200, 100));
     expect(trainQuote(G, d, 'bantay', 10)).toMatchObject({ cost: { palay: 60, kahoy: 30, bakal: 20 }, max: 250, refusal: null });
-    const p = prepView(G, d, { stage: 1, troops: army(150, 90), formation: 'hanay' }, commander);
+    const p = prepView(G, d, { stage: 1, troops: army(150, 90), formation: 'hanay' });
     expect(p).toMatchObject({ enemy: { total: 75, strength: 1 }, cap: 240, outlook: 'likely', refusal: null });
     expect(p.counters.talim).toBe('bantay');
     const s = suggestedArmy(d.army.available, 240);

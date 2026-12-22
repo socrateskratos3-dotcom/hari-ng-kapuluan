@@ -2,7 +2,6 @@ import './ui/styles/main.css';
 import { GameSession } from './application/game-session';
 import { SAVE_SCHEMA_VERSION, parseSaveDocument, type SaveDocument } from './application/save-document';
 import { GAME_RULES } from './content/game/rules';
-import { BAGWIS_ACTIVE, BAGWIS_ATTRIBUTES } from './content/heroes/bagwis';
 import { SystemClock } from './infrastructure/clock/system-clock';
 import { migrationsFor } from './infrastructure/migrations/all';
 import { SaveGenerationStore } from './infrastructure/persistence/save-generations';
@@ -20,7 +19,6 @@ async function main(root: HTMLElement): Promise<void> {
   }
   const game = new GameSession({
     rules: GAME_RULES,
-    commander: { attributes: BAGWIS_ATTRIBUTES, active: BAGWIS_ACTIVE },
     clock: new SystemClock(),
     seeds: new CryptoSeedSource(),
     saves: new SaveGenerationStore<SaveDocument>({

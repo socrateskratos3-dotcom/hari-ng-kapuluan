@@ -1,5 +1,5 @@
 import {
-  kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
+  TROOP_TYPES, kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
   type BattleReport, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
@@ -130,10 +130,11 @@ export class App {
       case 'post': this.open({ kind: 'post', id: a as GameBuildingId }); break;
       case 'appoint': if (this.did(this.game.appoint(a as GameBuildingId, b as HeroId), `${HERO[b as HeroId]} now looks after ${BLD[a as GameBuildingId][0]}`)) this.layers.pop(); break;
       case 'recall': if (this.did(this.game.recall(a as GameBuildingId), 'The post is empty again')) this.layers.pop(); break;
+      case 'lead': this.lead(a as HeroId); break;
       case 'recall-commander': {
-        const lead = kingdomView(this.game.rules, this.game.document, this.game.commander).heroes.find((h) => h.leads);
-        if (lead?.post) this.did(this.game.recall(lead.post), 'Bagwis is ready to march');
-        else if (lead && lead.teaches !== null) this.did(this.game.setTutor(lead.teaches, null), 'Bagwis is ready to march');
+        const lead = kingdomView(this.game.rules, this.game.document).heroes.find((h) => h.leads);
+        if (lead?.post) this.did(this.game.recall(lead.post), `${HERO[lead.id]} is ready to march`);
+        else if (lead && lead.teaches !== null) this.did(this.game.setTutor(lead.teaches, null), `${HERO[lead.id]} is ready to march`);
         break;
       }
       case 'judge': if (this.top()?.kind === 'verdict') this.layers.pop(); this.choice = null; this.open({ kind: 'judge' }); break;
@@ -147,7 +148,7 @@ export class App {
         break;
       }
       case 'talk': {
-        const { scene } = kingdomView(this.game.rules, this.game.document, this.game.commander).consorts[a as ConsortId];
+        const { scene } = kingdomView(this.game.rules, this.game.document).consorts[a as ConsortId];
         if (scene) { this.layers.pop(); this.open({ kind: 'talk', id: a as ConsortId, scene, path: [] }); }
         break;
       }
@@ -204,17 +205,25 @@ export class App {
   private quote() { return trainQuote(this.game.rules, this.game.document, this.pick, this.count); }
   private step(value: number, by: string, max: number): number { return by === 'max' ? Math.max(0, max) : Math.min(Math.max(0, max), Math.max(0, value + Number(by))); }
   private prep(stage: number) {
-    return prepView(this.game.rules, this.game.document, { stage, troops: this.army, formation: this.formation }, this.game.commander);
+    return prepView(this.game.rules, this.game.document, { stage, troops: this.army, formation: this.formation });
   }
   private prepare(stage: number): void {
-    const v = kingdomView(this.game.rules, this.game.document, this.game.commander);
+    const v = kingdomView(this.game.rules, this.game.document);
     this.army = suggestedArmy(v.army.available, v.army.cap);
     this.tab = 'campaign';
     this.layers = [];
     this.open({ kind: 'prep', stage });
   }
+  private lead(id: HeroId): void {
+    const before = kingdomView(this.game.rules, this.game.document).army;
+    const untouched = TROOP_TYPES.every((t) => this.army[t] === suggestedArmy(before.available, before.cap)[t]);
+    if (!this.did(this.game.setLeader(id), `${HERO[id]} now leads your army`)) return;
+    const { available, cap } = kingdomView(this.game.rules, this.game.document).army;
+    // Another leader can command a different number of troops.
+    if (untouched || troopTotal(this.army) > cap) this.army = suggestedArmy(available, cap);
+  }
   private send(t: TroopType, by: string): void {
-    const v = kingdomView(this.game.rules, this.game.document, this.game.commander);
+    const v = kingdomView(this.game.rules, this.game.document);
     const room = this.army[t] + v.army.cap - troopTotal(this.army);
     this.army = { ...this.army, [t]: this.step(this.army[t], by, Math.min(v.army.available[t], room)) };
   }
@@ -274,7 +283,7 @@ export class App {
   private askSheet(what: Ask): [string, string] {
     switch (what) {
       case 'cancel': {
-        const v = kingdomView(this.game.rules, this.game.document, this.game.commander);
+        const v = kingdomView(this.game.rules, this.game.document);
         const hari = v.buildings.find((b) => b.id === 'bahayHari');
         const bakal = v.resources.find((r) => r.id === 'bakal')?.amount ?? 0;
         // Before the Minahan, the lost 20% of Bakal may be impossible to earn back.
@@ -298,7 +307,7 @@ export class App {
 
   private render(): void {
     const { game } = this;
-    const v = kingdomView(game.rules, game.document, game.commander);
+    const v = kingdomView(game.rules, game.document);
     const screen = [...this.layers].reverse().find((l) => SCREENS.includes(l.kind))?.kind;
     const top = this.top();
     let body: string;
@@ -323,7 +332,7 @@ export class App {
     let sheet: [string, string] | null = null;
     if (top?.kind === 'building') sheet = buildingSheet(v, top.id);
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
-    else if (top?.kind === 'person') sheet = personSheet(v, top.id, { ...game.commander.attributes });
+    else if (top?.kind === 'person') sheet = personSheet(v, top.id);
     else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
     else if (top?.kind === 'posts') sheet = postsSheet(v);
     else if (top?.kind === 'post') sheet = postSheet(v, top.id);

@@ -1,4 +1,5 @@
 // Data definitions only (no logic).
+import type { ActiveSkillId, Attributes } from '../battle/types';
 import type { GameBuildingId } from '../game/types';
 
 export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat';
@@ -13,8 +14,13 @@ export interface HeroDef {
 export type PostBonus = 'palay' | 'kahoy' | 'bakal' | 'ginto' | 'dangal' | 'tahananTax' | 'trainingTime';
 export interface HeroRules {
   readonly roster: Readonly<Record<HeroId, HeroDef>>;
-  /** The fixed Release 1 commander (Decision 18C). */
-  readonly commander: HeroId;
+  /** Leads the army in a new game. */
+  readonly firstLeader: HeroId;
+  /** Attribute [base, growth per level] for a class's two main attributes and for the other three. */
+  readonly attributes: Readonly<Record<HeroDef['rarity'], { readonly primary: readonly [number, number]; readonly secondary: readonly [number, number]; readonly skillScale: number }>>;
+  readonly primary: Readonly<Record<HeroClass, readonly (keyof Attributes)[]>>;
+  /** Gamot (Babaylan) is missing: the battle rules do not support it yet. */
+  readonly active: Readonly<Partial<Record<HeroClass, ActiveSkillId>>>;
   /** Kingdom Level that opens each seat. */
   readonly seatsKL: readonly number[];
   readonly posts: Readonly<Partial<Record<GameBuildingId, { readonly affinity: HeroClass; readonly bonus: PostBonus }>>>;
@@ -36,7 +42,17 @@ export const HERO_RULES: HeroRules = {
     // Bible §14 H06. PROVISIONAL - NOT CANON: joins after Stage 3 (SYS §8: summons or a Guest Hero, not built yet).
     habagat: { heroClass: 'mandaragat', rarity: 'bihira', level: 1, joinsAfterStage: 3 },
   },
-  commander: 'bagwis',
+  firstLeader: 'bagwis',
+  attributes: { // SYS §9
+    karaniwan: { primary: [12, 1], secondary: [8, 0.6], skillScale: 1 },
+    bihira: { primary: [16, 1.3], secondary: [10, 0.8], skillScale: 1.1 },
+    dakila: { primary: [20, 1.6], secondary: [12, 1], skillScale: 1.2 },
+    alamat: { primary: [26, 2], secondary: [15, 1.2], skillScale: 1.35 },
+  },
+  primary: { // SYS §9
+    mandirigma: ['lakas', 'liksi'], mandaragat: ['liksi', 'pamumuno'], babaylan: ['talino', 'tatag'], panday: ['lakas', 'tatag'], pantas: ['talino', 'pamumuno'],
+  },
+  active: { mandirigma: 'sugod', mandaragat: 'daluyong', panday: 'hasik', pantas: 'tuso' }, // SYS §11
   seatsKL: [2, 5, 8], // SYS §13
   // SYS §13. Left out: Pandayan (no crafting yet) and Kamalig (storage bonus). Tahanan improves the tax only.
   posts: {

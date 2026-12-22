@@ -5,8 +5,8 @@ import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, setRole, setTutor, shareMeal, troopTotal,
-  type BattleReport, type Commander, type Outcome, type Parting, type Refusal, type Verdict,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, setLeader, setRole, setTutor, shareMeal, troopTotal,
+  type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
 import type { Clock, SaveRepository, SeedSource } from './ports';
@@ -38,7 +38,6 @@ export type Notice = { readonly type: 'built'; readonly building: GameBuildingId
 
 export interface SessionDeps {
   readonly rules: GameRules;
-  readonly commander: Commander;
   readonly clock: Clock;
   readonly saves: SaveRepository<SaveDocument>;
   readonly seeds: SeedSource;
@@ -58,7 +57,6 @@ export class GameSession {
   constructor(private readonly d: SessionDeps) {}
 
   get rules(): GameRules { return this.d.rules; }
-  get commander(): Commander { return this.d.commander; }
   get document(): SaveDocument {
     if (!this.doc) throw new Error('Session is not started');
     return this.doc;
@@ -174,7 +172,7 @@ export class GameSession {
   }
   /** The result, casualties and reward are committed together before the battle is shown. */
   fight(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
-    return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation }, this.d.commander, now));
+    return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation }, now));
   }
   judge(petitionId: string, option: number): Refusal | { ok: true; verdict: Verdict } {
     return this.commit((s, now) => judge(this.d.rules, s, petitionId, option, now));
@@ -190,6 +188,7 @@ export class GameSession {
   shareMeal(id: ConsortId): Refusal | { ok: true; trust: number } { return this.commit((s, now) => shareMeal(this.d.rules, s, id, now)); }
   nameHeir(heir: number, name: string): Refusal | { ok: true } { return this.commit((s) => nameHeir(this.d.rules, s, heir, name)); }
   setTutor(heir: number, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s, now) => setTutor(this.d.rules, s, heir, hero, now)); }
+  setLeader(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => setLeader(this.d.rules, s, hero)); }
   setRole(heir: number, role: HeirRole | null): Refusal | { ok: true } { return this.commit((s, now) => setRole(this.d.rules, s, heir, role, now)); }
 
   exportSave(): Promise<string> { this.advance(); return this.d.saves.exportText(this.document); }

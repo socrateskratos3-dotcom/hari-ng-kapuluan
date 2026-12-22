@@ -1,7 +1,7 @@
 import type { KingdomView, ResourceId, WelcomeBack, BattleReport, GameBuildingId, TroopType } from '../../application';
 import { troopTotal } from '../../application';
 import { button, costRow, icon, note } from '../components/parts';
-import { BLD, EFFECT, RES, TRP, clock, noticeText, num, rate, refusalText, span } from '../text';
+import { HERO, SKILL, BLD, EFFECT, RES, TRP, clock, noticeText, num, rate, refusalText, span } from '../text';
 
 const fmt = (v: number): string => (Number.isInteger(v) ? num(v) : v.toFixed(1));
 
@@ -74,7 +74,7 @@ export function reportSheet(r: BattleReport): [string, string] {
   const out: string[] = [];
   for (const e of r.result.events) {
     if (e.type === 'round_start') out.push(`<h3>Round ${e.round}</h3>`);
-    if (e.type === 'skill') out.push(`<p>${name(e.side)} uses <b>${e.skill === 'sugod' ? 'Sugod' : e.skill}</b>: attack +${Math.round(e.effect * 100)}% this round.</p>`);
+    if (e.type === 'skill') out.push(`<p>${HERO[r.leader]} uses <b>${SKILL[e.skill][0]}</b>: ${SKILL[e.skill][1](Math.round(e.effect * 100))} this round.</p>`);
     if (e.type === 'attack') {
       const lost = (Object.entries(e.losses) as [TroopType, number][]).filter(([, n]) => n > 0).map(([t, n]) => `${n} ${TRP[t][0]}`).join(', ');
       out.push(`<p>${name(e.side)} strikes for ${num(e.damage)}. ${lost ? `${e.side === 'player' ? 'Enemy loses' : 'Dalisay loses'} ${lost}.` : 'No one falls.'}</p>`);

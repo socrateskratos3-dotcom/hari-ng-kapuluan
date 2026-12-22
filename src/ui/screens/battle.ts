@@ -2,7 +2,7 @@ import type { BattleReport, TroopCounts, TroopType } from '../../application';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, icon, troopArt } from '../components/parts';
 import { painting } from '../art';
-import { TRP, num } from '../text';
+import { HERO, SKILL, TRP, num } from '../text';
 
 type Side = 'player' | 'enemy';
 interface Frame {
@@ -27,7 +27,7 @@ export function battleFrames(r: BattleReport): Frame[] {
       };
       frames.push(f);
     } else if (e.type === 'round_start') push({ round: e.round, line: `Round ${e.round}`, ms: 350 });
-    else if (e.type === 'skill') push({ skill: e.skill === 'sugod' ? 'Sugod!' : e.skill, line: 'Bagwis calls the charge. Your army attacks harder.', ms: 1000 });
+    else if (e.type === 'skill') push({ skill: `${SKILL[e.skill][0]}!`, line: `${HERO[r.leader]} ${SKILL[e.skill][2]}`, ms: 1000 });
     else if (e.type === 'attack' && f) {
       const hit: Side = e.side === 'player' ? 'enemy' : 'player';
       const lost = troopTotal(e.losses);
@@ -52,6 +52,6 @@ export function battleScreen(r: BattleReport, frame: Frame, speed: number): stri
   const side = (s: Side): string => `<div class="side ${s}${frame.hit === s ? ' hit' : ''}">${TROOP_TYPES.map((t) => group(s, t)).join('')}${frame.hit === s && frame.lost > 0 ? `<strong class="loss">−${frame.lost}</strong>` : ''}</div>`;
   return `<div class="battle"><div class="vs"><div><b>Dalisay</b>${bar(frame.hp.player, 'Your strength')}<small>${num(troopTotal(frame.troops.player))} troops</small></div>
     <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b>River bandits</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${num(troopTotal(frame.troops.enemy))} troops</small></div></div>
-    <div class="field">${side('enemy')}${side('player')}${frame.skill ? `<div class="banner">${painting('bagwis')}<b>${frame.skill}</b></div>` : ''}</div>
+    <div class="field">${side('enemy')}${side('player')}${frame.skill ? `<div class="banner">${painting(r.leader)}<b>${frame.skill}</b></div>` : ''}</div>
     <p class="line" role="status">${frame.line}</p><div class="ctl"><div class="speeds" role="group" aria-label="Speed">${[1, 2, 4].map((x) => `<button type="button" data-act="speed:${x}" aria-pressed="${x === speed}">${x}×</button>`).join('')}</div>${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
 }

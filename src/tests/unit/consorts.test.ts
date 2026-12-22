@@ -4,7 +4,7 @@ import { kingdomView } from '../../application/view';
 import type { Scene } from '../../content/court/consorts';
 import { meet, productionBonuses, shareMeal, type Bond, type Outcome } from '../../core/index';
 import { CONSORT } from '../../ui/consort-text';
-import { G, T0, commander, fresh, harness, rich, upgrade } from '../fixtures/game';
+import { G, T0, fresh, harness, rich, upgrade } from '../fixtures/game';
 
 const H = 3_600_000;
 const HIYAS = G.consorts.people.hiyas;
@@ -59,7 +59,7 @@ describe('the proposal', () => {
   it('she accepts at 50 trust, and Ginto income rises by 5%', () => {
     const r = ask(50, 0);
     expect(r.state.consorts.hiyas).toMatchObject({ status: 'consort', scenes: TIDE + 1 });
-    const ginto = (d: SaveDocument): number => kingdomView(G, d, commander).resources.find((x) => x.id === 'ginto')?.perHour ?? 0;
+    const ginto = (d: SaveDocument): number => kingdomView(G, d).resources.find((x) => x.id === 'ginto')?.perHour ?? 0;
     expect(ginto(r.state)).toBeCloseTo(ginto(at({})) * 1.05, 10);
     expect(productionBonuses(G, r.state, T0)).toMatchObject({ ginto: 0.05, tahananTax: 0.05, palay: 0 });
     expect(parseSaveDocument(r.state, G)).toEqual(r.state);
