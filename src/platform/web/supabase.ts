@@ -3,6 +3,7 @@ import type { ArenaOrder } from '../../core/index';
 import { OnlineError, type Account, type ArenaResult, type ArenaView, type ContestView, type KingdomServer, type MarriageView, type SamahanView, type WarView, type ChiefDeed, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
 
 interface Session { readonly access: string; readonly refresh: string; readonly expiresMs: number; readonly player: Player }
+interface Link { readonly access: string; readonly refresh: string; readonly email: string }
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
 const TIMEOUT_MS = 15_000;
 /** Browsers refuse larger requests from a closing page. */
@@ -10,7 +11,7 @@ const LEAVING_MAX = 60_000;
 
 const AUTH_PROBLEMS: Readonly<Record<string, OnlineProblem>> = {
   invalid_credentials: 'wrong_login', email_not_confirmed: 'wrong_login', user_already_exists: 'email_taken', email_exists: 'email_taken',
-  weak_password: 'weak_password', email_address_invalid: 'bad_email', validation_failed: 'bad_email',
+  weak_password: 'weak_password', same_password: 'same_password', email_address_invalid: 'bad_email', validation_failed: 'bad_email',
   over_request_rate_limit: 'too_many', over_email_send_rate_limit: 'too_many',
 };
 
@@ -21,6 +22,7 @@ const SOCIAL_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'not_free', 'le
 export class Supabase implements Account, KingdomServer, Ranking {
   private session: Session | null = null;
   private refreshing: Promise<string> | null = null;
+  private link: Link | null = null;
   constructor(private readonly url: string, private readonly key: string, private readonly notes: Notes, private readonly now: () => number = Date.now) {
     try {
       const s = JSON.parse(notes.get('session') ?? '') as Session;
@@ -34,12 +36,12 @@ export class Supabase implements Account, KingdomServer, Ranking {
     if (s) this.notes.set('session', JSON.stringify(s)); else this.notes.remove('session');
   }
 
-  private async post(path: string, body: unknown, access?: string, leaving = false): Promise<Answer> {
+  private async post(path: string, body: unknown, access?: string, leaving = false, method = 'POST'): Promise<Answer> {
     let r: Response;
     const text = JSON.stringify(body);
     try {
       r = await fetch(this.url + path, {
-        method: 'POST', body: text, keepalive: leaving && text.length < LEAVING_MAX, signal: AbortSignal.timeout(TIMEOUT_MS),
+        method, body: text, keepalive: leaving && text.length < LEAVING_MAX, signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { 'content-type': 'application/json', apikey: this.key, ...(access ? { authorization: `Bearer ${access}` } : {}) },
       });
     } catch { throw new OnlineError('offline'); }
@@ -72,6 +74,41 @@ export class Supabase implements Account, KingdomServer, Ranking {
     const access = this.session?.access;
     this.keep(null);
     if (access) await this.post('/auth/v1/logout?scope=local', {}, access).catch(() => undefined); // signed out here in any case
+  }
+
+  async forgot(email: string, backTo: string): Promise<void> {
+    const a = await this.post(`/auth/v1/recover?redirect_to=${encodeURIComponent(backTo)}`, { email });
+    if (a.status >= 400) throw new OnlineError(AUTH_PROBLEMS[String(a.body.error_code)] ?? (a.status === 429 ? 'too_many' : 'refused'));
+  }
+  /**
+   * Reads what an emailed link added to the page address. A good link is kept aside: whoever is signed in stays so until a new
+   * password is set. Returns the email it is for, 'old_link', or null if the player did not come from such a link.
+   */
+  openLink(hash: string): { readonly email: string } | 'old_link' | null {
+    const h = new URLSearchParams(hash.replace(/^#/, ''));
+    if (h.get('error_code') || h.get('error')) return 'old_link';
+    const access = h.get('access_token');
+    const refresh = h.get('refresh_token');
+    if (h.get('type') !== 'recovery' || !access || !refresh) return null;
+    try {
+      const part = (access.split('.')[1] ?? '').replace(/-/g, '+').replace(/_/g, '/');
+      const { email } = JSON.parse(atob(part)) as { email?: unknown };
+      if (typeof email !== 'string') return 'old_link';
+      this.link = { access, refresh, email };
+      return { email };
+    } catch { return 'old_link'; }
+  }
+  async setPassword(password: string): Promise<Player> {
+    const l = this.link;
+    if (!l) throw new OnlineError('old_link');
+    const { status, body } = await this.post('/auth/v1/user', { password }, l.access, false, 'PUT');
+    if (status === 401 || status === 403) throw new OnlineError('old_link');
+    if (status >= 400 || typeof body.id !== 'string') throw new OnlineError(AUTH_PROBLEMS[String(body.error_code)] ?? (status === 429 ? 'too_many' : 'refused'));
+    this.link = null;
+    const player = { id: body.id, email: String(body.email ?? l.email) };
+    this.keep({ access: l.access, refresh: l.refresh, expiresMs: 0, player }); // renewed at the first request
+    await this.post('/auth/v1/logout?scope=others', {}, l.access).catch(() => undefined); // whoever knew the old password is out
+    return player;
   }
 
   /** One refresh at a time: a refresh key works only once. */

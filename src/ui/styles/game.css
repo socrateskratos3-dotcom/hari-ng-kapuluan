@@ -380,3 +380,4 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 .ranking .flag { width: 22px; height: 27px; } .ranking span:has(.flag) { grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .stakes .ready button { animation: none; } }
 @media (max-height: 700px) { .contest-call .gi { width: 36px !important; height: 36px !important; } .throne .contest-call small { display: none; } }
+.gate-page .sign-in > p { text-shadow: 0 0 6px #050914, 0 0 6px #050914, 0 1px 2px #050914; } .gate-page .sign-in { align-content: safe end; } @media (max-height: 700px) { .gate-page .problem { background: linear-gradient(#05091426 0, #050914d9 24%, #050914f2); } .gate-page .problem:has(.logo) { grid-template-rows: auto; } .gate-page .problem .logo { padding-top: 0; margin-top: 0; } }

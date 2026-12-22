@@ -174,7 +174,8 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS Â
 - Until the project address is set in `src/platform/web/online-config.ts`, the game runs without accounts, as before.
 - PROVISIONAL â€” NOT CANON: a kingdom is sent at most every 20 seconds and when the game is hidden; a lost connection does not stop play, and the progress is sent later; opening the kingdom on a second device stops the first; the server's time corrects a device clock that is more than 30 seconds wrong; passwords have at least 8 characters.
 - The kingdom played on a device before accounts moves into the first account used there. If that account already has one, the player chooses. The old copy is left on the device.
-- Not done: password reset (needs an email service) and other ways to sign in. The privacy text needs a contact address and a legal check before public release.
+- Password reset: a link is sent by email and opens a page for choosing a new password; other devices are then signed out. It needs an email service connected to Supabase.
+- Not done: other ways to sign in. The privacy text needs a contact address and a legal check before public release.
 
 ### Player ranking
 
