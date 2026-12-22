@@ -39,7 +39,7 @@ export interface KingdomView {
   readonly population: number; readonly populationCap: number; readonly starving: boolean;
   readonly offlineHours: number;
   readonly buildings: readonly BuildingView[];
-  readonly heroes: readonly { readonly id: HeroId; readonly joined: boolean; readonly joinsAfterStage: number; readonly post: GameBuildingId | null;
+  readonly heroes: readonly { readonly id: HeroId; readonly heroClass: HeroClass; readonly joined: boolean; readonly joinsAfterStage: number; readonly post: GameBuildingId | null;
     /** Index of the heir this hero teaches. */
     readonly teaches: number | null; readonly subject: Aptitude | null; readonly leads: boolean }[];
   readonly posts: {
@@ -158,7 +158,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument, commander: Comman
       },
     },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
-      id, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === rules.heroes.commander,
+      id, heroClass: rules.heroes.roster[id].heroClass, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === rules.heroes.commander,
     })),
     posts: {
       seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,

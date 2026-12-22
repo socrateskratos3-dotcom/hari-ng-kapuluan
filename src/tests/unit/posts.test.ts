@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { settleKingdom } from '../../application/commands/settle-kingdom';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView, trainQuote } from '../../application/view';
-import { advisorBonus, appoint, checkBattle, postBonuses, recall, type Outcome } from '../../core/index';
+import { advisorBonus, appoint, checkBattle, postBonuses, recall, tutorSubject, type Outcome } from '../../core/index';
 import { G, T0, army, commander, fresh, harness, levels, rich, withTroops, upgrade } from '../fixtures/game';
 
 const H = 3_600_000;
@@ -27,6 +27,18 @@ describe('advisor bonus (SYS §13)', () => {
     expect(kingdomView(G, low, commander).resources.find((r) => r.id === 'kahoy')?.perHour).toBeCloseTo(after, 6);
     const drill = ok(appoint(G, kl(2), 'sanayan', 'lapuLapu', T0));
     expect(trainQuote(G, drill, 'talim', 10).timeMs).toBe(Math.round(80_000 * (1 - 0.07575)));
+  });
+});
+
+describe('Marikit and Habagat', () => {
+  it('join on their stages and are best at their own posts and lessons', () => {
+    const joined = (won: number[]): string[] => kingdomView(G, { ...kl(2), stageStars: won }, commander).heroes.filter((h) => h.joined).map((h) => h.id);
+    expect(joined([0, 0, 0, 0])).toEqual(['bagwis']);
+    expect(joined([1, 1, 0, 0])).toEqual(['bagwis', 'lapuLapu', 'marikit']);
+    expect(joined([1, 1, 1, 0])).toEqual(['bagwis', 'lapuLapu', 'marikit', 'habagat']);
+    expect(advisorBonus(R, 'marikit', 'bulwagan')).toBeCloseTo(0.07575, 10);
+    expect(advisorBonus(R, 'habagat', 'pantalan')).toBeCloseTo(0.07575, 10);
+    expect([tutorSubject(G, 'marikit'), tutorSubject(G, 'habagat')]).toEqual(['pamamahala', 'kalakalan']);
   });
 });
 
@@ -83,9 +95,9 @@ describe('posts in saves', () => {
     await s.start();
     s.upgrade('sanayan');
     s.train('firstMuster');
-    expect(kingdomView(G, s.document, commander).heroes.map((x) => x.joined)).toEqual([true, false]);
+    expect(kingdomView(G, s.document, commander).heroes.map((x) => x.joined)).toEqual([true, false, false, false]);
     s.fight(1, army(40, 40), 'hanay');
-    expect(kingdomView(G, s.document, commander).heroes.map((x) => x.joined)).toEqual([true, true]);
+    expect(kingdomView(G, s.document, commander).heroes.map((x) => x.joined)).toEqual([true, true, true, false]);
     s.upgrade('bahayHari');
     h.time.pass(6 * 60_000);
     s.tick();

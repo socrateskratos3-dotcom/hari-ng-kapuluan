@@ -3,12 +3,22 @@ import { painting } from '../art';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
-import { BLD, RES, clock, num } from '../text';
+import { APT, BLD, HERO, RES, clock, num } from '../text';
 import { heirsSection } from './heirs';
 import { guide } from './screens';
 
 type Bond = KingdomView['consorts'][ConsortId];
-export type PersonId = 'bagwis' | 'lapuLapu' | 'hiyas';
+export type PersonId = HeroId | 'hiyas';
+const IMAGINED = {
+  marikit: {
+    alt: 'Marikit, a woman of 45 in indigo, holding a bundle of bamboo writing slats', role: 'Ledger-keeper and envoy · Pantas · Ilaya',
+    about: 'She writes down every debt, promise and harvest in Dalisay, and forgets none of them. Chiefs choose their words with care when she is in the room.',
+  },
+  habagat: {
+    alt: 'Habagat, a sun-browned navigator in sea green, holding a carved steering paddle', role: 'Storm-reader navigator · Mandaragat · Dagat-Pulo',
+    about: 'Named for the monsoon he was born in, he can smell a storm a day before it breaks. He knows every channel between the islands, and what each harbor will pay for.',
+  },
+} as const;
 
 export function courtScreen(v: KingdomView): string {
   const g = guide(v);
@@ -33,10 +43,10 @@ export function heroesScreen(v: KingdomView): string {
     const h = v.heroes.find((x) => x.id === id);
     return !h?.joined ? `Joins after Stage ${h?.joinsAfterStage}` : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : 'Free for a post';
   };
-  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="people-grid">${card('bagwis', 'Bagwis', role('bagwis'))}${card('lapuLapu', 'Lapu-Lapu', role('lapuLapu'))}</div>
+  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="people-grid">${v.heroes.map((h) => card(h.id, HERO[h.id], role(h.id))).join('')}</div>
     <div class="panel"><b class="gold">Heroes still to be painted</b><p>Rajah Humabon, Rajah Sulayman, Lakandula, Sultan Kudarat, Diego Silang, Gabriela Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio.</p></div>
     <div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div><div class="row"><span>Small Aral</span><b>${inv.aralSmall}</b></div></div>
-    ${button('Court posts', 'posts', { wide: true })}<p class="sub">These heroes lived in different ages, and some only in epics. The game gathers them in a fictional archipelago.</p></div>`;
+    ${button('Court posts', 'posts', { wide: true })}<p class="sub">Some of these heroes lived in different ages, some only in epics, and some were imagined for this game. The game gathers them in a fictional archipelago.</p></div>`;
 }
 
 export const familyScreen = (v: KingdomView): string => `<div class="head"><h2>Family</h2></div><div class="body"><h3>Consorts</h3><div class="people-grid">${card('hiyas', 'Hiyas', trustWord(v.consorts.hiyas))}
@@ -48,6 +58,14 @@ export function personSheet(v: KingdomView, id: PersonId, attributes: Readonly<R
     return ['Lapu-Lapu', `${painting('lapuLapu', 'large', 'Artist’s idea of Lapu-Lapu, a tattooed Visayan warrior with a red headwrap and kampilan')}<p class="sub">Chief of Mactan</p>
       <div class="panel"><b class="gold">Based on history</b><p>He was a chief of Mactan who refused to submit to Ferdinand Magellan. Magellan was killed in the battle there on April 27, 1521.</p></div>
       <div class="panel"><b class="gold">Imagined for this game</b><p>His face, clothes, tattoos and words. No portrait from his lifetime is known.</p></div>${v.heroes.find((h) => h.id === 'lapuLapu')?.joined ? note('info', 'He can hold a court post. He cannot lead your army yet.') : note('info', 'Win Stage 1 and he will join your court.')}${button('Court posts', 'posts', { wide: true })}`];
+  }
+  if (id !== 'bagwis') {
+    const t = IMAGINED[id];
+    const h = v.heroes.find((x) => x.id === id);
+    const best = v.posts.list.filter((p) => h && p.affinity === h.heroClass).map((p) => BLD[p.building][0]).join(' or ');
+    return [HERO[id], `${painting(id, 'large', t.alt)}<p class="sub">${t.role}</p><p>${t.about}</p>
+      <div class="panel"><b class="gold">At court</b><p>Best posted at ${best}.${h?.subject ? ` Can teach an heir ${APT[h.subject][0]} (${APT[h.subject][1]}).` : ''}</p></div>
+      ${h?.joined ? '' : note('info', `Win Stage ${h?.joinsAfterStage} to welcome ${HERO[id]} to your court.`)}<p class="sub">An original character, imagined for this game.</p>${button('Court posts', 'posts', { wide: true })}`];
   }
   const names: [string, string][] = [['lakas', 'Lakas'], ['liksi', 'Liksi'], ['tatag', 'Tatag'], ['talino', 'Talino'], ['pamumuno', 'Pamumuno']];
   return ['Bagwis', `${painting('bagwis', 'large', 'Bagwis, a young captain in blue with a spear and shield')}<div class="row"><span class="sub">River-guard captain · Mandirigma · Ilaya</span><span><b class="lv">Lv 1</b> ${icon('i-star', 18, 'gold')}</span></div>

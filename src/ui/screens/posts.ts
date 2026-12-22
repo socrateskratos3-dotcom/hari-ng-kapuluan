@@ -36,6 +36,6 @@ export function postSheet(v: KingdomView, building: GameBuildingId): [string, st
     return `<div class="panel nominee">${painting(id)}<div><b class="gold">${HERO[id]}</b><small>${state}</small><span><b>${percent(x.worth[id])}</b> ${POST[x.bonus]}</span></div>${action}
       ${h.leads && h.joined && !here ? '<small class="wide-note">Your army cannot march while Bagwis holds a post. You can call Bagwis back at any time, for free.</small>' : ''}</div>`;
   };
-  return [BLD[building][0], `<p class="sub">Best suited to a ${CLASS[x.affinity][0]} (${CLASS[x.affinity][1]}).</p>${v.heroes.map((h) => card(h.id)).join('')}
+  return [BLD[building][0], `<p class="sub">Best suited to a ${CLASS[x.affinity][0]} (${CLASS[x.affinity][1]}).</p>${[...v.heroes].sort((a, b) => Number(b.joined) - Number(a.joined) || x.worth[b.id] - x.worth[a.id]).map((h) => card(h.id)).join('')}
     ${!x.holder && p.used >= p.seats ? note('info', 'Every court seat is taken. Call someone back, or move a hero here from another post.') : ''}<p class="sub">${moveCost(p)}</p>`];
 }

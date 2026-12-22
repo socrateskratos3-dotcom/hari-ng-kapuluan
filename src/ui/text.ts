@@ -23,7 +23,7 @@ export const FRM: Record<FormationId, readonly [name: string, gloss: string]> = 
   hanay: ['Hanay', 'line'], pader: ['Pader', 'wall'], sibat: ['Sibat', 'spear'],
 };
 
-export const HERO: Record<HeroId, string> = { bagwis: 'Bagwis', lapuLapu: 'Lapu-Lapu' };
+export const HERO: Record<HeroId, string> = { bagwis: 'Bagwis', lapuLapu: 'Lapu-Lapu', marikit: 'Marikit', habagat: 'Habagat' };
 export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = {
   mandirigma: ['Mandirigma', 'warrior'], mandaragat: ['Mandaragat', 'navigator'], babaylan: ['Babaylan', 'healer'],
   panday: ['Panday', 'smith'], pantas: ['Pantas', 'sage'],

@@ -1,7 +1,7 @@
 // Data definitions only (no logic).
 import type { GameBuildingId } from '../game/types';
 
-export type HeroId = 'bagwis' | 'lapuLapu';
+export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat';
 export type HeroClass = 'mandirigma' | 'mandaragat' | 'babaylan' | 'panday' | 'pantas';
 export interface HeroDef {
   readonly heroClass: HeroClass;
@@ -30,8 +30,11 @@ export interface HeroRules {
 export const HERO_RULES: HeroRules = {
   roster: {
     bagwis: { heroClass: 'mandirigma', rarity: 'karaniwan', level: 1, joinsAfterStage: 0 }, // Bible §14 H01
-    // PROVISIONAL - NOT CANON: class, rarity and joining. Takes the place of H02's free Stage 1 arrival (SYS §8).
+    // PROVISIONAL - NOT CANON: class, rarity and joining.
     lapuLapu: { heroClass: 'mandirigma', rarity: 'bihira', level: 1, joinsAfterStage: 1 },
+    marikit: { heroClass: 'pantas', rarity: 'bihira', level: 1, joinsAfterStage: 1 }, // Bible §14 H02, SYS §8
+    // Bible §14 H06. PROVISIONAL - NOT CANON: joins after Stage 3 (SYS §8: summons or a Guest Hero, not built yet).
+    habagat: { heroClass: 'mandaragat', rarity: 'bihira', level: 1, joinsAfterStage: 3 },
   },
   commander: 'bagwis',
   seatsKL: [2, 5, 8], // SYS §13
