@@ -57,3 +57,11 @@ describe('layer dependency rules (CLAUDE.md, Decision 16F)', () => {
     }
   });
 });
+
+it('each button action of the app is handled in one place', () => {
+  const app = readFileSync(join(SRC, 'ui/app.ts'), 'utf8');
+  const act = app.slice(app.indexOf('  private act('), app.indexOf('\n  }\n', app.indexOf('  private act(')));
+  const names = [...act.matchAll(/case '([a-z-]+)'/g)].map((m) => m[1]);
+  expect(names.length).toBeGreaterThan(50);
+  expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+});

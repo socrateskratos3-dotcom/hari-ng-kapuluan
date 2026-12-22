@@ -1,7 +1,7 @@
 import type { TroopCounts } from '../../content/battle/types';
 import type { GameBuildingId, GameRules } from '../../content/game/types';
 import {
-  NO_TROOPS, addTroops, arrivePetitions, completeTraining, completeUpgrade, countMission, offlineCapMs, recoverWounded, resolveElapsed, settle, welcomeHeirs,
+  NO_TROOPS, addTroops, arrivePetitions, completeTraining, completeUpgrade, countGrain, countMission, offlineCapMs, recoverWounded, resolveElapsed, settle, welcomeHeirs,
   type ProductionBonuses,
 } from '../../core/index';
 import type { SaveDocument } from '../save-document';
@@ -76,7 +76,7 @@ export function settleKingdom(
   passTo(nowUtcMs);
   d = welcomeHeirs(rules, arrivePetitions(rules, d, nowUtcMs), nowUtcMs);
   return {
-    document: { ...countMission(rules, d, 'collect', palay), lastSavedUtcMs: nowUtcMs }, elapsedMs, creditedMs, clockWentBackwards: false, built, trained, healed,
+    document: { ...countGrain(rules, countMission(rules, d, 'collect', palay), palay), lastSavedUtcMs: nowUtcMs }, elapsedMs, creditedMs, clockWentBackwards: false, built, trained, healed,
     petitions: d.court.waiting - doc.court.waiting,
   };
 }

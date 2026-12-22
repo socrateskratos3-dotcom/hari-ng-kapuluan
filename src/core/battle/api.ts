@@ -15,6 +15,12 @@ export function simulate(rules: BattleRules, input: BattleInput, seed: number): 
   return resolveBattle(rules, { stage: input.stage, player: input.player, enemy }, seed);
 }
 
+/** A battle against an enemy the game built from other rules than the stage table. Only the player's side is validated. */
+export function skirmish(rules: BattleRules, player: SideSetup, enemy: SideSetup, stage: number, seed: number): BattleResult {
+  validateBattleInput(rules, { stage: rules.stages[0]?.stage ?? 1, player });
+  return resolveBattle(rules, { stage, player, enemy }, seed);
+}
+
 /** Two players' armies: `attacker` is shown as the player and `defender` as the enemy. Both are validated. The result's stage is 0. */
 export function duel(rules: BattleRules, attacker: SideSetup, defender: SideSetup, seed: number): BattleResult {
   const stage = rules.stages[0]?.stage ?? 1; // validation needs a real stage; it has no other effect

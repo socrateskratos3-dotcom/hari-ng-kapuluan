@@ -14,6 +14,9 @@ create table if not exists public.rulers (
   fair boolean not null default false,
   hidden boolean not null default false
 );
+-- The highest floor won in the Endless Watchtower, and when.
+alter table public.rulers add column if not exists tower int not null default 0;
+alter table public.rulers add column if not exists tower_since timestamptz not null default clock_timestamp();
 create unique index if not exists rulers_name on public.rulers (lower(name));
 alter table public.rulers enable row level security;
 revoke all on public.rulers from public, anon, authenticated;
@@ -24,12 +27,13 @@ create or replace function public.check_kingdom(p_save text, p_made timestamptz)
 language plpgsql stable set search_path = '' as $$
 declare
   -- Checked against the game's own rules by src/tests/unit/ranking-rules.test.ts.
-  rules constant jsonb := '{"maxLevel":10,"others":2,"growth":1.9,"firstFactor":0.5,"buildings":{"bahayHari":[1,5,1],"palayan":[1,2,1],"kahuyan":[1,2,1],"minahan":[2,2,0],"pandayan":[2,2,0],"pantalan":[3,2,0],"kamalig":[1,2,0],"tahanan":[1,2,1],"sanayan":[1,2,0],"bulwagan":[2,2,0]},"stageLevels":[1,1,1,1,1,3,3,3,3,3,5,5,5,5,5,7,7,7,7,7]}';
+  -- "tower": the stage that opens it, its last floor, and a loose limit no honest army can pass (floors, and more for each Kingdom Level).
+  rules constant jsonb := '{"tower":[5,200,20,10],"maxLevel":10,"others":2,"growth":1.9,"firstFactor":0.5,"buildings":{"bahayHari":[1,5,1],"palayan":[1,2,1],"kahuyan":[1,2,1],"minahan":[2,2,0],"pandayan":[2,2,0],"pantalan":[3,2,0],"kamalig":[1,2,0],"tahanan":[1,2,1],"sanayan":[1,2,0],"bulwagan":[2,2,0]},"stageLevels":[1,1,1,1,1,3,3,3,3,3,5,5,5,5,5,7,7,7,7,7]}';
   -- Head start for kingdoms begun before accounts existed.
   head_start constant interval := '1 day';
   d jsonb; built jsonb; stage jsonb; id text; r jsonb;
   hari int; lv int; ready int := 0; minutes numeric := 0;
-  n int := 0; won int := 0; stars int := 0; open boolean := true; fair boolean := true;
+  n int := 0; won int := 0; stars int := 0; open boolean := true; fair boolean := true; floor int := 0;
 begin
   d := ((p_save::jsonb) ->> 'payload')::jsonb;
   built := (d -> 'economy' -> 'buildings') || (d -> 'facilities');
@@ -52,9 +56,13 @@ begin
     won := won + least(lv, 1);
     stars := stars + lv;
   end loop;
-  return jsonb_build_object('level', hari, 'stages', won, 'stars', stars, 'fair', coalesce(fair, false));
+  -- Saves from before the watchtower have no floor.
+  floor := coalesce((d #>> '{challenge,floor}')::int, 0);
+  if floor < 0 or floor > (rules #>> '{tower,1}')::int or floor > (rules #>> '{tower,2}')::int + (rules #>> '{tower,3}')::int * hari
+    or (floor > 0 and won < (rules #>> '{tower,0}')::int) then fair := false; end if;
+  return jsonb_build_object('level', hari, 'stages', won, 'stars', stars, 'tower', floor, 'fair', coalesce(fair, false));
 exception when others then
-  return jsonb_build_object('level', 1, 'stages', 0, 'stars', 0, 'fair', false);
+  return jsonb_build_object('level', 1, 'stages', 0, 'stars', 0, 'tower', 0, 'fair', false);
 end $$;
 
 -- Each save of a ranked kingdom is checked and scored. This never stops the save itself.
@@ -66,6 +74,7 @@ begin
   c := public.check_kingdom(new.save, (select created_at from auth.users where id = new.user_id));
   update public.rulers set
     since = case when (level, stages, stars) is distinct from ((c ->> 'level')::int, (c ->> 'stages')::int, (c ->> 'stars')::int) then clock_timestamp() else since end,
+    tower_since = case when tower <> (c ->> 'tower')::int then clock_timestamp() else tower_since end, tower = (c ->> 'tower')::int,
     level = (c ->> 'level')::int, stages = (c ->> 'stages')::int, stars = (c ->> 'stars')::int, fair = (c ->> 'fair')::boolean
     where user_id = new.user_id;
   return null;
@@ -86,8 +95,8 @@ begin
     return jsonb_build_object('problem', 'bad_name');
   end if;
   c := public.check_kingdom(k.save, (select created_at from auth.users where id = auth.uid()));
-  insert into public.rulers (user_id, name, level, stages, stars, fair)
-    values (auth.uid(), n, (c ->> 'level')::int, (c ->> 'stages')::int, (c ->> 'stars')::int, (c ->> 'fair')::boolean)
+  insert into public.rulers (user_id, name, level, stages, stars, tower, fair)
+    values (auth.uid(), n, (c ->> 'level')::int, (c ->> 'stages')::int, (c ->> 'stars')::int, (c ->> 'tower')::int, (c ->> 'fair')::boolean)
     on conflict (user_id) do update set name = excluded.name;
   return '{}'::jsonb;
 exception when unique_violation then return jsonb_build_object('problem', 'name_taken');
@@ -99,10 +108,10 @@ begin
   delete from public.rulers where user_id = auth.uid() and not hidden;
 end $$;
 
--- The best 50 rulers, and the player's own place.
+-- The best 50 rulers, the best 50 climbers of the watchtower, and the player's own place.
 create or replace function public.view_ranking() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare top jsonb; mine jsonb;
+declare top jsonb; mine jsonb; climbers jsonb;
 begin
   if auth.uid() is null then raise exception 'not allowed' using errcode = '42501'; end if;
   with r as (
@@ -112,7 +121,10 @@ begin
   select (select coalesce(jsonb_agg(jsonb_build_object('place', place, 'name', name, 'level', level, 'stages', stages, 'stars', stars, 'me', user_id = auth.uid()) order by place), '[]'::jsonb) from r where place <= 50),
          (select jsonb_build_object('name', m.name, 'level', m.level, 'stages', m.stages, 'stars', m.stars, 'place', r.place) from public.rulers m left join r using (user_id) where m.user_id = auth.uid())
     into top, mine;
-  return jsonb_build_object('top', top, 'mine', mine);
+  select coalesce(jsonb_agg(jsonb_build_object('place', t.place, 'name', t.name, 'floor', t.tower, 'me', t.user_id = auth.uid()) order by t.place), '[]'::jsonb) into climbers
+    from (select user_id, name, tower, row_number() over (order by tower desc, tower_since, user_id) as place from public.rulers where fair and not hidden and tower > 0) t
+    where t.place <= 50;
+  return jsonb_build_object('top', top, 'mine', mine, 'climbers', climbers);
 end $$;
 
 revoke all on function public.check_kingdom(text, timestamptz), public.rank_kingdom(), public.join_ranking(text), public.leave_ranking(), public.view_ranking() from public, anon, authenticated;

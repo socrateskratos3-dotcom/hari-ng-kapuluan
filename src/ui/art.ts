@@ -57,6 +57,8 @@ import mamamana from './assets/art/mamamana.webp';
 import sagwan from './assets/art/sagwan.webp';
 import talim from './assets/art/talim.webp';
 import throneRoom from './assets/art/throne-room.webp';
+import towerArt from './assets/art/tower.webp';
+import bannerArt from './assets/art/banner-ani.webp';
 
 export const ART = { mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Places for an evening out. */
@@ -70,7 +72,7 @@ export const preloadBattle = (): void => { for (const src of [battlefield, fight
 
 /** The painted map of each chapter. */
 export const MAPS = [riverArt, strait, dilim, delta] as const;
-export { battlefield as fieldArt, keyArt, townArt };
+export { towerArt, bannerArt, battlefield as fieldArt, keyArt, townArt };
 export const BUILDING_ART: Record<GameBuildingId, string> = {
   bahayHari, bulwagan, kahuyan, kamalig, minahan, palayan, pandayan, pantalan, sanayan, tahanan,
 };

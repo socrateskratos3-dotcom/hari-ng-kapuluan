@@ -1,5 +1,6 @@
 import type { JudgmentOption, Petition } from '../../content/court/types';
 import type { Cost, GameRules } from '../../content/game/types';
+import { countHatol } from './festival';
 import { countMission } from './missions';
 import { earn, kingdomLevel, shortfall, type GameState, type Outcome, type Refusal } from './state';
 
@@ -50,7 +51,7 @@ export function judge<S extends GameState>(
   return {
     ok: true,
     state: {
-      ...countMission(rules, s, 'hatol', 1), economy,
+      ...countHatol(rules, countMission(rules, s, 'hatol', 1)), economy,
       court: {
         habag, judged: s.court.judged + 1, waiting: s.court.waiting - 1,
         nextPetitionUtcMs: s.court.nextPetitionUtcMs ?? now + rules.court.petitionEveryMs,

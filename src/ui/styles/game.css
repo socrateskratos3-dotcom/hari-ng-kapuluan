@@ -181,3 +181,21 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 @keyframes g-hearts { 15% { opacity: .95; } to { transform: translate(var(--w), -70dvh) rotate(12deg); opacity: 0; } } @keyframes g-breathe { 50% { box-shadow: 0 0 30px #ff5a8aa6; } }
 @media (prefers-reduced-motion: reduce) { .home-call, .deed.calls .gi { animation: none; } }
 @media (max-width: 350px) { .sheet-head h2 { font-size: 20px; } }
+
+/* Hard mode, the watchtower, rematches and the harvest festival */
+.map.ember .land { filter: sepia(.55) hue-rotate(-32deg) saturate(1.7) brightness(.72); } .map.ember::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, transparent 40%, #2a0606b3); pointer-events: none; } .map.ember > * { z-index: 1; } .map.ember .land { z-index: 0; }
+.stage.hard i { background: linear-gradient(#5b2320, #2c0d0d); border-color: #a8553f; color: #ffd9b8; } .stage.hard.next i { background: linear-gradient(#ff9a4d, #b32c12); border-color: #ffe0a0; color: #2a0602; box-shadow: 0 0 0 4px #ff7a3355, 0 0 26px #ff6a2a; } .stage.hard.won i { background: linear-gradient(#8a1f16, #4a0d0b); border-color: var(--gold); color: var(--gold-soft); }
+.showcase.tower { height: min(48dvh, 440px); }
+.summit { position: relative; z-index: 1; margin: -150px 0 0; display: grid; justify-items: center; text-align: center; text-shadow: 0 2px 6px #000, 0 0 16px #000; } .summit b { font: 800 62px/1 var(--serif); color: #ffe9ad; } .summit small { font: 700 15px var(--serif); color: #ffe2b0; }
+.floors { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .floors li { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 12px; border: 1px solid #7a5a2c; border-radius: 8px; background: linear-gradient(90deg, #3a2412f2, #1c1210e6); } .floors li > b { width: 38px; text-align: center; font: 800 22px var(--serif); color: #e8c98a; } .floors li > span { flex: 1; display: grid; } .floors small { font-size: 13px; color: #e6d8bd; }
+.floors .chief { border-color: #ff8a4a; background: linear-gradient(90deg, #5a1c10f2, #2a0d0be6); } .floors .chief .paint { width: 50px; height: 50px; border-radius: 50%; border: 2px solid #ff8a4a; } .floors .now { border: 2px solid var(--gold); box-shadow: 0 0 18px #f0c65a66; }
+.rematch { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: center; } .rematch .paint { width: 104px; height: 146px; border-radius: 10px; border: 2px solid #ff8a4a; margin: 0; } .rematch > div { display: grid; gap: 5px; } .rematch p { margin: 0; } .rematch small { color: #e6d8bd; } .rematch.shut { opacity: .75; } .rematch.shut .gi, .term .gi { justify-self: center; }
+.term { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; border-color: #ff8a4a; } .term p { margin: 2px 0 0; }
+.pages.two { grid-template-columns: 1fr 1fr; }
+.ani { display: block; width: 66px; filter: drop-shadow(0 6px 8px #000a); transform-origin: 50% 0; animation: sway 5s ease-in-out infinite; } @keyframes sway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+.deed .ani { width: 44px; } .pista { display: grid; justify-items: center; gap: 1px; padding: 0; border: 0; background: none; color: #ffe2b0; text-shadow: 0 1px 3px #000, 0 0 6px #000; } .pista b { font: 700 13px var(--serif); } .pista small { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .ani { animation: none; } }
+.mission.pictured { grid-template-columns: 40px minmax(0, 1fr) 84px; }
+.outing[data-act="rematches"] { background-position: center 12%; } .floors ~ .stick { z-index: 2; }
+.throne .pista { position: absolute; left: 47%; top: 0; transform: translateX(-50%); } .throne .ani { width: 54px; }
+.pista b { font: 800 14px var(--serif); color: #fff3cf; padding: 1px 8px; border-radius: 9px; background: #0a1428c7; } .pista small { font-weight: 700; margin-top: 2px; }

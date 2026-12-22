@@ -79,6 +79,8 @@ export interface RankingView {
   readonly top: readonly (Ranked & { readonly place: number; readonly me: boolean })[];
   /** The player's own entry, if they joined. No place: the server could not confirm the kingdom, or its name was taken off. */
   readonly mine: (Ranked & { readonly place: number | null }) | null;
+  /** The best climbers of the watchtower; missing while the server has older rules. */
+  readonly climbers?: readonly { readonly place: number; readonly name: string; readonly floor: number; readonly me: boolean }[];
 }
 /** The player ranking. Joining is the player's choice. Every call may throw an OnlineError. */
 export interface Ranking {

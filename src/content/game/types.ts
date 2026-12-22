@@ -1,5 +1,7 @@
 // Data definitions only (no logic). Values and sources are in ./rules.ts.
 import type { FINALE } from './finale';
+import type { ChallengeRules } from './challenges';
+import type { FestivalRules } from './festival';
 import type { GearRules } from './gear';
 import type { MissionRules } from './missions';
 import type { SeaRules } from './sea';
@@ -81,6 +83,8 @@ export interface GameRules {
   /** Fragments for stars 2 to 5, and what each star adds to every attribute. */
   readonly heroStars: { readonly cost: readonly number[]; readonly bonus: number };
   readonly missions: MissionRules;
+  readonly challenges: ChallengeRules;
+  readonly festival: FestivalRules;
   readonly gear: GearRules;
   readonly sea: SeaRules;
   readonly story: Readonly<Record<ChoiceId, StoryChoice>>;

@@ -5,7 +5,9 @@ import { buildingLevel, kingdomLevel, type GameState, type Outcome } from './sta
 import { refreshTies } from './diplomacy';
 import { addGranted, grant, type Granted } from './reward';
 import { refreshSweep } from './sweep';
-import { refreshWeek } from './week';
+import { refreshWeek, weekOf } from './week';
+import { refreshChallenge } from './challenge-state';
+import { closeFestival } from './festival';
 
 export type { Granted } from './reward';
 
@@ -74,5 +76,8 @@ export function refreshDay<S extends GameState>(rules: GameRules, s: S, nowUtcMs
   const r = claimAll(rules, next);
   const daily = r.ok && r.chests > 0 ? r.granted : null;
   const w = refreshWeek(rules, r.ok ? r.state : next, s.sweep.dayIndex);
-  return { state: refreshTies(rules, draw(rules, w.state), s.sweep.dayIndex), owed: w.owed ? addGranted(daily, w.owed) : daily };
+  const f = closeFestival(rules, w.state);
+  const state = { ...f.state, challenge: refreshChallenge(rules, f.state.challenge, weekOf(f.state.sweep.dayIndex) !== weekOf(s.sweep.dayIndex)) };
+  const owed = [w.owed, f.owed].reduce<Granted | null>((a, b) => (b ? addGranted(a, b) : a), daily);
+  return { state: refreshTies(rules, draw(rules, state), s.sweep.dayIndex), owed };
 }

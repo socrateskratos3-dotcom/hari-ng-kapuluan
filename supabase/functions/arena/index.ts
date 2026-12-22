@@ -1559,6 +1559,135 @@ var HERO_RULES = {
 	freeMoveEveryMs: 864e5,
 	moveDangal: 20
 };
+// src/content/game/challenges.ts
+/** PROVISIONAL - NOT CANON: everything here. */
+var CHALLENGE_RULES = {
+	fewShare: .7,
+	swiftRounds: 5,
+	hard: {
+		conditions: [
+			"few",
+			"guard",
+			"alone",
+			"rage",
+			"swift",
+			"guard",
+			"few",
+			"rage",
+			"alone",
+			"swift",
+			"rage",
+			"alone",
+			"guard",
+			"few",
+			"swift",
+			"guard",
+			"alone",
+			"rage",
+			"few",
+			"swift"
+		],
+		strength: 1.25,
+		troops: 1.15,
+		resources: 2,
+		heroXp: 2,
+		items: {
+			husay: 2,
+			aralMedium: 1,
+			panawagan: 1
+		},
+		bossItems: {
+			husay: 5,
+			aralLarge: 1,
+			panawagan: 5
+		}
+	},
+	tower: {
+		afterStage: 5,
+		step: .6,
+		firstStage: 3,
+		top: 200,
+		tries: 5,
+		bossEvery: 5,
+		resources: {
+			palay: [30, 8],
+			kahoy: [30, 8],
+			ginto: [40, 10]
+		},
+		heroXp: [20, 5],
+		bossItems: {
+			panawagan: 1,
+			husay: 2
+		},
+		tenthItems: {
+			panawagan: 1,
+			husay: 2,
+			aralLarge: 1
+		}
+	},
+	rematch: {
+		strength: 1.1,
+		perWin: .08,
+		maxPower: 25,
+		items: {
+			husay: 3,
+			aralLarge: 1,
+			panawagan: 1
+		},
+		resources: {
+			ginto: 200,
+			dangal: 30
+		},
+		rewardPerWin: .1,
+		heroXp: 100
+	}
+};
+// src/content/game/festival.ts
+var item = (items) => ({
+	resources: {},
+	items
+});
+/** Pista ng Ani, SYS §25: marks from Palay, Hatol and gifts; decree +25%; Aral, Husay, 5 tokens, a banner; 1 mark = 1 Ginto at the end. PROVISIONAL - NOT CANON: when it comes, its amounts and its prices. */
+var FESTIVAL_RULES = {
+	everyWeeks: 4,
+	offset: 1,
+	marks: {
+		palayEach: 100,
+		palayPerDay: 40,
+		hatol: 10,
+		gift: 10
+	},
+	decreeAt: 50,
+	decreeBonus: .25,
+	shop: {
+		aralMedium: {
+			price: 20,
+			limit: 5,
+			reward: item({ aralMedium: 1 })
+		},
+		husay: {
+			price: 25,
+			limit: 5,
+			reward: item({ husay: 1 })
+		},
+		aralLarge: {
+			price: 60,
+			limit: 2,
+			reward: item({ aralLarge: 1 })
+		},
+		panawagan: {
+			price: 40,
+			limit: 5,
+			reward: item({ panawagan: 1 })
+		},
+		banner: {
+			price: 150,
+			limit: 1,
+			reward: null
+		}
+	},
+	gintoEach: 1
+};
 // src/content/game/gear.ts
 var GEAR_RULES = {
 	slots: {
@@ -2274,6 +2403,8 @@ var GAME_RULES = {
 		bonus: .1
 	},
 	missions: MISSION_RULES,
+	challenges: CHALLENGE_RULES,
+	festival: FESTIVAL_RULES,
 	gear: GEAR_RULES,
 	sea: SEA_RULES,
 	story: STORY_CHOICES,
@@ -2908,6 +3039,20 @@ var NEW_LOGIN = {
 	last: null
 };
 var weeklyProgress = (w, id) => id === "win" ? w.wins : id === "expedition" ? w.voyages : Math.max(0, ...Object.values(w.bonds));
+// src/core/game/festival.ts
+var NEW_FESTIVAL = {
+	week: null,
+	marks: 0,
+	earned: 0,
+	day: 0,
+	grain: 0,
+	decree: false,
+	bought: {}
+};
+var NO_BANNER = {
+	owned: false,
+	hung: false
+};
 // src/core/game/diplomacy.ts
 var factionIds = (rules) => Object.keys(rules.diplomacy.specialty);
 var STRANGER_TIE = {
@@ -2940,6 +3085,15 @@ var newSweep = (rules, anchorOffsetMin, utcMs) => ({
 	bank: rules.repeat.perDay,
 	dayIndex: dayIndexAt(rules, anchorOffsetMin, utcMs),
 	anchorOffsetMin
+});
+// src/core/game/challenge-state.ts
+var bossStages = (rules) => rules.battle.stages.filter((d) => d.boss).map((d) => d.stage);
+var newChallenge = (rules) => ({
+	hard: rules.battle.stages.map(() => 0),
+	floor: 0,
+	tries: rules.challenges.tower.tries,
+	power: bossStages(rules).map(() => 0),
+	beaten: bossStages(rules).map(() => false)
 });
 // src/core/game/missions.ts
 var newMissions = (battleSeed) => ({
@@ -3097,6 +3251,9 @@ function createInitialGameState(rules, economy, battleSeed) {
 		posts: NO_POSTS,
 		consorts: NEW_CONSORTS,
 		family: NEW_FAMILY,
+		challenge: newChallenge(rules),
+		festival: NEW_FESTIVAL,
+		banner: NO_BANNER,
 		heirs: [],
 		leader: rules.heroes.firstLeader,
 		lieutenants: [],
@@ -3236,6 +3393,13 @@ function arrived(rules, s, id) {
 }
 /** 1 for strangers, up to the number of levels. */
 var bondLevel = (rules, bond) => rules.family.levels.filter((n) => bond >= n).length;
+// src/core/game/challenge.ts
+/** Hard mode opens a chapter once its boss has been beaten, one stage after the other. */
+var hardOpen = (rules, s, stage) => {
+	const def = rules.battle.stages.find((d) => d.stage === stage);
+	return def !== void 0 && rules.battle.stages.every((d) => d.chapter !== def.chapter || (s.stageStars[d.stage - 1] ?? 0) > 0) && (stage === 1 || (s.challenge.hard[stage - 2] ?? 0) > 0);
+};
+var towerOpen = (rules, s) => (s.stageStars[rules.challenges.tower.afterStage - 1] ?? 0) > 0;
 // src/core/game/hero-star.ts
 /** Fragments spent on a hero with this many stars. */
 var starSpent = (rules, star) => rules.heroStars.cost.slice(0, star - 1).reduce((a, b) => a + b, 0);
@@ -3278,7 +3442,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 25) fail("unexpected schemaVersion");
+	if (schemaVersion !== 26) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -3301,7 +3465,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -3406,6 +3570,12 @@ function parseGame(raw, rules, economy, fail) {
 	const inRange = (v, max) => isRec(v) && APTITUDES.every((a) => isCount(v[a]) && v[a] <= max);
 	if (ending !== null && !(isRec(ending) && councilOpen(rules, raw) && Array.isArray(ending.allies) && new Set(ending.allies).size === ending.allies.length && ending.allies.every((f) => factionIds(rules).includes(f)) && ending.id === endingFor(rules, ending.allies.length))) return fail("ending");
 	if (!isRec(choices) || Object.keys(rules.story).some((id) => choices[id] !== null && !(isCount(choices[id]) && choices[id] < rules.story[id].options.length && (stageStars[rules.story[id].afterStage - 1] ?? 0) > 0))) return fail("choices");
+	const { tower, rematch } = rules.challenges;
+	const bosses = bossStages(rules);
+	const flag = (x) => typeof x === "boolean";
+	if (!isRec(challenge) || !Array.isArray(challenge.hard) || challenge.hard.length !== stageStars.length || !challenge.hard.every((v, i) => isCount(v) && v <= 3 && (v === 0 || hardOpen(rules, g, i + 1))) || !isCount(challenge.floor) || challenge.floor > tower.top || challenge.floor > 0 && !towerOpen(rules, g) || !isCount(challenge.tries) || challenge.tries > tower.tries || !Array.isArray(challenge.power) || challenge.power.length !== bosses.length || !challenge.power.every((v, i) => isCount(v) && v <= rematch.maxPower && (v === 0 || (stageStars[bosses[i] - 1] ?? 0) > 0)) || !Array.isArray(challenge.beaten) || challenge.beaten.length !== bosses.length || !challenge.beaten.every((v, i) => flag(v) && (!v || challenge.power[i] > 0))) return fail("challenge");
+	if (!isRec(festival) || festival.week !== null && !Number.isSafeInteger(festival.week) || !isCount(festival.marks) || !isCount(festival.earned) || !Number.isSafeInteger(festival.day) || typeof festival.grain !== "number" || !Number.isFinite(festival.grain) || festival.grain < 0 || !flag(festival.decree) || festival.decree && festival.earned < rules.festival.decreeAt || !isRec(festival.bought) || !Object.entries(festival.bought).every(([k, n]) => Object.hasOwn(rules.festival.shop, k) && isCount(n) && n <= rules.festival.shop[k].limit) || festival.marks + Object.entries(festival.bought).reduce((n, [k, v]) => n + rules.festival.shop[k].price * v, 0) !== festival.earned) return fail("festival");
+	if (!isRec(banner) || !flag(banner.owned) || !flag(banner.hung) || banner.hung && !banner.owned) return fail("banner");
 	if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail("stageStars");
 	if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail("heirs");
 	for (const h of heirs) {
@@ -3744,6 +3914,18 @@ var migrateV24ToV25 = (raw) => {
 		family: d.family ?? NEW_FAMILY
 	};
 };
+// src/infrastructure/migrations/v25-to-v26.ts
+/** v26 adds hard mode, the watchtower, the weekly rematches and the harvest festival. */
+var migrateV25ToV26 = (rules) => (raw) => {
+	const d = raw;
+	return {
+		...d,
+		schemaVersion: 26,
+		challenge: d.challenge ?? newChallenge(rules),
+		festival: d.festival ?? NEW_FESTIVAL,
+		banner: d.banner ?? NO_BANNER
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -3769,7 +3951,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	21: migrateV21ToV22,
 	22: migrateV22ToV23,
 	23: migrateV23ToV24,
-	24: migrateV24ToV25
+	24: migrateV24ToV25,
+	25: migrateV25ToV26(rules)
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -3946,7 +4129,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 25,
+		currentSchemaVersion: 26,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

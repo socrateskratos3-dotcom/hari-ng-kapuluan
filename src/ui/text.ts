@@ -1,4 +1,4 @@
-import type { FactionId, Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { BattleReport, FactionId, Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
 /** Bible §6: invented peoples, each inspired by a real culture group. */
 export const FOLK: Record<FactionId, { readonly name: string; readonly short: string; readonly about: string; readonly roots: string }> = {
@@ -143,6 +143,12 @@ export function refusalText(r: Refusal): string {
     case 'NEEDS_REPAIR': return `Repair this ship first. It needs a condition of ${r.amount} to sail.`;
     case 'NO_ITEM': return 'That item is not available.';
     case 'GEAR_FULL': return `Your store holds ${r.amount} items. Discard one first.`;
+    case 'NO_TRIES': return 'You have no tries left in the watchtower today.';
+    case 'BEATEN_THIS_WEEK': return 'You have already beaten this boss this week.';
+    case 'NO_ALLIES_HERE': return 'No ally can join this battle.';
+    case 'FESTIVAL_CLOSED': return 'The harvest festival is over for now.';
+    case 'SOLD_OUT': return 'You have taken all of these.';
+    case 'NOT_ENOUGH_MARKS': return 'You do not have enough Ani Marks.';
     case 'NOT_READY': return 'That is not ready to claim.';
     case 'MAX_STAR': return 'This hero already has every star.';
     case 'NOT_ENOUGH_FRAGMENTS': return 'You do not have enough Alaala Fragments.';
@@ -227,6 +233,15 @@ export const CHAPTER = [
   { title: 'Hari ng Kapuluan', gloss: 'the ruler of the islands', foe: 'Black-sail crews', they: 'crews', meet: 'The armies meet at the five rivers.', safe: 'the sea belongs to everyone again' },
 ] as const;
 export const chapterOf = (stage: number) => CHAPTER[Math.min(CHAPTER.length, Math.ceil(stage / 5)) - 1]!;
+
+/** PROVISIONAL - NOT CANON: the watchtower and who waits there. */
+export const shadowOf = (name: string): string => `Shadow of ${name}`;
+export const bossOf = (r: BattleReport) => {
+  const boss = BOSS[r.challenge ? r.challenge.boss ?? 0 : r.result.stage];
+  return boss && r.challenge?.mode === 'tower' ? { ...boss, name: shadowOf(boss.name), skill: `The shadow uses ${boss.name}’s own skill.` } : boss;
+};
+export const foeOf = (r: BattleReport): { readonly foe: string; readonly they: string; readonly meet: string } =>
+  (r.challenge?.mode === 'tower' ? { foe: 'Tower guards', they: 'guards', meet: `The guards of Floor ${r.challenge.n} are waiting.` } : chapterOf(r.result.stage));
 
 /** Chapter 2: the king meets each of the five regions (Bible §6, §19). Chapter 3: famine, fear of an omen, and sabotage traced to the coalition. Chapter 4: the Council at Limang Ilog, its defense, and Tuklaw. PROVISIONAL - NOT CANON: the scenes and words. */
 export const STORY: Readonly<Record<number, { readonly before: string; readonly after: string }>> = {

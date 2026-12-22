@@ -4,6 +4,7 @@ import type { Cost, GameRules } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
 import { aptitude } from './heirs';
 import { commanderFor, heroBusy } from './leader';
+import { countGift } from './festival';
 import { countMission } from './missions';
 import { countBond } from './week';
 import { heroJoined } from './posts';
@@ -71,7 +72,9 @@ export function sendGift<S extends GameState>(rules: GameRules, s: S, f: Faction
   if (refused(paid)) return paid;
   const t = s.ties[f];
   const gain = giftGain(rules, s, f, parts);
-  return { ok: true, gain, state: countMission(rules, withTie(paid, f, { ugnayan: t.ugnayan + gain, gained: t.gained + gain, gifted: t.gifted + gain }), 'gift', 1) };
+  // The harvest festival counts one gift a day to each people.
+  const given = countMission(rules, withTie(paid, f, { ugnayan: t.ugnayan + gain, gained: t.gained + gain, gifted: t.gifted + gain }), 'gift', 1);
+  return { ok: true, gain, state: t.gifted === 0 ? countGift(rules, given) : given };
 }
 
 /** SYS §23: an heir who serves as envoy adds +1 for each 25 Kalakalan. */

@@ -16,6 +16,7 @@ import { addHeroXp, heroLevel } from './hero-level';
 import { commanderFor, heroBusy, lieutenantsReady } from './leader';
 import { countMission } from './missions';
 import { countWin } from './week';
+import type { ChallengeResult } from './challenge';
 import { postBonuses } from './posts';
 import {
   NO_TROOPS, addTroops, buildingLevel, earn, kingdomLevel, shortfall, troopTotal,
@@ -139,6 +140,8 @@ export interface BattleReport { readonly result: BattleResult; readonly own: Own
   /** The stage had been won before. */
   readonly repeat: boolean;
   /** Every hero who fought, the leader first, with the level before and after. Each gains the reward's hero XP. */
+  /** Hard mode, the watchtower or a rematch. */
+  readonly challenge?: ChallengeResult;
   /** The other player, in the Arena. */
   readonly rival?: { readonly name: string; readonly leader: HeroId };
   readonly party: readonly { readonly id: HeroId; readonly before: number; readonly after: number }[] }
@@ -186,6 +189,21 @@ export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUt
   };
 }
 
+/** Takes the losses of a finished battle from the army; the wounded come back later. `unhurt` = everyone goes home. */
+export function settleBattle<G extends GameState>(rules: GameRules, s: G, o: BattleOrder, result: BattleResult, nowUtcMs: number, unhurt = false): { readonly state: G; readonly own: OwnTroops; readonly aid: BattleReport['aid'] } {
+  const { own, lost } = ownPart(rules, o.troops, aidTroops(rules, o.ally), result);
+  const aid = o.ally ? { from: o.ally, sent: troopTotal(aidTroops(rules, o.ally)), lost: troopTotal(result.player.lost) - troopTotal(lost) } : null;
+  if (unhurt) return { state: s, own, aid };
+  const { wounded } = own;
+  const sent = strongest(s.army.ranks, o.troops);
+  const fallen = rankShare(lost, o.troops, sent);
+  return { own, aid, state: withArmy(s, {
+    available: addTroops(s.army.available, lost, -1), ranks: addRanks(s.army.ranks, fallen, -1),
+    wounded: troopTotal(wounded) > 0
+      ? [...s.army.wounded, { troops: wounded, ranks: rankShare(wounded, lost, fallen), readyUtcMs: nowUtcMs + rules.woundedRecoveryMs }] : s.army.wounded,
+  }) };
+}
+
 /** One transaction: battle, casualties, best stars and the reward. A rewarded repeat win uses one of the allowance; a defeat uses none. */
 export function fightStage<G extends GameState>(
   rules: GameRules, s: G, o: BattleOrder, nowUtcMs: number,
@@ -193,16 +211,9 @@ export function fightStage<G extends GameState>(
   const refused = checkBattle(rules, s, o);
   if (refused) return refused;
   const result = simulate(rules.battle, { stage: o.stage, player: playerSide(rules, s, o, nowUtcMs) }, s.battleSeed);
-  const aid = aidTroops(rules, o.ally);
-  const { own, lost } = ownPart(rules, o.troops, aid, result);
-  const { wounded } = own;
-  const sent = strongest(s.army.ranks, o.troops);
-  const fallen = rankShare(lost, o.troops, sent);
-  let state = withArmy(s, {
-    available: addTroops(s.army.available, lost, -1), ranks: addRanks(s.army.ranks, fallen, -1),
-    wounded: troopTotal(wounded) > 0
-      ? [...s.army.wounded, { troops: wounded, ranks: rankShare(wounded, lost, fallen), readyUtcMs: nowUtcMs + rules.woundedRecoveryMs }] : s.army.wounded,
-  });
+  const after = settleBattle(rules, s, o, result, nowUtcMs);
+  const { own, aid } = after;
+  let state = after.state;
   const best = s.stageStars[o.stage - 1] ?? 0;
   const party = [s.leader, ...lieutenantsReady(s)];
   let reward: StageReward | null = null;
@@ -223,7 +234,7 @@ export function fightStage<G extends GameState>(
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };
-  return { ok: true, state, report: { result, own, aid: o.ally ? { from: o.ally, sent: troopTotal(aid), lost: troopTotal(result.player.lost) - troopTotal(lost) } : null, leader: s.leader, reward, found: drop?.item ?? null, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
+  return { ok: true, state, report: { result, own, aid, leader: s.leader, reward, found: drop?.item ?? null, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
 }
 
 /** Why this stage cannot be swept now; undefined = it can. */

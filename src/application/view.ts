@@ -17,10 +17,13 @@ import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import { daysToNewWeek, loginReady, weeklyOpen, weeklyProgress,
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
+  bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
   APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
-import type { ArenaOrder } from '../core/index';
+import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
+import type { Condition } from '../content/game/challenges';
+import type { AniGoodId } from '../content/game/festival';
 import type { SaveDocument } from './save-document';
 
 // Read models for the UI. No rules live here: every value comes from core.
@@ -170,6 +173,18 @@ export interface KingdomView {
     readonly talk: { readonly index: number; readonly level: number; readonly open: boolean } | null;
     readonly festival: boolean; readonly canDress: boolean;
   }>>;
+  readonly challenges: {
+    readonly hard: readonly { readonly stage: number; readonly chapter: number; readonly stars: number; readonly open: boolean; readonly condition: Condition | null }[];
+    readonly tower: { readonly open: boolean; readonly afterStage: number; readonly floor: number; readonly top: number; readonly tries: number; readonly maxTries: number; readonly nextBoss: number; /** The next floors and what each gives. */ readonly ahead: readonly { readonly floor: number; readonly boss: number | null; readonly prize: Prize }[] };
+    readonly rematches: readonly { readonly stage: number; readonly open: boolean; readonly beaten: boolean; readonly power: number; readonly prize: Prize }[];
+    readonly newWeekDays: number;
+  };
+  readonly festival: {
+    readonly open: boolean; readonly weeks: number; readonly daysLeft: number; readonly marks: number; readonly earned: number; readonly decree: boolean; readonly decreeAt: number; readonly decreeBonus: number;
+    readonly fromPalay: number; readonly perDay: number; readonly palayEach: number; readonly hatol: number; readonly gift: number;
+    readonly shop: readonly { readonly id: AniGoodId; readonly price: number; readonly left: number; readonly affordable: boolean }[];
+  };
+  readonly banner: BannerState;
   readonly familyRules: { readonly datesAfterScenes: number; readonly festivalLevel: number; readonly dateEveryHours: number; readonly giftEveryHours: number };
   readonly moment: { readonly id: string; readonly her: ConsortId; readonly other: ConsortId | null; readonly heir: string | null; readonly waitSeconds: number; readonly options: readonly (MomentOption & { readonly affordable: boolean })[] } | null;
   readonly heirs: readonly {
@@ -372,6 +387,29 @@ function gearView(rules: GameRules, d: SaveDocument): KingdomView['gear'] {
   };
 }
 
+function challengesView(rules: GameRules, d: SaveDocument): KingdomView['challenges'] {
+  const { tower } = rules.challenges;
+  const c = d.challenge;
+  return {
+    hard: rules.battle.stages.map(({ stage, chapter }) => ({ stage, chapter, stars: c.hard[stage - 1] ?? 0, open: hardOpen(rules, d, stage), condition: conditionOf(rules, 'hard', stage) })),
+    tower: {
+      open: towerOpen(rules, d), afterStage: tower.afterStage, floor: c.floor, top: tower.top, tries: c.tries, maxTries: tower.tries, nextBoss: (Math.floor(c.floor / tower.bossEvery) + 1) * tower.bossEvery,
+      ahead: Array.from({ length: Math.min(5, tower.top - c.floor) }, (_, i) => c.floor + 1 + i).map((floor) => ({ floor, boss: floorBoss(rules, floor), prize: challengePrize(rules, d, 'tower', floor)! })),
+    },
+    rematches: bossStages(rules).map((stage, i) => ({ stage, open: (d.stageStars[stage - 1] ?? 0) > 0, beaten: c.beaten[i] ?? false, power: c.power[i] ?? 0, prize: challengePrize(rules, d, 'rematch', stage)! })),
+    newWeekDays: daysToNewWeek(d.sweep.dayIndex) + 1,
+  };
+}
+function festivalView(rules: GameRules, d: SaveDocument): KingdomView['festival'] {
+  const r = rules.festival;
+  const f = festivalNow(d);
+  return {
+    open: festivalOpen(rules, d), weeks: weeksToFestival(rules, d), daysLeft: daysToNewWeek(d.sweep.dayIndex) + 1, marks: f.marks, earned: f.earned, decree: f.decree, decreeAt: r.decreeAt, decreeBonus: r.decreeBonus,
+    fromPalay: f.day === d.sweep.dayIndex ? grainMarks(rules, f.grain) : 0, perDay: r.marks.palayPerDay, palayEach: r.marks.palayEach, hatol: r.marks.hatol, gift: r.marks.gift,
+    shop: (Object.keys(r.shop) as AniGoodId[]).map((id) => ({ id, price: r.shop[id].price, left: r.shop[id].reward === null && d.banner.owned ? 0 : r.shop[id].limit - (f.bought[id] ?? 0), affordable: f.marks >= r.shop[id].price })),
+  };
+}
+
 export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
   const now = d.lastSavedUtcMs;
   const make = productionPerHour(rules.economy, d.economy, productionBonuses(rules, d, now));
@@ -456,6 +494,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         talk: nextTalk(rules, d, id), festival: b.festival, canDress: canDress(rules, d, id),
       }];
     })) as unknown as KingdomView['consorts'],
+    challenges: challengesView(rules, d), festival: festivalView(rules, d), banner: d.banner,
     familyRules: { datesAfterScenes: rules.family.datesAfterScenes, festivalLevel: rules.family.festivalDressLevel, dateEveryHours: rules.family.dateEveryMs / 3_600_000, giftEveryHours: rules.family.giftEveryMs / 3_600_000 },
     moment: here && { id: here.moment.id, her: here.her, other: here.other, heir: here.heir === null ? null : d.heirs[here.heir]?.name ?? null, waitSeconds: Math.ceil(here.waitMs / 1000), options: here.moment.options.map((o) => ({ ...o, affordable: canPay(o.cost ?? {}) })) },
     heirs: d.heirs.map((h) => {
@@ -540,6 +579,7 @@ export interface PrepView extends MarchView {
   readonly counters: Readonly<Record<TroopType, TroopType>>;
 }
 const OUTLOOK_SAMPLES = 24;
+export interface ChallengeView extends Omit<PrepView, 'reward' | 'sweepable'> { readonly prize: Prize | null; readonly condition: Condition | null; readonly formation: FormationId; readonly swiftRounds: number }
 
 /** `outlook` replays sample battles with fixed seeds, never the real one. PROVISIONAL — NOT CANON: its thresholds. */
 export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder): PrepView {
@@ -553,16 +593,40 @@ export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder):
       const r = simulate(rules.battle, { stage: order.stage, player }, i);
       if (r.winner === 'player') wins++;
     }
-    outlook = wins >= OUTLOOK_SAMPLES * 0.9 ? 'likely' : wins >= OUTLOOK_SAMPLES * 0.4 ? 'close' : 'risky';
+    outlook = outlookOf(wins);
   }
+  return {
+    ...marchView(rules, d), ...foeView(rules, d, enemy),
+    reward: nextReward(rules, d, order.stage), sweepable: checkSweep(d, order.stage) === undefined,
+    refusal, outlook,
+  };
+}
+const outlookOf = (wins: number): Outlook => (wins >= OUTLOOK_SAMPLES * 0.9 ? 'likely' : wins >= OUTLOOK_SAMPLES * 0.4 ? 'close' : 'risky');
+/** The same page for hard mode, the watchtower and rematches. */
+export function challengeView(rules: GameRules, d: SaveDocument, order: ChallengeOrder): ChallengeView {
+  const { mode, stage: n } = order;
+  const enemy = challengeEnemy(rules, d, mode, n);
+  const refusal = checkChallenge(rules, d, order) ?? null;
+  const condition = conditionOf(rules, mode, n);
+  let outlook: Outlook | null = null;
+  if (!refusal) {
+    const player = challengeSide(rules, d, order, d.lastSavedUtcMs);
+    let wins = 0;
+    for (let i = 1; i <= OUTLOOK_SAMPLES; i++) {
+      const r = skirmish(rules.battle, player, enemy, 0, i);
+      if (r.winner === 'player' && (condition !== 'swift' || r.rounds <= rules.challenges.swiftRounds)) wins++;
+    }
+    outlook = outlookOf(wins);
+  }
+  return { ...marchView(rules, d), cap: challengeCap(rules, d, mode, n), ...foeView(rules, d, enemy), prize: challengePrize(rules, d, mode, n), condition, formation: enemy.formation, swiftRounds: rules.challenges.swiftRounds, refusal, outlook };
+}
+function foeView(rules: GameRules, d: SaveDocument, enemy: SideSetup): Pick<PrepView, 'enemy' | 'counters' | 'trainable'> {
   const beats = {} as Record<TroopType, TroopType>;
   for (const t of TROOP_TYPES) beats[rules.battle.counters[t]] = t;
   return {
-    ...marchView(rules, d),
+    counters: beats,
     enemy: { troops: enemy.troops, total: troopTotal(enemy.troops), strength: enemy.strength,
       boss: enemy.active ? { skill: enemy.active.id, effect: skillEffect(rules.battle.activeSkills[enemy.active.id].base, enemy.active.rarityScale, enemy.active.level, rules.battle.skillLevelGrowth), health: enemy.hpBonus ?? 0 } : null },
-    reward: nextReward(rules, d, order.stage), sweepable: checkSweep(d, order.stage) === undefined,
-    refusal, outlook, counters: beats,
     trainable: TROOP_TYPES.filter((t) => buildingLevel(d, 'sanayan') > 0 && buildingLevel(d, rules.troops[t].requires.building) >= rules.troops[t].requires.level),
   };
 }

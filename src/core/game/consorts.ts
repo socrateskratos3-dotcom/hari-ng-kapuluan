@@ -2,6 +2,7 @@ import type { ConsortId, Scene, TalkChoice } from '../../content/court/consorts'
 import type { ProductionBonuses } from '../../content/economy/bonuses';
 import type { GameRules } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
+import { decreeOn } from './festival';
 import { roleBonus } from './heirs';
 import { postBonuses } from './posts';
 import { shortfall, type Bond, type GameState, type Outcome, type Refusal } from './state';
@@ -88,5 +89,6 @@ export function productionBonuses(rules: GameRules, s: GameState, now: number): 
   }
   const regent = roleBonus(rules, s, 'regent', now);
   for (const k of Object.keys(all) as (keyof ProductionBonuses)[]) all[k] += regent;
+  if (decreeOn(rules, s)) all.palay += rules.festival.decreeBonus; // SYS §25
   return all;
 }

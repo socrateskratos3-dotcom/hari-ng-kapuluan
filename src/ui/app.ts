@@ -6,10 +6,12 @@ import { syncLive } from './live/live';
 import { play, play as sound, setSound, soundOn, wake } from './live/sound';
 import { openTitle } from './live/title';
 import { arenaPrepSheet, arenaResultScreen, arenaSheet, type ArenaState } from './screens/arena';
+import { festivalSheet } from './screens/festival';
+import { rematchesSheet, towerSheet, trialPrepSheet, trialResultScreen } from './screens/trials';
 import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
-  TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
+  TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, challengeView, prepView, suggestedArmy, trainQuote, troopTotal,
   type AralSize, type ArenaResult, type ArenaRival, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
@@ -30,6 +32,7 @@ import {
   CONSORTS, LIKED, closingWords, dateSheet, datesSheet, eveningWords, exchangeAt, familyScreen, farewellSheet, giftWords, giftsSheet, mealWords, momentSheet, momentWords, secretWords, sharedSheet, talkSheet, type Farewell, type Shared,
 } from './screens/family';
 import { GIFT, MOMENT, PLACE, TASTE } from './family-text';
+import type { AniGoodId, ChallengeMode, KingdomView } from '../application';
 import type { PersonId } from './screens/showcase';
 import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './screens/gear';
 import { PACT, REQUEST } from './folk-text';
@@ -57,7 +60,8 @@ type Layer =
   | { readonly kind: 'sea' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'missions'; readonly tab: MissionTab } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
-  | { readonly kind: 'arena' } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking' } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
+  | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' }
+  | { readonly kind: 'arena' } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking'; readonly tower: boolean } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
 const FAMILY_ACTS: readonly string[] = ['say', 'meal', 'answer', 'offer', 'secret', 'moment-choice'];
@@ -199,11 +203,13 @@ export class App {
     const gained = (Object.keys(now.economy.resources) as ResourceId[]).map((id) => [id, now.economy.resources[id] - before.economy.resources[id]] as const).filter(([, n]) => n >= 5);
     if (this.outcome === false) { play('no'); el.isConnected && el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 180); return; }
     if (this.outcome) {
-      if (gained.length > 0 && name !== 'fight') fly(this.root, from, gained);
-      if (now.inventory.panawagan > before.inventory.panawagan && name !== 'fight') celebrate(this.root, 'horn', 'Panawagan Token');
+      if (gained.length > 0 && !name.endsWith('fight') && name !== 'challenge-go') fly(this.root, from, gained);
+      if (now.inventory.panawagan > before.inventory.panawagan && !name.endsWith('fight') && name !== 'challenge-go') celebrate(this.root, 'horn', 'Panawagan Token');
       else if (name === 'star') celebrate(this.root, 'star', 'A new star');
       else if (name === 'choose-hero' || name === 'guest') celebrate(this.root, 'hero', 'A hero joins you');
       else if (name === 'pact') celebrate(this.root, 'boat', 'Allies');
+      else if (name === 'proclaim') celebrate(this.root, 'palay', 'Harvest decree');
+      else if (name === 'ani') celebrate(this.root, action.split(':')[1] === 'banner' ? 'palay' : 'chest', action.split(':')[1] === 'banner' ? 'Harvest banner' : 'Reward');
       else if (name === 'login-gift' || name === 'chest' || name === 'claim-all' || name === 'weekly') celebrate(this.root, 'chest', 'Reward');
       else if (FAMILY_ACTS.includes(name)) this.closer(before);
       else if (name === 'aral' || name === 'skill') play('rise');
@@ -326,7 +332,8 @@ export class App {
       case 'arena-army': this.prepareArena(null); break;
       case 'arena-prep': { const r = this.arena.view?.offers.find((x) => x.tag === a); if (r) this.prepareArena(r); break; }
       case 'arena-go': void this.arenaGo(); return;
-      case 'ranking': this.open({ kind: 'ranking' }); void this.askRanking(null); break;
+      case 'ranking': this.open({ kind: 'ranking', tower: a === 'tower' }); void this.askRanking(null); break;
+      case 'ranking-tab': if (this.top()?.kind === 'ranking') this.layers[this.layers.length - 1] = { kind: 'ranking', tower: a === 'tower' }; break;
       case 'ranking-load': void this.askRanking(null); break;
       case 'ranking-name': this.ranking = { ...this.ranking, naming: true, problem: null }; break;
       case 'ranking-join': { const n = this.typedName(); void this.askRanking((r) => r.join(n)); break; }
@@ -463,6 +470,15 @@ export class App {
       } break;
       case 'chapter': this.chapter = Number(a); break;
       case 'prep': this.prepare(Number(a)); break;
+      case 'hard': this.hard = !this.hard; this.chapter = this.hard ? this.hardChapter() : null; this.root.querySelector('main')?.scrollTo(0, 0); break;
+      case 'hard-locked': this.say(this.view().stages.filter((s) => s.chapter === this.view().stages[Number(a) - 1]?.chapter).every((s) => s.stars > 0) ? 'Win the hard stage before this one first.' : 'Finish this chapter in the story first.'); break;
+      case 'tower': case 'rematches': this.report = null; this.tab = 'campaign'; this.layers = []; this.open({ kind: name }); break;
+      case 'challenge': this.prepareTrial(a as ChallengeMode, Number(b)); break;
+      case 'challenge-go': this.fightTrial(); break;
+      case 'pista': this.open({ kind: 'festival' }); break;
+      case 'proclaim': this.did(this.game.proclaim(), 'The harvest decree is proclaimed'); break;
+      case 'ani': this.did(this.game.buyWithMarks(a as AniGoodId), a === 'banner' ? 'The harvest banner hangs in your throne room' : 'Taken from the festival market'); break;
+      case 'banner': this.did(this.game.hangBanner(a === '1')); break;
       case 'send': this.send(a as TroopType, b); break;
       case 'form': this.formation = a as FormationId; break;
       case 'fight': this.fight(); break;
@@ -524,20 +540,58 @@ export class App {
     this.tab = 'campaign';
     this.layers = [];
     preloadBattle();
+    this.hard = false;
     this.chapter = v.stages[stage - 1]?.chapter ?? null;
     this.open({ kind: 'prep', stage });
   }
+  private hard = false;
+  private view(): KingdomView { return kingdomView(this.game.rules, this.game.document); }
+  private hardChapter(): number {
+    const { hard } = kingdomView(this.game.rules, this.game.document).challenges;
+    return (hard.find((s) => s.stars === 0) ?? hard[0]!).chapter;
+  }
+  private trial(l: Layer & { kind: 'trial' }) {
+    return challengeView(this.game.rules, this.game.document, { mode: l.mode, stage: l.n, troops: this.army, formation: this.formation, ally: this.ally });
+  }
+  private prepareTrial(mode: ChallengeMode, n: number): void {
+    const l: Layer = { kind: 'trial', mode, n };
+    const v = this.view();
+    const p = this.trial(l);
+    const allies = v.neighbors.list.filter((f) => f.allied);
+    this.ally = p.condition === 'alone' ? null : allies.some((f) => f.id === this.ally) ? this.ally : allies[0]?.id ?? null;
+    this.tab = 'campaign';
+    this.layers = [];
+    preloadBattle();
+    this.hard = mode === 'hard';
+    this.chapter = this.hard ? v.stages[n - 1]?.chapter ?? null : null;
+    this.open(l);
+    this.army = suggestedArmy(v.army.byRank, this.cap());
+  }
+  private fightTrial(): void {
+    const l = this.top();
+    if (l?.kind !== 'trial') return;
+    const r = this.game.challenge(l.mode, l.n, this.army, this.formation, this.ally);
+    if (!this.did(r) || !r.ok) return;
+    this.duel = null;
+    this.play(r.report);
+  }
+  /** How many troops the battle being prepared allows. */
+  private cap(): number {
+    const l = this.top();
+    return l?.kind === 'trial' ? this.trial(l).cap : this.view().army.cap;
+  }
   private lead(id: HeroId): void {
-    const before = kingdomView(this.game.rules, this.game.document).army;
+    const before = { ...kingdomView(this.game.rules, this.game.document).army, cap: this.cap() };
     const untouched = TROOP_TYPES.every((t) => this.army[t] === suggestedArmy(before.byRank, before.cap)[t]);
     if (!this.did(this.game.setLeader(id), `${HERO[id]} now leads your army`)) return;
-    const { byRank, cap } = kingdomView(this.game.rules, this.game.document).army;
+    const { byRank } = kingdomView(this.game.rules, this.game.document).army;
+    const cap = this.cap();
     // Another leader can command a different number of troops.
     if (untouched || troopTotal(this.army) > cap) this.army = suggestedArmy(byRank, cap);
   }
   private send(t: TroopType, by: string): void {
     const v = kingdomView(this.game.rules, this.game.document);
-    const room = this.army[t] + v.army.cap - troopTotal(this.army);
+    const room = this.army[t] + this.cap() - troopTotal(this.army);
     this.army = { ...this.army, [t]: this.step(this.army[t], by, Math.min(v.army.available[t], room)) };
   }
   private fight(): void {
@@ -711,6 +765,7 @@ export class App {
     let body: string;
     if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
     else if (screen === 'results' && this.duel) body = arenaResultScreen(this.duel);
+    else if (screen === 'results' && this.report?.challenge) body = trialResultScreen(this.report, v);
     else if (screen === 'results' && this.report) body = resultsScreen(this.report, v.stages[this.report.result.stage],
       this.report.reward && !this.report.repeat ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => `${HERO[h.id]} has heard of your victory and joins your court.`).concat((Object.keys(CONSORT) as ConsortId[])
         .filter((id) => v.consorts[id].arrivesAfterStage === this.report?.result.stage).map((id) => `The road is safe again, and ${CONSORT[id].name} has come to your court.`)) : [], v.repeat, v.choices.find((c) => c.chosen === null && c.afterStage === this.report?.result.stage), v.finale);
@@ -721,7 +776,7 @@ export class App {
     } else if (this.tab === 'kingdom') body = kingdomScreen(v);
     else if (this.tab === 'court') body = courtScreen(v, this.online !== null);
     else if (this.tab === 'heroes') body = heroesScreen(v);
-    else if (this.tab === 'campaign') body = campaignScreen(v, this.chapter ?? currentChapter(v), this.online !== null);
+    else if (this.tab === 'campaign') body = campaignScreen(v, this.chapter ?? currentChapter(v), this.online !== null, this.hard);
     else if (this.tab === 'consorts') body = familyScreen(v);
     else {
       const s = game.saveStatus;
@@ -744,12 +799,16 @@ export class App {
     else if (top?.kind === 'item') sheet = itemSheet(v, top.item);
     else if (top?.kind === 'discard') sheet = discardSheet(v, top.item);
     else if (top?.kind === 'place') sheet = placeSheet(v, top.hero, top.slot);
+    else if (top?.kind === 'trial') sheet = trialPrepSheet(v, top.mode, top.n, this.army, this.formation, this.trial(top), this.ally);
+    else if (top?.kind === 'tower') sheet = towerSheet(v, this.online !== null);
+    else if (top?.kind === 'rematches') sheet = rematchesSheet(v);
+    else if (top?.kind === 'festival') sheet = festivalSheet(v);
     else if (top?.kind === 'arena') sheet = arenaSheet(this.arena);
     else if (top?.kind === 'arena-prep') {
       const d = game.document;
       sheet = arenaPrepSheet(v, top.rival, this.army, this.formation, marchView(game.rules, d), arenaRefusal(game.rules, d, { troops: this.army, formation: this.formation }), this.arena);
     }
-    else if (top?.kind === 'ranking') sheet = rankingSheet(this.ranking, this.typedName());
+    else if (top?.kind === 'ranking') sheet = rankingSheet(this.ranking, this.typedName(), top.tower);
     else if (top?.kind === 'missions') sheet = missionsSheet(v, top.tab);
     else if (top?.kind === 'summon') sheet = summonSheet(v);
     else if (top?.kind === 'called') sheet = calledSheet(v, top.called);

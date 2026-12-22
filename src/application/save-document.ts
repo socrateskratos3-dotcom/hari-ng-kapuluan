@@ -2,6 +2,7 @@ import type { FactionId } from '../content/game/diplomacy';
 import type { TroopCounts } from '../content/battle/types';
 import type { ChoiceId } from '../content/game/story';
 import type { BuildingId, ResourceId } from '../content/economy/types';
+import type { AniGoodId } from '../content/game/festival';
 import type { ConsortId } from '../content/court/consorts';
 import type { Aptitude } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
@@ -9,12 +10,12 @@ import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import { weeklyProgress,
-  APTITUDES, bondLevel, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. */
-export const SAVE_SCHEMA_VERSION = 25;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. v26: hard mode, the watchtower, rematches and the harvest festival. */
+export const SAVE_SCHEMA_VERSION = 26;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -78,7 +79,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   const isRanks = (v: unknown, of: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => (v as TroopCounts[])[0]![t] + (v as TroopCounts[])[1]![t] <= (of[t] as number));
@@ -204,6 +205,18 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (ending !== null && !(isRec(ending) && councilOpen(rules, raw as unknown as SaveDocument) && Array.isArray(ending.allies) && new Set(ending.allies).size === ending.allies.length &&
       ending.allies.every((f) => factionIds(rules).includes(f as FactionId)) && ending.id === endingFor(rules, ending.allies.length))) return fail('ending');
   if (!isRec(choices) || (Object.keys(rules.story) as ChoiceId[]).some((id) => choices[id] !== null && !(isCount(choices[id]) && choices[id] < rules.story[id].options.length && (stageStars[rules.story[id].afterStage - 1] ?? 0) > 0))) return fail('choices');
+  const { tower, rematch } = rules.challenges;
+  const bosses = bossStages(rules);
+  const flag = (x: unknown): x is boolean => typeof x === 'boolean';
+  if (!isRec(challenge) || !Array.isArray(challenge.hard) || challenge.hard.length !== stageStars.length || !challenge.hard.every((v, i) => isCount(v) && v <= 3 && (v === 0 || hardOpen(rules, g, i + 1))) ||
+      !isCount(challenge.floor) || challenge.floor > tower.top || (challenge.floor > 0 && !towerOpen(rules, g)) || !isCount(challenge.tries) || challenge.tries > tower.tries ||
+      !Array.isArray(challenge.power) || challenge.power.length !== bosses.length || !challenge.power.every((v, i) => isCount(v) && v <= rematch.maxPower && (v === 0 || (stageStars[bosses[i]! - 1] ?? 0) > 0)) ||
+      !Array.isArray(challenge.beaten) || challenge.beaten.length !== bosses.length || !challenge.beaten.every((v, i) => flag(v) && (!v || (challenge.power as number[])[i]! > 0))) return fail('challenge');
+  if (!isRec(festival) || (festival.week !== null && !Number.isSafeInteger(festival.week)) || !isCount(festival.marks) || !isCount(festival.earned) || !Number.isSafeInteger(festival.day) ||
+      typeof festival.grain !== 'number' || !Number.isFinite(festival.grain) || festival.grain < 0 || !flag(festival.decree) || (festival.decree && festival.earned < rules.festival.decreeAt) || !isRec(festival.bought) ||
+      !Object.entries(festival.bought).every(([k, n]) => Object.hasOwn(rules.festival.shop, k) && isCount(n) && n <= rules.festival.shop[k as AniGoodId].limit) ||
+      festival.marks + Object.entries(festival.bought).reduce((n, [k, v]) => n + rules.festival.shop[k as AniGoodId].price * (v as number), 0) !== festival.earned) return fail('festival');
+  if (!isRec(banner) || !flag(banner.owned) || !flag(banner.hung) || (banner.hung && !banner.owned)) return fail('banner');
   if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail('stageStars');
   if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail('heirs');
   for (const h of heirs) {

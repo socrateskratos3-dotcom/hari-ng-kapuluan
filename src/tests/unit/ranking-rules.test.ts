@@ -10,7 +10,9 @@ it('the server checks kingdoms by the same rules as the game', () => {
   const sql = readFileSync(new URL('../../../supabase/ranking.sql', import.meta.url), 'utf8');
   const text = /rules constant jsonb := '([^']+)'/.exec(sql)?.[1] ?? '';
   const ids = Object.keys(GAME_RULES.buildings) as GameBuildingId[];
+  const { tower } = GAME_RULES.challenges;
   expect(JSON.parse(text)).toEqual({
+    tower: [tower.afterStage, tower.top, 20, 10],
     maxLevel: GAME_RULES.maxBuildingLevel, others: GAME_RULES.hariUpgradeOtherBuildings, growth: GAME_RULES.timeGrowth, firstFactor: GAME_RULES.buildTimeFactorL1,
     // Kingdom Level that opens it, minutes for level 2, level at the start
     buildings: Object.fromEntries(ids.map((id) => [id, [GAME_RULES.buildings[id].unlockKL, GAME_RULES.buildings[id].t0Minutes, buildingLevel(fresh(), id)]])),

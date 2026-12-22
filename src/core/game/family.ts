@@ -4,6 +4,7 @@ import type { ResourceId } from '../../content/economy/types';
 import type { GameRules } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
 import { arrived, bondLevel } from './consorts';
+import { countGift } from './festival';
 import { earn, shortfall, type Bond, type GameState, type Outcome, type Refusal } from './state';
 
 const LOCKED: Refusal = { ok: false, code: 'STORY_LOCKED' };
@@ -58,7 +59,7 @@ export function offerGift<S extends GameState>(rules: GameRules, s: S, id: Conso
   if (refused(paid)) return paid;
   const taste = tasteOf(rules, id, gift);
   const known = s.consorts[id].gifts;
-  const state = closer(rules, paid, id, f.points.gift[taste], f.trust.gift, { lastGiftUtcMs: now, gifts: known.includes(gift) ? known : [...known, gift] });
+  const state = closer(rules, countGift(rules, paid), id, f.points.gift[taste], f.trust.gift, { lastGiftUtcMs: now, gifts: known.includes(gift) ? known : [...known, gift] });
   return { ok: true, state, taste, ...change(rules, s, state, id) };
 }
 

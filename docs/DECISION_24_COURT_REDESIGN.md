@@ -219,6 +219,17 @@ Approved by the user: Mayumi (29, Dagat-Pulo, shipwright) and Sinag (31, Amihan 
 - "Mayumi" is no longer offered as an heir's name. Heirs who already have it keep it.
 - Festival clothes, coastal weaving patterns, jasmine and the festival dance need cultural review before public release.
 
+### Hard mode, the Endless Watchtower, rematches and Pista ng Ani (save v26)
+
+PROVISIONAL — NOT CANON: every number, name and text here. Values are in `src/content/game/challenges.ts` and `festival.ts`.
+
+- **Hard mode:** the 20 stages with 1.15× troops and 1.25× strength, one rule for each stage (fewer troops, leader alone, enemy in Pader, enemy in Sibat, or win within 5 rounds). A chapter opens when its story is won. Losses are real. First win: twice the story's resources and XP, Husay, Aral and a token; later wins use the shared repeat allowance.
+- **Endless Watchtower:** opens after Stage 5. Uses the campaign's own growth, 0.6 of a stage for each floor, up to floor 200. Every fifth floor has the "shadow" of a story boss. No losses. Five defeats a day are allowed, shared with rematches; wins cost nothing.
+- **Rematches:** each beaten boss returns once a week, 8% stronger after every defeat (at most 25 times). Told as a friendly fight, because the story ends with the bosses giving up; so nobody is hurt.
+- **Watchtower ranking:** `supabase/ranking.sql` reads the floor from the save and refuses floors above 20 + 10 × Kingdom Level. It cannot tell a careful forgery from an honest climb.
+- **Pista ng Ani (SYS §25):** one week in four, Monday to Sunday, first on 21 December 2026. Marks: 1 for 100 Palay (at most 40 a day), 10 for each Hatol, 10 for each family gift and for one gift a day to each people. The decree (+25% Palay) opens at 50 marks earned. Market: Aral, Husay, five tokens in all, and a banner for the throne room. Marks left at the end become Ginto 1:1. No heroes are sold.
+- The banner's rice pattern and the tower's design need the cultural review before a public release.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).

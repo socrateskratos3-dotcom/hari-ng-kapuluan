@@ -1,5 +1,5 @@
 import type { ConsortId, HeroId } from '../../application';
-import { ART, DATE_ART, MAPS, fieldArt, keyArt, townArt } from '../art';
+import { ART, DATE_ART, MAPS, fieldArt, keyArt, towerArt, townArt } from '../art';
 import agum from '../assets/live/agum.webp';
 import alon from '../assets/live/alon.webp';
 import bagwis from '../assets/live/bagwis.webp';
@@ -28,6 +28,7 @@ import sinag from '../assets/live/sinag.webp';
 import dRiverDate from '../assets/live/date-river.webp';
 import dMarketDate from '../assets/live/date-market.webp';
 import dDanceDate from '../assets/live/date-dance.webp';
+import dTower from '../assets/live/tower.webp';
 import marikit from '../assets/live/marikit.webp';
 import salihah from '../assets/live/salihah.webp';
 import sulayman from '../assets/live/sulayman.webp';
@@ -70,6 +71,7 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
   };
   if (kind === 'map') return { back: LANDS[Number(a) - 1] ?? LANDS[0]!, figures: [], dots: [{ kind: 'dust', n: 26 }] };
   if (kind === 'town') return { back: TOWN, figures: [], dots: [{ kind: 'dust', n: 30 }] };
+  if (kind === 'tower') return { back: { pic: towerArt, map: dTower, relief: 0.09, fire: 1, clouds: 0.3 }, figures: [], dots: [{ kind: 'embers', n: 80 }] };
   // An evening out: she stands in the light of the place.
   if (kind === 'date' && a && EVENING[a]) return {
     back: EVENING[a], figures: isPerson(b) ? [figure(b, { x: 0.5, h: 0.86, foot: -0.1, rim: a === 'river' ? [0.6, 0.8, 1] : [1, 0.6, 0.3] })] : [],
