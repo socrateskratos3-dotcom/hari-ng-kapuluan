@@ -1,5 +1,5 @@
 import type { OnlinePlay } from '../../application';
-import { showcase } from './court';
+import { showcase } from './showcase';
 import type { TroopRank } from '../../application';
 import { DECISION } from '../story-text';
 import type { FactionId, BattleReport, FormationId, KingdomView, MarchView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';

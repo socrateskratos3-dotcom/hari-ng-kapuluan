@@ -58,8 +58,8 @@ export function meet<S extends GameState>(
   const b = s.consorts[id];
   let parting: Parting = last.ask ?? 'talked';
   if (parting === 'consort' && b.trust < rules.consorts.people[id].acceptsAt) parting = 'notYet';
-  const change: Partial<Bond> = parting === 'talked' ? { scenes: b.scenes + 1 }
-    : parting === 'consort' ? { scenes: b.scenes + 1, status: 'consort' } : parting === 'friend' ? { status: 'friend' } : {};
+  const change: Partial<Bond> = parting === 'talked' ? { scenes: b.scenes + 1, bond: b.bond + rules.family.points.scene }
+    : parting === 'consort' ? { scenes: b.scenes + 1, bond: b.bond + rules.family.points.scene, status: 'consort' } : parting === 'friend' ? { status: 'friend' } : {};
   return { ok: true, ...met(rules, s, id, gained, now, change), parting };
 }
 
@@ -70,15 +70,21 @@ export function shareMeal<S extends GameState>(rules: GameRules, s: S, id: Conso
   const { palay, trust } = rules.consorts.meal;
   const economy = trySpend(s.economy, { palay });
   if (!economy) return { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing: shortfall(s.economy, { palay }) ?? {} };
-  return { ok: true, ...met(rules, { ...s, economy }, id, trust, now, { meals: s.consorts[id].meals + 1 }) };
+  return { ok: true, ...met(rules, { ...s, economy }, id, trust, now, { meals: s.consorts[id].meals + 1, bond: s.consorts[id].bond + rules.family.points.meal }) };
 }
+
+/** 1 for strangers, up to the number of levels. */
+export const bondLevel = (rules: GameRules, bond: number): number => rules.family.levels.filter((n) => bond >= n).length;
+/** What she adds to her specialty as consort. The base is SYS §23; the growth is PROVISIONAL - NOT CANON. */
+export const consortBonus = (rules: GameRules, s: GameState, id: ConsortId, base: number): number =>
+  base + (bondLevel(rules, s.consorts[id].bond) - 1) * rules.family.bonusPerLevel;
 
 /** Everything that raises production: court posts (SYS §13), consorts and a regent (SYS §23). Additive (SYS §6). */
 export function productionBonuses(rules: GameRules, s: GameState, now: number): ProductionBonuses {
   const all = { ...postBonuses(rules, s).production };
   for (const id of Object.keys(s.consorts) as ConsortId[]) {
     if (s.consorts[id].status !== 'consort') continue;
-    for (const [k, v] of Object.entries(rules.consorts.people[id].bonus) as [keyof ProductionBonuses, number][]) all[k] += v;
+    for (const [k, v] of Object.entries(rules.consorts.people[id].bonus) as [keyof ProductionBonuses, number][]) all[k] += consortBonus(rules, s, id, v);
   }
   const regent = roleBonus(rules, s, 'regent', now);
   for (const k of Object.keys(all) as (keyof ProductionBonuses)[]) all[k] += regent;

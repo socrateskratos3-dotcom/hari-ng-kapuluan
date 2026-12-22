@@ -1,7 +1,7 @@
 import type { Called, HeroId, KingdomView } from '../../application';
 import { button, note } from '../components/parts';
 import { painting } from '../art';
-import { showcase } from './court';
+import { showcase } from './showcase';
 import { HERO } from '../text';
 import { ANSWER, HISTORICAL, IMAGINED, RARITY } from '../hero-text';
 

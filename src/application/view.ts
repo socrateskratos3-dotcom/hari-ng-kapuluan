@@ -5,6 +5,7 @@ import type { ChoiceId, StoryOption } from '../content/game/story';
 import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
+import type { DateId, GiftId, MomentOption, Taste } from '../content/court/family';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
@@ -16,7 +17,7 @@ import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import { daysToNewWeek, loginReady, weeklyOpen, weeklyProgress,
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder } from '../core/index';
@@ -163,7 +164,14 @@ export interface KingdomView {
     readonly arrived: boolean; readonly arrivesAfterStage: number;
     /** What she adds to her specialty while she is consort, as a fraction. */
     readonly bonus: number;
+    readonly bond: { readonly level: number; readonly points: number; readonly from: number; readonly next: number | null; readonly perLevel: number };
+    readonly dates: { readonly open: boolean; readonly waitSeconds: number; readonly places: readonly { readonly id: DateId; readonly level: number; readonly unlocked: boolean; readonly cost: Partial<Readonly<Record<ResourceId, number>>>; readonly affordable: boolean; readonly evening: number }[] };
+    readonly gifts: { readonly waitSeconds: number; readonly list: readonly { readonly id: GiftId; readonly cost: Partial<Readonly<Record<ResourceId, number>>>; readonly affordable: boolean; /** null until the king has seen how she takes it. */ readonly taste: Taste | null }[] };
+    readonly talk: { readonly index: number; readonly level: number; readonly open: boolean } | null;
+    readonly festival: boolean; readonly canDress: boolean;
   }>>;
+  readonly familyRules: { readonly datesAfterScenes: number; readonly festivalLevel: number; readonly dateEveryHours: number; readonly giftEveryHours: number };
+  readonly moment: { readonly id: string; readonly her: ConsortId; readonly other: ConsortId | null; readonly heir: string | null; readonly waitSeconds: number; readonly options: readonly (MomentOption & { readonly affordable: boolean })[] } | null;
   readonly heirs: readonly {
     readonly name: string | null; readonly parent: ConsortId | null; readonly stage: HeirStage;
     readonly nextStage: { readonly stage: HeirStage; readonly inMs: number } | null;
@@ -372,6 +380,8 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
   const muster = { ...NO_TROOPS, ...rules.firstMuster };
   const petition = currentPetition(rules, d);
   const heals = d.army.wounded.map((w) => w.readyUtcMs);
+  const here = momentNow(rules, d, now);
+  const canPay = (cost: Partial<Readonly<Record<ResourceId, number>>>): boolean => shortfall(d.economy, cost) === undefined;
   return {
     kingdomLevel: kl,
     resources: RESOURCE_IDS.map((id) => {
@@ -432,14 +442,22 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       const b = d.consorts[id];
       const def = rules.consorts.people[id];
       const scene = nextScene(rules, d, id);
+      const fam = rules.family;
+      const lvl = bondLevel(rules, b.bond);
       return [id, {
         age: def.age, trust: b.trust, maxTrust: rules.consorts.maxTrust, status: b.status,
         waitSeconds: Math.ceil(meetIn(rules, d, id, now) / 1000), meetEveryHours: rules.consorts.meetEveryMs / 3_600_000,
         scene, needs: (scene && sceneNeeds(d, id, scene)) ?? null,
         meal: { palay: rules.consorts.meal.palay, affordable: d.economy.resources.palay >= rules.consorts.meal.palay, count: b.meals },
-        arrived: arrived(rules, d, id), arrivesAfterStage: def.arrivesAfterStage, bonus: Math.max(...Object.values(def.bonus)),
+        arrived: arrived(rules, d, id), arrivesAfterStage: def.arrivesAfterStage, bonus: consortBonus(rules, d, id, Math.max(...Object.values(def.bonus))),
+        bond: { level: lvl, points: b.bond, from: fam.levels[lvl - 1] ?? 0, next: fam.levels[lvl] ?? null, perLevel: fam.bonusPerLevel },
+        dates: { open: datesOpen(rules, d, id), waitSeconds: Math.ceil(dateIn(rules, d, id, now) / 1000), places: (Object.keys(fam.dates) as DateId[]).map((p) => ({ id: p, level: fam.dates[p].level, unlocked: lvl >= fam.dates[p].level, cost: fam.dates[p].cost, affordable: canPay(fam.dates[p].cost), evening: eveningOf(rules, d, id, p) })) },
+        gifts: { waitSeconds: Math.ceil(giftIn(rules, d, id, now) / 1000), list: (Object.keys(fam.gifts) as GiftId[]).map((g) => ({ id: g, cost: fam.gifts[g], affordable: canPay(fam.gifts[g]), taste: b.gifts.includes(g) ? tasteOf(rules, id, g) : null })) },
+        talk: nextTalk(rules, d, id), festival: b.festival, canDress: canDress(rules, d, id),
       }];
     })) as unknown as KingdomView['consorts'],
+    familyRules: { datesAfterScenes: rules.family.datesAfterScenes, festivalLevel: rules.family.festivalDressLevel, dateEveryHours: rules.family.dateEveryMs / 3_600_000, giftEveryHours: rules.family.giftEveryMs / 3_600_000 },
+    moment: here && { id: here.moment.id, her: here.her, other: here.other, heir: here.heir === null ? null : d.heirs[here.heir]?.name ?? null, waitSeconds: Math.ceil(here.waitMs / 1000), options: here.moment.options.map((o) => ({ ...o, affordable: canPay(o.cost ?? {}) })) },
     heirs: d.heirs.map((h) => {
       const order: readonly HeirStage[] = ['infant', 'child', 'youth', 'adult'];
       const stage = heirStage(rules, h, now);
@@ -451,7 +469,8 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         worth: { regent: roleWorth(rules, h, 'regent', now), marshal: roleWorth(rules, h, 'marshal', now), envoy: heirEnvoyWorth(rules, h, now) },
       };
     }),
-    heirNames: rules.heirs.names.filter((n) => !d.heirs.some((h) => h.name === n)),
+    // A consort's own name is no longer offered; an heir who already has it keeps it.
+    heirNames: rules.heirs.names.filter((n) => !d.heirs.some((h) => h.name === n) && !Object.hasOwn(rules.consorts.people, n.toLowerCase())),
     nextHeirKL: rules.heirs.birthKL[d.heirs.length] ?? null, maxTaught: rules.heirs.maxTaught,
     army: {
       byRank: Object.fromEntries(TROOP_TYPES.map((t) => [t, rankCount(d.army.available, d.army.ranks, t)])) as unknown as Record<TroopType, readonly number[]>,

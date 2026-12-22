@@ -1,5 +1,5 @@
 import type { ArenaArmy, ArenaResult, ArenaRival, ArenaView, FormationId, KingdomView, MarchView, OnlineProblem, Refusal, TroopCounts } from '../../application';
-import { showcase } from './court';
+import { showcase } from './showcase';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { painting } from '../art';
 import { bar, button, note, plain, troopArt } from '../components/parts';

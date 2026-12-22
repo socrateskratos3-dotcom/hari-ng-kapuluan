@@ -22,7 +22,7 @@ export interface ConsortDef {
   readonly acceptsAt: number;
   readonly bonus: Partial<ProductionBonuses>;
 }
-export type ConsortId = 'hiyas' | 'ligaya';
+export type ConsortId = 'hiyas' | 'ligaya' | 'mayumi' | 'sinag';
 export interface ConsortRules {
   readonly people: Readonly<Record<ConsortId, ConsortDef>>;
   readonly meetEveryMs: number;
@@ -45,6 +45,30 @@ export const CONSORT_RULES: ConsortRules = {
         { id: 'pearl', needs: { trust: 12 }, exchanges: [[c(4, 1), c(2, 1)], [c(3), c(3), c(-1)]] },
         { id: 'brothers', needs: { trust: 20 }, exchanges: [[c(5, 1), c(0, 2)], [c(4), c(2)], [c(4, 1), c(1)]] },
         { id: 'tide', needs: { trust: 35 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
+      ],
+    },
+    // Dagat-Pulo League, whose specialty is Kahoy (Bible §6).
+    mayumi: {
+      age: 29, arrivesAfterStage: 6, acceptsAt: 50, bonus: { kahoy: 0.05 },
+      scenes: [
+        { id: 'plank', exchanges: [[c(4, 1), c(2, 2)], [c(2, 3), c(3, 4)], [c(2, 3), c(3, 5)], [c(3)], [c(2)], [c(3)]] },
+        { id: 'keel', exchanges: [[c(4, 1), c(2, 1)], [c(3), c(4), c(1)]] },
+        { id: 'race', needs: { stage: 7 }, exchanges: [[c(4, 1), c(3, 1)], [c(4), c(-1), c(3)]] },
+        { id: 'father', needs: { trust: 14 }, exchanges: [[c(4, 1), c(1, 1)], [c(3), c(4), c(-1)]] },
+        { id: 'wind', needs: { trust: 22 }, exchanges: [[c(5, 1), c(0, 2)], [c(3), c(4)], [c(4), c(1)]] },
+        { id: 'launch', needs: { trust: 36 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
+      ],
+    },
+    // Amihan Coast, whose specialty is Dangal (Bible §6).
+    sinag: {
+      age: 31, arrivesAfterStage: 9, acceptsAt: 50, bonus: { dangal: 0.05 },
+      scenes: [
+        { id: 'price', exchanges: [[c(2, 1), c(4, 2)], [c(3, 3), c(2, 4)], [c(2, 3), c(3, 5)], [c(3)], [c(2)], [c(3)]] },
+        { id: 'loom', exchanges: [[c(3, 1), c(4, 1)], [c(4), c(1), c(3)]] },
+        { id: 'debt', needs: { judged: 7 }, exchanges: [[c(4, 1), c(2, 1)], [c(3), c(4), c(-2)]] },
+        { id: 'knot', needs: { trust: 14 }, exchanges: [[c(3, 1), c(4, 1)], [c(3), c(-1), c(4)]] },
+        { id: 'offer', needs: { trust: 22 }, exchanges: [[c(5, 1), c(0, 2)], [c(4), c(3)], [c(4), c(1)]] },
+        { id: 'pattern', needs: { trust: 36 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
       ],
     },
     // Hagdanan Highlands, whose specialty is Palay (Bible §6).

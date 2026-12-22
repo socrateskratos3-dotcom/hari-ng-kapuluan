@@ -9,12 +9,12 @@ import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import { weeklyProgress,
-  APTITUDES, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, bondLevel, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. */
-export const SAVE_SCHEMA_VERSION = 24;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. */
+export const SAVE_SCHEMA_VERSION = 25;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -78,7 +78,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   const isRanks = (v: unknown, of: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => (v as TroopCounts[])[0]![t] + (v as TroopCounts[])[1]![t] <= (of[t] as number));
@@ -191,8 +191,14 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
     if (!isRec(b) || !isCount(b.trust) || b.trust > rules.consorts.maxTrust || !isCount(b.scenes) || b.scenes > total || !isCount(b.meals) ||
         (b.lastMetUtcMs !== null && !isTime(b.lastMetUtcMs)) || !['guest', 'friend', 'consort'].includes(b.status as string) ||
         (b.status === 'consort') !== (b.scenes === total) ||
-        (!arrived(rules, g, id) && (b.trust !== 0 || b.scenes !== 0 || b.meals !== 0 || b.lastMetUtcMs !== null || b.status !== 'guest'))) return fail('consorts');
+        (!arrived(rules, g, id) && (b.trust !== 0 || b.scenes !== 0 || b.meals !== 0 || b.lastMetUtcMs !== null || b.status !== 'guest' || b.bond !== 0 || b.lastGiftUtcMs !== null))) return fail('consorts');
+    const { gifts } = b;
+    if (!isCount(b.bond) || !isCount(b.dates) || !isCount(b.talks) || typeof b.festival !== 'boolean' ||
+        (b.lastDateUtcMs !== null && !isTime(b.lastDateUtcMs)) || (b.lastGiftUtcMs !== null && !isTime(b.lastGiftUtcMs)) || (b.lastDateUtcMs === null) !== (b.dates === 0) || (b.dates > 0 && b.scenes < rules.family.datesAfterScenes) ||
+        !Array.isArray(gifts) || new Set(gifts).size !== gifts.length || !gifts.every((x) => typeof x === 'string' && Object.hasOwn(rules.family.gifts, x)) || (b.lastGiftUtcMs === null) !== (gifts.length === 0) ||
+        b.talks > rules.family.talksAt.filter((n) => bondLevel(rules, b.bond as number) >= n).length || (b.festival && bondLevel(rules, b.bond) < rules.family.festivalDressLevel)) return fail('bond');
   }
+  if (!isRec(family) || !isCount(family.moments) || (family.lastUtcMs !== null && !isTime(family.lastUtcMs)) || (family.lastUtcMs === null) !== (family.moments === 0)) return fail('family');
   const r = rules.heirs;
   const inRange = (v: unknown, max: number): boolean => isRec(v) && APTITUDES.every((a: Aptitude) => isCount(v[a]) && v[a] <= max);
   if (ending !== null && !(isRec(ending) && councilOpen(rules, raw as unknown as SaveDocument) && Array.isArray(ending.allies) && new Set(ending.allies).size === ending.allies.length &&

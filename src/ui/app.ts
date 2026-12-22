@@ -1,7 +1,7 @@
 import { RARITY } from './hero-text';
 import { LOGO } from './gate';
 import { cast, clash, endClash } from './live/clash';
-import { celebrate, fly, reveal } from './live/juice';
+import { celebrate, fly, hearts, reveal } from './live/juice';
 import { syncLive } from './live/live';
 import { play, play as sound, setSound, soundOn, wake } from './live/sound';
 import { openTitle } from './live/title';
@@ -10,7 +10,7 @@ import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type ArenaResult, type ArenaRival, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type ArenaResult, type ArenaRival, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -24,8 +24,13 @@ import {
   armyScreen, councilSheet, campaignScreen, currentChapter, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
 } from './screens/screens';
 import {
-  closingWords, courtScreen, decisionSheet, exchangeAt, familyScreen, farewellSheet, heroesScreen, judgeSheet, mealWords, personSheet, talkSheet, verdictSheet, type Farewell, type Heard, type PersonId,
+  courtScreen, decisionSheet, heroesScreen, judgeSheet, personSheet, verdictSheet, type Heard,
 } from './screens/court';
+import {
+  CONSORTS, LIKED, closingWords, dateSheet, datesSheet, eveningWords, exchangeAt, familyScreen, farewellSheet, giftWords, giftsSheet, mealWords, momentSheet, momentWords, secretWords, sharedSheet, talkSheet, type Farewell, type Shared,
+} from './screens/family';
+import { GIFT, MOMENT, PLACE, TASTE } from './family-text';
+import type { PersonId } from './screens/showcase';
 import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './screens/gear';
 import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
@@ -42,7 +47,8 @@ type Layer =
   | { readonly kind: 'building'; readonly id: GameBuildingId } | { readonly kind: 'resource'; readonly id: ResourceId }
   | { readonly kind: 'people' } | { readonly kind: 'prep'; readonly stage: number } | { readonly kind: 'welcome'; readonly data: WelcomeBack }
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
-  | { readonly kind: 'farewell'; readonly said: Farewell }
+  | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
+  | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
   | { readonly kind: 'heir'; readonly index: number } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
   | { readonly kind: 'council' }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
@@ -54,6 +60,7 @@ type Layer =
   | { readonly kind: 'arena' } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking' } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
+const FAMILY_ACTS: readonly string[] = ['say', 'meal', 'answer', 'offer', 'secret', 'moment-choice'];
 export class App {
   private tab: Tab = 'court';
   private layers: Layer[] = [];
@@ -165,6 +172,18 @@ export class App {
     return r.ok;
   }
 
+  /** Hearts rise when a consort feels closer, and more when the bond reaches a new level. */
+  private closer(before: GameSession['document']): void {
+    const was = kingdomView(this.game.rules, before).consorts;
+    const is = kingdomView(this.game.rules, this.game.document).consorts;
+    const up = CONSORTS.find((id) => is[id].bond.level > was[id].bond.level);
+    const wed = CONSORTS.find((id) => is[id].status === 'consort' && was[id].status !== 'consort');
+    if (wed) celebrate(this.root, 'flower', `${CONSORT[wed].name} is your consort`);
+    else if (up) celebrate(this.root, 'flower', `Bond level ${is[up].bond.level}`, CONSORT[up].name);
+    else play('rise');
+    if (CONSORTS.some((id) => is[id].bond.points > was[id].bond.points)) hearts(this.root);
+  }
+
   /** Whether the last thing the player did was allowed; null = it asked the game for nothing. */
   private outcome: boolean | null = null;
   /** Does what was tapped, then lets the player hear and see what came of it. */
@@ -186,6 +205,7 @@ export class App {
       else if (name === 'choose-hero' || name === 'guest') celebrate(this.root, 'hero', 'A hero joins you');
       else if (name === 'pact') celebrate(this.root, 'boat', 'Allies');
       else if (name === 'login-gift' || name === 'chest' || name === 'claim-all' || name === 'weekly') celebrate(this.root, 'chest', 'Reward');
+      else if (FAMILY_ACTS.includes(name)) this.closer(before);
       else if (name === 'aral' || name === 'skill') play('rise');
       else if (name === 'upgrade' || name === 'ship' || name === 'train') play('build');
       else if (name === 'sweep') play('gong');
@@ -370,6 +390,50 @@ export class App {
         break;
       }
       case 'say': this.reply(Number(a)); break;
+      case 'dates': this.open({ kind: 'dates', id: a as ConsortId }); break;
+      case 'gifts': this.open({ kind: 'gifts', id: a as ConsortId }); break;
+      case 'date': {
+        const evening = kingdomView(this.game.rules, this.game.document).consorts[a as ConsortId].dates.places.find((p) => p.id === b)?.evening ?? 0;
+        this.layers.pop();
+        this.open({ kind: 'date', id: a as ConsortId, place: b as DateId, evening });
+        break;
+      }
+      case 'answer': {
+        const l = this.top();
+        if (l?.kind !== 'date') break;
+        const r = this.game.goOut(l.id, l.place, Number(a));
+        if (!this.did(r) || !r.ok) break;
+        this.layers.pop();
+        this.open({ kind: 'shared', shared: { id: l.id, title: PLACE[l.place][0], words: eveningWords(l.id, l.place, l.evening, Number(a)), spoken: true, bond: r.bond, feeling: LIKED[r.liked], place: l.place } });
+        break;
+      }
+      case 'offer': {
+        const id = a as ConsortId;
+        const r = this.game.offerGift(id, b as GiftId);
+        if (!this.did(r) || !r.ok) break;
+        this.layers.pop();
+        this.open({ kind: 'shared', shared: { id, title: GIFT[b as GiftId][0], words: giftWords(id, r.taste), spoken: false, bond: r.bond, feeling: `${TASTE[r.taste]}.` } });
+        break;
+      }
+      case 'secret': {
+        const id = a as ConsortId;
+        const [title, words] = secretWords(id, this.game.document.consorts[id].talks);
+        const r = this.game.hearTalk(id);
+        if (!this.did(r) || !r.ok) break;
+        this.open({ kind: 'shared', shared: { id, title, words, spoken: true, bond: 0, feeling: `Her trust brings ${rewardText({ resources: r.gained, items: {} }) || 'you closer'}.` } });
+        break;
+      }
+      case 'dress': this.did(this.game.dress(a as ConsortId, b === '1')); break;
+      case 'moment': this.open({ kind: 'moment' }); break;
+      case 'moment-choice': {
+        const m = kingdomView(this.game.rules, this.game.document).moment;
+        const t = MOMENT[a];
+        const r = this.game.shareMoment(a, Number(b));
+        if (!this.did(r) || !r.ok || !m || !t) break;
+        this.layers.pop();
+        this.open({ kind: 'shared', shared: { id: m.her, title: t.title, words: momentWords(m, t.options[Number(b)]?.[1] ?? ''), spoken: false, bond: r.bond, feeling: 'A small thing, and it stays with you.' } });
+        break;
+      }
       case 'meal': {
         const id = a as ConsortId;
         const words = mealWords(id, this.game.document.consorts[id].meals);
@@ -696,6 +760,11 @@ export class App {
     else if (top?.kind === 'judge') sheet = judgeSheet(v, this.choice);
     else if (top?.kind === 'verdict') sheet = verdictSheet(v, top.heard);
     else if (top?.kind === 'talk') sheet = talkSheet(v, top.id, top.scene, top.path);
+    else if (top?.kind === 'dates') sheet = datesSheet(v, top.id);
+    else if (top?.kind === 'date') sheet = dateSheet(v, top.id, top.place, top.evening);
+    else if (top?.kind === 'gifts') sheet = giftsSheet(v, top.id);
+    else if (top?.kind === 'moment') sheet = momentSheet(v);
+    else if (top?.kind === 'shared') sheet = sharedSheet(v, top.shared);
     else if (top?.kind === 'farewell') sheet = farewellSheet(v, top.said);
     else if (top?.kind === 'people') sheet = peopleSheet(v);
     else if (top?.kind === 'prep') sheet = prepSheet(v, top.stage, this.army, this.formation, this.prep(top.stage), this.ally);

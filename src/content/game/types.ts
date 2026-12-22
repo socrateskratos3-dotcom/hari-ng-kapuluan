@@ -7,6 +7,7 @@ import type { ChoiceId, StoryChoice } from './story';
 import type { DiplomacyRules, TradeRules } from './diplomacy';
 import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
+import type { FamilyRules } from '../court/family';
 import type { HeirRules } from '../court/heirs';
 import type { CourtRules } from '../court/types';
 import type { BattleRules, FormationId, TroopType } from '../battle/types';
@@ -35,6 +36,7 @@ export interface GameRules {
   readonly court: CourtRules;
   readonly heroes: HeroRules;
   readonly consorts: ConsortRules;
+  readonly family: FamilyRules;
   readonly heirs: HeirRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;
   readonly maxBuildingLevel: number;

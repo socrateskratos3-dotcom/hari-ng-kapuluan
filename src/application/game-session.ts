@@ -6,12 +6,13 @@ import type { ConsortId } from '../content/court/consorts';
 import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId, SkillSlot } from '../content/heroes/roster';
 import type { GearRarity, GearSlot } from '../content/game/gear';
+import type { DateId, GiftId, Taste } from '../content/court/family';
 import type { FactionId, TrialId } from '../content/game/diplomacy';
 import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  offerGift, goOut, hearTalk, shareMoment, wear, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -210,6 +211,11 @@ export class GameSession {
     return this.commit((s, now) => meet(this.d.rules, s, id, scene, path, now));
   }
   shareMeal(id: ConsortId): Refusal | { ok: true; trust: number } { return this.commit((s, now) => shareMeal(this.d.rules, s, id, now)); }
+  goOut(id: ConsortId, place: DateId, answer: number): Refusal | ({ ok: true; liked: 0 | 1 | 2 } & Closer) { return this.commit((s, now) => goOut(this.d.rules, s, id, place, answer, now)); }
+  offerGift(id: ConsortId, gift: GiftId): Refusal | ({ ok: true; taste: Taste } & Closer) { return this.commit((s, now) => offerGift(this.d.rules, s, id, gift, now)); }
+  hearTalk(id: ConsortId): Refusal | { ok: true; gained: Partial<Readonly<Record<ResourceId, number>>> } { return this.commit((s) => hearTalk(this.d.rules, s, id)); }
+  dress(id: ConsortId, festival: boolean): Refusal | { ok: true } { return this.commit((s) => wear(this.d.rules, s, id, festival)); }
+  shareMoment(id: string, option: number): Refusal | ({ ok: true; gained: Partial<Readonly<Record<ResourceId, number>>> } & Closer) { return this.commit((s, now) => shareMoment(this.d.rules, s, id, option, now)); }
   nameHeir(heir: number, name: string): Refusal | { ok: true } { return this.commit((s) => nameHeir(this.d.rules, s, heir, name)); }
   setTutor(heir: number, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s, now) => setTutor(this.d.rules, s, heir, hero, now)); }
   setLeader(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => setLeader(this.d.rules, s, hero)); }

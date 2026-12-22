@@ -38,6 +38,15 @@ export function fly(root: HTMLElement, from: DOMRect | null, gained: readonly (r
 }
 
 /** Rays, sparks and one large picture for something worth stopping for. */
+/** Hearts drift up from below. */
+export function hearts(root: HTMLElement): void {
+  if (calm.matches) return;
+  const e = document.createElement('div');
+  e.className = 'heart-rain';
+  e.innerHTML = Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 96}%;--d:${(i * 83) % 700}ms;--s:${16 + ((i * 7) % 20)}px;--w:${((i * 29) % 60) - 30}px">♥</i>`).join('');
+  layer(root).append(e);
+  window.setTimeout(() => e.remove(), 2600);
+}
 export function celebrate(root: HTMLElement, icon: GameIcon, title: string, text = ''): void {
   play('rise');
   if (calm.matches) return;

@@ -1,5 +1,5 @@
 import type { ConsortId, HeroId } from '../../application';
-import { ART, MAPS, fieldArt, keyArt, townArt } from '../art';
+import { ART, DATE_ART, MAPS, fieldArt, keyArt, townArt } from '../art';
 import agum from '../assets/live/agum.webp';
 import alon from '../assets/live/alon.webp';
 import bagwis from '../assets/live/bagwis.webp';
@@ -23,13 +23,19 @@ import lagud from '../assets/live/lagud.webp';
 import lakandula from '../assets/live/lakandula.webp';
 import lapuLapu from '../assets/live/lapu-lapu.webp';
 import ligaya from '../assets/live/ligaya.webp';
+import mayumi from '../assets/live/mayumi.webp';
+import sinag from '../assets/live/sinag.webp';
+import dRiverDate from '../assets/live/date-river.webp';
+import dMarketDate from '../assets/live/date-market.webp';
+import dDanceDate from '../assets/live/date-dance.webp';
 import marikit from '../assets/live/marikit.webp';
 import salihah from '../assets/live/salihah.webp';
 import sulayman from '../assets/live/sulayman.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
-type Person = HeroId | ConsortId | 'baha' | 'silim' | 'laho' | 'tuklaw';
-const MAP: Readonly<Record<Person, string>> = { agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, salihah, silim, sulayman, tuklaw };
+/** `Fest` is the same woman in her festival clothes, cut out by the same mask. */
+type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'baha' | 'silim' | 'laho' | 'tuklaw';
+const MAP: Readonly<Record<Person, string>> = { agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 /** A still cut-out of a person, seen only where living scenes cannot run. */
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;
@@ -37,6 +43,11 @@ const figure = (id: Person, f: Omit<FigureSpec, 'pic' | 'map'>): FigureSpec => (
 const THRONE: BackSpec = { pic: ART.throneRoom, map: dThrone, relief: 0.09, fire: 1, rays: 0.8, focus: 0.1 };
 const LANDS: readonly BackSpec[] = [dRiver, dStrait, dDilim, dDelta].map((map, i) => ({ pic: MAPS[i] ?? MAPS[0], map, relief: 0.03, water: 1, clouds: 0.34 }));
 const TOWN: BackSpec = { pic: townArt, map: dTown, relief: 0.025, water: 1, clouds: 0.26 };
+const EVENING: Readonly<Record<string, BackSpec>> = {
+  river: { pic: DATE_ART.river, map: dRiverDate, relief: 0.06, water: 1, fire: 0.5, clouds: 0.15 },
+  market: { pic: DATE_ART.market, map: dMarketDate, relief: 0.07, fire: 1, rays: 0.3 },
+  dance: { pic: DATE_ART.dance, map: dDanceDate, relief: 0.07, fire: 1, clouds: 0.15 },
+};
 const GLOW = { common: [0.16, 0.3, 0.55], rare: [0.42, 0.2, 0.75], epic: [0.95, 0.55, 0.14], love: [0.85, 0.28, 0.42] } as const;
 
 /** What a `data-live` name shows, or null if it means nothing. */
@@ -59,6 +70,11 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
   };
   if (kind === 'map') return { back: LANDS[Number(a) - 1] ?? LANDS[0]!, figures: [], dots: [{ kind: 'dust', n: 26 }] };
   if (kind === 'town') return { back: TOWN, figures: [], dots: [{ kind: 'dust', n: 30 }] };
+  // An evening out: she stands in the light of the place.
+  if (kind === 'date' && a && EVENING[a]) return {
+    back: EVENING[a], figures: isPerson(b) ? [figure(b, { x: 0.5, h: 0.86, foot: -0.1, rim: a === 'river' ? [0.6, 0.8, 1] : [1, 0.6, 0.3] })] : [],
+    dots: a === 'river' ? [{ kind: 'dust', n: 60 }, { kind: 'petals', n: 8 }] : a === 'market' ? [{ kind: 'embers', n: 40 }, { kind: 'dust', n: 40 }] : [{ kind: 'embers', n: 80 }, { kind: 'petals', n: 24 }],
+  };
   if (kind === 'person' && isPerson(a)) {
     const love = b === 'love';
     const back = love ? THRONE : LANDS[a.length % LANDS.length]!;

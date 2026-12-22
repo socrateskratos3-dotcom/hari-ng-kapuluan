@@ -208,8 +208,19 @@ Presentation only; no rule, price, reward or save changed. `src/ui/live/` draws 
 ### Bigger battles (PROVISIONAL — NOT CANON)
 Presentation only; the battle is decided before it is shown. Squads are drawn as 8 larger fighters. Chapter bosses and Arena rivals get an entrance of 3.2 s that can be skipped. The four active skills each have one effect, shared by every hero of the class: Sugod fire, Daluyong a wave, Tuso smoke and false lights, Hasik a shield of light with sprouting rice. A skill is shown for 2 s instead of 1 s.
 
+### Family: four consorts, bonds, evenings out, gifts and home (PROVISIONAL — NOT CANON)
+Approved by the user: Mayumi (29, Dagat-Pulo, shipwright) and Sinag (31, Amihan Coast, weaver and trader), dates, gifts, bond levels and family moments. Save v25. Chosen here, not canon:
+- Mayumi comes after Stage 6 and Sinag after Stage 9. Each has six scenes; as consort +5% Kahoy or Dangal (SYS §23, Bible §6 specialty). Heir aptitudes 45/65/55 and 60/35/70.
+- Ten bond levels (0, 60, 140, 240, 360, 500, 660, 840, 1040, 1260 points). Each level above the first adds 0.5 points to her +5%, up to +9.5%. A scene gives 20, a meal 8, an evening 12/20/30, a gift 7/14/24. Old saves count the scenes and meals already shared.
+- Evenings out every 20 h after two scenes: boat ride (60 Ginto), night market (level 2, 120 Ginto), festival dance (level 4, 200 Palay, 100 Ginto). Two different evenings in each place for each woman.
+- Six gifts, one every 20 h. Each woman has one favorite and two she likes; stories and evenings hint at them.
+- Private talks at levels 3, 6 and 9 (+20 Dangal). Festival clothes at level 5: only a look, and free.
+- Eight moments at home, one every 44 h, once there is a consort. Some raise an heir's aptitude by 1 (at most 100).
+- "Mayumi" is no longer offered as an heir's name. Heirs who already have it keep it.
+- Festival clothes, coastal weaving patterns, jasmine and the festival dance need cultural review before public release.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
-2. How many consorts at launch? Proposed: four.
+2. How many consorts at launch? Four are built (approved by the user).
 3. May the player rule as a queen? Proposed: decide before writing any story.
 4. AI-generated art in the final game, or as reference for an artist?

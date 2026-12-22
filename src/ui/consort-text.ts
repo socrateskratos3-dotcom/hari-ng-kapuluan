@@ -4,7 +4,7 @@ import type { ConsortId } from '../application';
 type Say = readonly [king: string, closing?: string];
 export interface Exchange {
   readonly line: string;
-  /** Said instead when the king already has another consort. */
+  /** Said instead when the king already has another consort, whose name replaces {other}. */
   readonly withAnother?: string;
   readonly says: readonly Say[];
 }
@@ -126,7 +126,7 @@ export const CONSORT: Record<ConsortId, ConsortText> = {
       ],
       gate: [
         { line: 'The planting is done, and your channels run straight. This is the part where I go home. I have stood at the gate since sunrise, and I have not gone.',
-          withAnother: 'The planting is done, and this is the part where I go home. But I talked with Hiyas first. I would not open a channel through another woman’s field without asking her. She says there is room, and she means it. So now I am asking you.', says: [
+          withAnother: 'The planting is done, and this is the part where I go home. But I talked with {other} first. I would not open a channel through another woman’s field without asking her. She says there is room, and she means it. So now I am asking you.', says: [
           ['Stay with me, as my consort.', 'Yes. Here is the cord. There is a new knot in it, and this one is not a debt. I will go up to the hills for every planting, and I will come back every time.'],
           ['Stay as my friend, and keep the water.', 'Friend, and water-keeper. Chiefs have called me many things. Those are the two I would have picked.'],
           ['Your home is in the hills. Go, if you wish.', 'I know where my home is. I am trying to find out whether there can be two. Ask me again when I have walked a little.']] },
@@ -138,6 +138,126 @@ export const CONSORT: Record<ConsortId, ConsortText> = {
       'She explains how water is shared between nine villages, using every dish on the mat. You end up with no soup, and you agree that it is fair.',
       'You both fall quiet to listen to the rain. She says it is falling in the right place tonight.',
       'She falls asleep in the middle of her own story. In the morning she finishes it, as if you had only just asked.',
+    ],
+  },
+  mayumi: {
+    name: 'Mayumi', role: 'Shipwright of the islands',
+    about: 'She has built forty-one boats in the Dagat-Pulo islands, and she can tell you where each one is today. She heard that your river has good timber and bad boats, and she took both as a personal matter.',
+    alt: 'Mayumi, a woman with short wavy hair and a red headband, in a coral blouse and indigo skirt, resting a wooden adze on her shoulder',
+    work: (n) => `With her in charge of the timber yards, your woodcutters bring in ${n}% more Kahoy.`,
+    scenes: {
+      plank: [
+        { line: 'Careful. That boat you are leaning on is held together by paint and hope. Are you the king, or somebody braver?', says: [['The king. Is it really that bad?'], ['Who are you to judge my boats?']] },
+        { line: 'I put my thumb through it. Look. That is a thumb hole. I am Mayumi, and I came to see who was doing this to good wood.', says: [['Can it be saved?'], ['You came all this way to insult a boat?']] },
+        { line: 'Mayumi. Forty-one boats, all still floating. My name means gentle. My mother has apologized to everyone.', says: [['Forty-one? Then I should listen.'], ['Gentle suits you. In places.']] },
+        { line: 'Saved, no. Learned from, yes. Somebody cut this tree in the wet season and was too proud to wait. I would like to build you one that is not a lie.', says: [['Build it. Take what you need.', 'I need a good tree, dry rope, and a king who can hold the other end of a plank. Come tomorrow. Wear something you hate.']] },
+        { line: 'Not insult. Mourn. This was a tree once. It deserved to go somewhere.', says: [['Then let us send the next one somewhere.', 'Ha. All right. Come to the yard tomorrow, and bring hands. Yours, not your servants’.']] },
+        { line: 'You are quick. Good. Slow people lose fingers in my yard. Your river has the timber. It only needs somebody who asks the wood first.', says: [['And what does the wood say?', 'It says you should come tomorrow and carry it. Funny, how it always says that.']] },
+      ],
+      keel: [
+        { line: 'You came, and you hold an adze like a soup spoon. No, do not hide it. My father’s first pupil held his like a fish.', says: [['Show me the right way.'], ['I am a king. We hold spoons.']] },
+        { line: 'My father carved a small bird on the prow of every boat we built, so that it would know the way home. When he died, the birds stopped. I am good at boats. I am no good at birds.', says: [
+          ['Leave a space on the prow. For when you are ready.', 'A space. Huh. Nobody ever told me I could just leave a space.'],
+          ['A carving does not have to be good to be loved.', 'If you ever carve me something ugly, I will prove you right. I would keep it for ever.'],
+          ['The boat will float without one.', 'It will. That is what people say when they have never been lost.']] },
+      ],
+      race: [
+        { line: 'I raced your harbor master to the sandbar this morning. I may have promised him your second-best sail if he won.', says: [['And did he?'], ['My sail?']] },
+        { line: 'He did not. He is still out there, going in circles. I should not laugh. I am laughing. Would you have been angry if I had lost?', says: [
+          ['I would have raced him for it back.', 'Would you? In what? You do not own a boat that could... oh. You will. I will build it narrow and unreasonable.'],
+          ['Yes. It is not yours to bet.', 'No, it was not. You are right, and I hate it. I will ask next time. Loudly.'],
+          ['Only that I was not there to watch.', 'Then be there next time. I sail better when somebody is watching, and I will deny saying so.']] },
+      ],
+      father: [
+        { line: 'I found something in the bottom of my tool chest. His knife. I have carried it for six years, and I told everybody it was lost.', says: [['Why did you say it was lost?'], ['It is a good knife.']] },
+        { line: 'Because then they would ask me to use it, and I would have to find out whether I can carve. I am not afraid of storms. I am afraid of a small wooden bird. Go on, laugh.', says: [
+          ['I am afraid of the quiet after I give a judgment.', 'Are you? That is a real one. Then we are two frightened people with good hands. Well. One of us has good hands.'],
+          ['Carve it badly. I will carve one too.', 'Yours looks like a potato. Mine looks like a potato that has seen a bird. Oh, I have not laughed like this in six years.'],
+          ['It is only a piece of wood.', 'Nothing is only a piece of wood. I thought that you had learned that.']] },
+      ],
+      wind: [
+        { line: 'A crew from home came in. My brother’s new ship cracked her keel on the reef. No one was hurt. But he is sitting on a beach with a broken boat, and he is too proud to send for me.', says: [['Then go before he has to ask.'], ['We need you in the yard.']] },
+        { line: 'That is exactly the way to do it. Go before he has to ask. You have brothers, or you have been too proud on a beach yourself.', says: [
+          ['The second one.', 'Then somebody should have come for you. I was twelve days away. I told him about a king who carves potatoes.'],
+          ['Take my best timber with you.', 'He cried, the great ox. He said it was the salt. He sends you a paddle, and he never gives away paddles.']] },
+        { line: 'The yard will be there. It is a yard. Say what you mean, please. I never learned to hear the quiet things.', says: [
+          ['I mean that I got used to your noise.', 'My NOISE. That is the nicest thing anyone has said to me. I went, I mended him, and I sailed back at night because I could not wait.'],
+          ['I mean the boats are behind.', 'Then they are behind. I went, and I am back, and they are still behind. So are you, a little.']] },
+      ],
+      launch: [
+        { line: 'She is finished. Forty-two. Look at the prow. It is a terrible bird, and it is mine. I always leave when the boat is launched. That is how I do it. I have been checking the ropes since noon, so that I do not have to launch her.',
+          withAnother: 'She is finished. Forty-two, and there is a bird on the prow. I always leave when the boat is launched. But I went to {other} last night and asked her straight out whether I would be in the way. She laughed at me, and then she gave me dinner. So. I am still here, and I am checking ropes that are fine.', says: [
+          ['Stay with me, as my consort.', 'Yes! Yes. I had a whole speech ready about the wind, and now I do not need it. Do not think I will be quiet. Help me push her in, and then kiss my hand like a proper king.'],
+          ['Stay as my friend, and build my fleet.', 'Your friend, and a fleet. I came here for one bad boat. All right. Friends help push. Push.'],
+          ['You are free. Go wherever the wind is good.', 'That is what I always say to the boats. It is stranger to hear it. Let me sail her round the bay once, and think. Ask me again.']] },
+      ],
+    },
+    notYet: 'Not yet. You do not launch a boat because the day is pretty. You launch her when she is ready. Work beside me a little longer.',
+    meals: [
+      'She grills a fish on the beach, burns one side, and calls that side yours.',
+      'She draws a boat on the mat in spilled broth, and you both forget to eat until it is cold.',
+      'She tells you the names of all her boats, in order. At number nineteen she goes quiet. Then she goes on.',
+      'She beats you at a paddling song, a counting game and an argument about rope, and she says it was the best dinner in months.',
+    ],
+  },
+  sinag: {
+    name: 'Sinag', role: 'Weaver and trader of the windy coast',
+    about: 'On the Amihan Coast they say that she once sold sand to a harbor chief, and that he thanked her for it. She weaves her own cloth, keeps her own accounts, and has never broken her word, not even the times it was expensive.',
+    alt: 'Sinag, a woman with long straight black hair in a plum blouse and a patterned shawl, holding a weaving shuttle with golden thread',
+    work: (n) => `With her cloths on every envoy’s shoulders, your kingdom earns ${n}% more Dangal.`,
+    scenes: {
+      price: [
+        { line: 'Your steward offered me forty Ginto for this cloth. I said nothing at all, and he offered sixty. I wish to thank you. He is the most generous man I have ever met.', says: [['What is it really worth?'], ['Teach him, please. Before we are poor.']] },
+        { line: 'Thirty-five. I tell the truth when I am asked. Hardly anybody asks. I am Sinag, and I weave, I trade, and I notice things.', says: [['What have you noticed about me?'], ['Then I will pay you thirty-five.']] },
+        { line: 'He is already taking notes. I am Sinag. On our coast the wind takes whatever you do not tie down, so we learn early to count.', says: [['What brings you out of the wind?'], ['And what do you count here?']] },
+        { line: 'That you looked at the cloth before you looked at the price. Most kings do it the other way round.', says: [['It looks like the sea.', 'It is the sea. My sea, on the day I left it. Keep it. That is not a gift. It is a loan, and I will come by to see how it is treated.']] },
+        { line: 'And I will take thirty-five. There. Now we are two honest people, and nobody will believe either of us.', says: [['Stay, and we will confuse them together.', 'A strange offer, and a very small one. I will stay for a month. I give fair months.']] },
+        { line: 'Your looms are idle, your envoys dress like fishermen, and your people sing while they work. The third one is why I have not left yet.', says: [['Help me with the first two.', 'For a fair wage and a room with a door that shuts. And your steward must stop bowing to me. It makes me want to rob him.']] },
+      ],
+      loom: [
+        { line: 'You may watch, if you sit still. A loom is not a performance. Well. Mine is, a little.', says: [['I will sit still.'], ['How do you remember all of it?']] },
+        { line: 'My hands remember. My grandmother wove flowers, because nothing blooms on our shore. The wind eats every petal. I was twenty before I held a real one. I thought that somebody had made it.', says: [
+          ['Somebody should have brought you one sooner.', 'Hm. I had a clever answer ready, and it has gone. Look what you did. I dropped a thread.'],
+          ['I can have flowers sent every day.', 'Every day? Then they would be a delivery. You are thinking like a king.'],
+          ['Is that one a flower, there at the edge?', 'You saw it. It is the only one in the cloth. I hide one in each, and no buyer has ever asked.']] },
+      ],
+      debt: [
+        { line: 'I have watched you judge. A woman owed twelve sacks of rice, and you asked her why before you asked her when. On my coast that question would cost you money.', says: [['It cost me some here, too.'], ['Was I wrong?']] },
+        { line: 'My father gave his word for a friend, once. The friend sailed away. We paid for nine years. I ate thin soup, and I was proud of him and so angry with him, both at once. Which of them would you have been?', says: [
+          ['Proud.', 'Everybody says proud. You said it slowly, though. I will allow it.'],
+          ['Both. For all nine years.', 'Both. Yes. You are the first person who has not tried to tidy it up for me.'],
+          ['He should not have promised.', 'Then half of my coast would have starved, waiting for somebody careful. Do not say that to me again.']] },
+      ],
+      knot: [
+        { line: 'I have made a mistake in the great cloth. Four days back. You cannot see it. Nobody can see it. I have not slept.', says: [['Will you unpick four days?'], ['Show me where.']] },
+        { line: 'There. One thread went over where it should go under. I could sell it. I could say nothing. I am very good at saying nothing.', says: [
+          ['Leave it. It shows that a person made it.', 'A person. Yes. I suppose that one did. I will leave it, and I will think of you every time it annoys me.'],
+          ['Sell it, then. Nobody will know.', 'You would know. I just told you. Did you hear yourself say it?'],
+          ['I will help you unpick it.', 'You? It took you until dark, and your knots were a disgrace. I never enjoyed losing four days so much.']] },
+      ],
+      offer: [
+        { line: 'A trading house on my coast has written to me. A ship, a storehouse, and my own name over the door. It is everything I wanted when I was twenty.', says: [['Then you should see it for yourself. I will lend you a boat.'], ['Tell me their price. I will double it.']] },
+        { line: 'You did not make me an offer. You always make an offer. I waited for it, and I had an answer ready.', says: [
+          ['You are not something I can bid for.', 'No. I am not. I went and I looked at the door with my name on it. It was a good door. I kept turning round to show it to you.'],
+          ['I did not want to stand in your way.', 'I noticed. I went, and I looked, and I told them I would send cloth instead. It is a very good arrangement. It has you in it.']] },
+        { line: 'Double. Oh, my king. I have been bought by better bidders than you, and none of them got the cloth. Try again, without the purse.', says: [
+          ['Then plainly: I would miss you.', 'That is a bad price, badly put, with nothing at all behind it. I accept. I went for ten days only.'],
+          ['A purse is what I have.', 'It is the least of what you have. I went and I came back, and I am a little bit cross with you.']] },
+      ],
+      pattern: [
+        { line: 'The great cloth is done. Here is your river, here is my sea. I did not plan for them to meet, and then they did, just here, with a flower. I know what everything costs, and I cannot work out what I would pay to stay. So I thought that I would let you speak first. That is a terrible way to trade.',
+          withAnother: 'The great cloth is done. Here is your river, here is my sea, and they meet. I went to {other} before I came to you. I do not enter a house by the window. We talked until the lamp went out, and she told me to stop counting and say it. I am letting you speak first instead. It is a terrible way to trade.', says: [
+          ['Stay with me, as my consort.', 'Yes. No terms. Write that down somewhere, because it has never happened before and nobody on my coast will believe it.'],
+          ['Stay as my friend, and dress my envoys.', 'A friend who tells me the truth, and all those poor envoys. That is a better bargain than most marriages. Done.'],
+          ['The door with your name is still there. Go, if you want it.', 'You would really let me. That is what makes it so hard to add up. Give me some days, and ask again.']] },
+      ],
+    },
+    notYet: 'Not yet. I do not sign a thing the same day I read it. It is not a no. I am very clear when it is a no.',
+    meals: [
+      'She eats slowly and asks you what each dish cost. You do not know. She tells you, and then who overpaid.',
+      'She folds a leaf into a tiny boat while she listens. When you look down, there is a fleet beside your cup.',
+      'She tells a joke with no expression at all. You understand it an hour later, and you hear her laughing in the next room.',
+      'She gives you the last piece of fish, and then she watches to see whether you noticed what that means on her coast.',
     ],
   },
 };

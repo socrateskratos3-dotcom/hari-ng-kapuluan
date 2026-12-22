@@ -28,7 +28,7 @@ const DAY = 24 * 3_600_000;
 export const HEIR_RULES: HeirRules = { // SYS §23 unless marked
   birthKL: [4, 7, 9],
   rulerAptitude: 50, noConsortAptitude: 50,
-  consortAptitude: { hiyas: { pamamahala: 55, digma: 40, kalakalan: 70 }, ligaya: { pamamahala: 70, digma: 45, kalakalan: 50 } }, // PROVISIONAL - NOT CANON
+  consortAptitude: { hiyas: { pamamahala: 55, digma: 40, kalakalan: 70 }, ligaya: { pamamahala: 70, digma: 45, kalakalan: 50 }, mayumi: { pamamahala: 45, digma: 65, kalakalan: 55 }, sinag: { pamamahala: 60, digma: 35, kalakalan: 70 } }, // PROVISIONAL - NOT CANON
   spread: 10,
   stageAtMs: { infant: 0, child: 3 * DAY, youth: 7 * DAY, adult: 14 * DAY },
   tutors: { pantas: 'pamamahala', mandirigma: 'digma', mandaragat: 'kalakalan' },

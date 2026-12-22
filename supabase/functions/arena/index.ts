@@ -529,6 +529,150 @@ var CONSORT_RULES = {
 				}
 			]
 		},
+		mayumi: {
+			age: 29,
+			arrivesAfterStage: 6,
+			acceptsAt: 50,
+			bonus: { kahoy: .05 },
+			scenes: [
+				{
+					id: "plank",
+					exchanges: [
+						[c(4, 1), c(2, 2)],
+						[c(2, 3), c(3, 4)],
+						[c(2, 3), c(3, 5)],
+						[c(3)],
+						[c(2)],
+						[c(3)]
+					]
+				},
+				{
+					id: "keel",
+					exchanges: [[c(4, 1), c(2, 1)], [
+						c(3),
+						c(4),
+						c(1)
+					]]
+				},
+				{
+					id: "race",
+					needs: { stage: 7 },
+					exchanges: [[c(4, 1), c(3, 1)], [
+						c(4),
+						c(-1),
+						c(3)
+					]]
+				},
+				{
+					id: "father",
+					needs: { trust: 14 },
+					exchanges: [[c(4, 1), c(1, 1)], [
+						c(3),
+						c(4),
+						c(-1)
+					]]
+				},
+				{
+					id: "wind",
+					needs: { trust: 22 },
+					exchanges: [
+						[c(5, 1), c(0, 2)],
+						[c(3), c(4)],
+						[c(4), c(1)]
+					]
+				},
+				{
+					id: "launch",
+					needs: { trust: 36 },
+					exchanges: [[
+						{
+							...c(0),
+							ask: "consort"
+						},
+						{
+							...c(2),
+							ask: "friend"
+						},
+						{
+							...c(3),
+							ask: "leave"
+						}
+					]]
+				}
+			]
+		},
+		sinag: {
+			age: 31,
+			arrivesAfterStage: 9,
+			acceptsAt: 50,
+			bonus: { dangal: .05 },
+			scenes: [
+				{
+					id: "price",
+					exchanges: [
+						[c(2, 1), c(4, 2)],
+						[c(3, 3), c(2, 4)],
+						[c(2, 3), c(3, 5)],
+						[c(3)],
+						[c(2)],
+						[c(3)]
+					]
+				},
+				{
+					id: "loom",
+					exchanges: [[c(3, 1), c(4, 1)], [
+						c(4),
+						c(1),
+						c(3)
+					]]
+				},
+				{
+					id: "debt",
+					needs: { judged: 7 },
+					exchanges: [[c(4, 1), c(2, 1)], [
+						c(3),
+						c(4),
+						c(-2)
+					]]
+				},
+				{
+					id: "knot",
+					needs: { trust: 14 },
+					exchanges: [[c(3, 1), c(4, 1)], [
+						c(3),
+						c(-1),
+						c(4)
+					]]
+				},
+				{
+					id: "offer",
+					needs: { trust: 22 },
+					exchanges: [
+						[c(5, 1), c(0, 2)],
+						[c(4), c(3)],
+						[c(4), c(1)]
+					]
+				},
+				{
+					id: "pattern",
+					needs: { trust: 36 },
+					exchanges: [[
+						{
+							...c(0),
+							ask: "consort"
+						},
+						{
+							...c(2),
+							ask: "friend"
+						},
+						{
+							...c(3),
+							ask: "leave"
+						}
+					]]
+				}
+			]
+		},
 		ligaya: {
 			age: 28,
 			arrivesAfterStage: 2,
@@ -603,6 +747,311 @@ var CONSORT_RULES = {
 		}
 	}
 };
+// src/content/court/family.ts
+var H = 36e5;
+/** PROVISIONAL - NOT CANON: everything here. */
+var FAMILY_RULES = {
+	levels: [
+		0,
+		60,
+		140,
+		240,
+		360,
+		500,
+		660,
+		840,
+		1040,
+		1260
+	],
+	bonusPerLevel: .005,
+	points: {
+		scene: 20,
+		meal: 8,
+		date: [
+			12,
+			20,
+			30
+		],
+		gift: {
+			love: 24,
+			like: 14,
+			plain: 7
+		}
+	},
+	trust: {
+		date: 4,
+		gift: 2
+	},
+	datesAfterScenes: 2,
+	dateEveryMs: 20 * H,
+	giftEveryMs: 20 * H,
+	dates: {
+		river: {
+			level: 1,
+			cost: { ginto: 60 }
+		},
+		market: {
+			level: 2,
+			cost: { ginto: 120 }
+		},
+		dance: {
+			level: 4,
+			cost: {
+				palay: 200,
+				ginto: 100
+			}
+		}
+	},
+	gifts: {
+		garland: { ginto: 40 },
+		sweets: { palay: 120 },
+		cloth: { ginto: 90 },
+		carving: { kahoy: 120 },
+		pearl: { ginto: 200 },
+		song: { dangal: 10 }
+	},
+	tastes: {
+		hiyas: {
+			love: "song",
+			like: ["garland", "cloth"]
+		},
+		ligaya: {
+			love: "sweets",
+			like: ["song", "carving"]
+		},
+		mayumi: {
+			love: "carving",
+			like: ["sweets", "song"]
+		},
+		sinag: {
+			love: "garland",
+			like: ["pearl", "carving"]
+		}
+	},
+	answers: {
+		hiyas: {
+			river: [[
+				2,
+				1,
+				0
+			], [
+				1,
+				0,
+				2
+			]],
+			market: [[
+				0,
+				2,
+				1
+			], [
+				2,
+				0,
+				1
+			]],
+			dance: [[
+				1,
+				2,
+				0
+			], [
+				2,
+				1,
+				0
+			]]
+		},
+		ligaya: {
+			river: [[
+				1,
+				2,
+				0
+			], [
+				2,
+				0,
+				1
+			]],
+			market: [[
+				2,
+				1,
+				0
+			], [
+				0,
+				1,
+				2
+			]],
+			dance: [[
+				0,
+				2,
+				1
+			], [
+				1,
+				2,
+				0
+			]]
+		},
+		mayumi: {
+			river: [[
+				2,
+				0,
+				1
+			], [
+				0,
+				2,
+				1
+			]],
+			market: [[
+				1,
+				0,
+				2
+			], [
+				2,
+				1,
+				0
+			]],
+			dance: [[
+				2,
+				1,
+				0
+			], [
+				1,
+				0,
+				2
+			]]
+		},
+		sinag: {
+			river: [[
+				0,
+				1,
+				2
+			], [
+				2,
+				1,
+				0
+			]],
+			market: [[
+				1,
+				2,
+				0
+			], [
+				2,
+				0,
+				1
+			]],
+			dance: [[
+				2,
+				0,
+				1
+			], [
+				0,
+				2,
+				1
+			]]
+		}
+	},
+	talksAt: [
+		3,
+		6,
+		9
+	],
+	talkGain: { dangal: 20 },
+	festivalDressLevel: 5,
+	momentEveryMs: 44 * H,
+	moments: [
+		{
+			id: "roof",
+			needs: { consorts: 1 },
+			options: [
+				{ bond: 14 },
+				{
+					bond: 6,
+					cost: { kahoy: 80 },
+					gain: { dangal: 5 }
+				},
+				{ bond: 10 }
+			]
+		},
+		{
+			id: "kite",
+			needs: {
+				consorts: 1,
+				heir: true
+			},
+			options: [{
+				bond: 8,
+				aptitude: "digma"
+			}, {
+				bond: 8,
+				aptitude: "pamamahala"
+			}]
+		},
+		{
+			id: "recipe",
+			needs: { consorts: 2 },
+			options: [
+				{
+					bond: 12,
+					cost: { palay: 60 }
+				},
+				{ bond: 8 },
+				{
+					bond: 5,
+					gain: { palay: 80 }
+				}
+			]
+		},
+		{
+			id: "letter",
+			needs: { consorts: 1 },
+			options: [{
+				bond: 14,
+				cost: { ginto: 60 }
+			}, { bond: 9 }]
+		},
+		{
+			id: "market",
+			needs: {
+				consorts: 1,
+				heir: true
+			},
+			options: [{
+				bond: 8,
+				aptitude: "kalakalan"
+			}, {
+				bond: 12,
+				cost: { ginto: 40 }
+			}]
+		},
+		{
+			id: "fever",
+			needs: { consorts: 1 },
+			options: [{ bond: 14 }, {
+				bond: 8,
+				cost: { ginto: 50 }
+			}]
+		},
+		{
+			id: "portrait",
+			needs: { consorts: 2 },
+			options: [{
+				bond: 12,
+				cost: { ginto: 80 },
+				gain: { dangal: 10 }
+			}, { bond: 9 }]
+		},
+		{
+			id: "stars",
+			needs: {
+				consorts: 1,
+				heir: true
+			},
+			options: [{
+				bond: 9,
+				aptitude: "kalakalan"
+			}, {
+				bond: 9,
+				aptitude: "pamamahala"
+			}]
+		}
+	]
+};
 // src/content/court/heirs.ts
 var DAY$1 = 864e5;
 var HEIR_RULES = {
@@ -623,6 +1072,16 @@ var HEIR_RULES = {
 			pamamahala: 70,
 			digma: 45,
 			kalakalan: 50
+		},
+		mayumi: {
+			pamamahala: 45,
+			digma: 65,
+			kalakalan: 55
+		},
+		sinag: {
+			pamamahala: 60,
+			digma: 35,
+			kalakalan: 70
 		}
 	},
 	spread: 10,
@@ -1662,6 +2121,7 @@ var GAME_RULES = {
 	court: COURT_RULES,
 	heroes: HERO_RULES,
 	consorts: CONSORT_RULES,
+	family: FAMILY_RULES,
 	heirs: HEIR_RULES,
 	buildings: {
 		bahayHari: {
@@ -2549,16 +3009,29 @@ var newSummon = (battleSeed) => ({
 	seed: (battleSeed ^ 0x5bd1e995) >>> 0
 });
 // src/core/game/state.ts
+var NEW_FAMILY = {
+	moments: 0,
+	lastUtcMs: null
+};
 var STRANGER = {
 	trust: 0,
 	scenes: 0,
 	meals: 0,
 	lastMetUtcMs: null,
-	status: "guest"
+	status: "guest",
+	bond: 0,
+	dates: 0,
+	lastDateUtcMs: null,
+	lastGiftUtcMs: null,
+	gifts: [],
+	talks: 0,
+	festival: false
 };
 var NEW_CONSORTS = {
 	hiyas: STRANGER,
-	ligaya: STRANGER
+	ligaya: STRANGER,
+	mayumi: STRANGER,
+	sinag: STRANGER
 };
 var NO_POSTS = {
 	seats: {},
@@ -2623,6 +3096,7 @@ function createInitialGameState(rules, economy, battleSeed) {
 		court: NEW_COURT,
 		posts: NO_POSTS,
 		consorts: NEW_CONSORTS,
+		family: NEW_FAMILY,
 		heirs: [],
 		leader: rules.heroes.firstLeader,
 		lieutenants: [],
@@ -2760,6 +3234,8 @@ function arrived(rules, s, id) {
 	const after = rules.consorts.people[id].arrivesAfterStage;
 	return after === 0 || (s.stageStars[after - 1] ?? 0) > 0;
 }
+/** 1 for strangers, up to the number of levels. */
+var bondLevel = (rules, bond) => rules.family.levels.filter((n) => bond >= n).length;
 // src/core/game/hero-star.ts
 /** Fragments spent on a hero with this many stars. */
 var starSpent = (rules, star) => rules.heroStars.cost.slice(0, star - 1).reduce((a, b) => a + b, 0);
@@ -2802,7 +3278,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 24) fail("unexpected schemaVersion");
+	if (schemaVersion !== 25) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -2825,7 +3301,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -2921,8 +3397,11 @@ function parseGame(raw, rules, economy, fail) {
 			"guest",
 			"friend",
 			"consort"
-		].includes(b.status) || b.status === "consort" !== (b.scenes === total) || !arrived(rules, g, id) && (b.trust !== 0 || b.scenes !== 0 || b.meals !== 0 || b.lastMetUtcMs !== null || b.status !== "guest")) return fail("consorts");
+		].includes(b.status) || b.status === "consort" !== (b.scenes === total) || !arrived(rules, g, id) && (b.trust !== 0 || b.scenes !== 0 || b.meals !== 0 || b.lastMetUtcMs !== null || b.status !== "guest" || b.bond !== 0 || b.lastGiftUtcMs !== null)) return fail("consorts");
+		const { gifts } = b;
+		if (!isCount(b.bond) || !isCount(b.dates) || !isCount(b.talks) || typeof b.festival !== "boolean" || b.lastDateUtcMs !== null && !isTime(b.lastDateUtcMs) || b.lastGiftUtcMs !== null && !isTime(b.lastGiftUtcMs) || b.lastDateUtcMs === null !== (b.dates === 0) || b.dates > 0 && b.scenes < rules.family.datesAfterScenes || !Array.isArray(gifts) || new Set(gifts).size !== gifts.length || !gifts.every((x) => typeof x === "string" && Object.hasOwn(rules.family.gifts, x)) || b.lastGiftUtcMs === null !== (gifts.length === 0) || b.talks > rules.family.talksAt.filter((n) => bondLevel(rules, b.bond) >= n).length || b.festival && bondLevel(rules, b.bond) < rules.family.festivalDressLevel) return fail("bond");
 	}
+	if (!isRec(family) || !isCount(family.moments) || family.lastUtcMs !== null && !isTime(family.lastUtcMs) || family.lastUtcMs === null !== (family.moments === 0)) return fail("family");
 	const r = rules.heirs;
 	const inRange = (v, max) => isRec(v) && APTITUDES.every((a) => isCount(v[a]) && v[a] <= max);
 	if (ending !== null && !(isRec(ending) && councilOpen(rules, raw) && Array.isArray(ending.allies) && new Set(ending.allies).size === ending.allies.length && ending.allies.every((f) => factionIds(rules).includes(f)) && ending.id === endingFor(rules, ending.allies.length))) return fail("ending");
@@ -3243,6 +3722,28 @@ var migrateV23ToV24 = (raw) => {
 		login: d.login ?? NEW_LOGIN
 	};
 };
+// src/infrastructure/migrations/v24-to-v25.ts
+/** What a scene and a meal are worth in v25. Written here so that later rule changes do not alter old saves. */
+var SCENE = 20;
+var MEAL = 8;
+/** v25 adds bonds (counted from the scenes and meals already shared), family moments, and Mayumi and Sinag. */
+var migrateV24ToV25 = (raw) => {
+	const d = raw;
+	const consorts = Object.fromEntries(Object.keys(NEW_CONSORTS).map((id) => {
+		const b = d.consorts[id];
+		return [id, b ? {
+			...STRANGER,
+			bond: b.scenes * SCENE + b.meals * MEAL,
+			...b
+		} : STRANGER];
+	}));
+	return {
+		...d,
+		schemaVersion: 25,
+		consorts,
+		family: d.family ?? NEW_FAMILY
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -3267,7 +3768,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	20: migrateV20ToV21,
 	21: migrateV21ToV22,
 	22: migrateV22ToV23,
-	23: migrateV23ToV24
+	23: migrateV23ToV24,
+	24: migrateV24ToV25
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -3444,7 +3946,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 24,
+		currentSchemaVersion: 25,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

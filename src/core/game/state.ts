@@ -14,6 +14,7 @@ import { newSummon, type SummonState } from './summon';
 import type { TroopCounts } from '../../content/battle/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
 import type { ConsortId } from '../../content/court/consorts';
+import type { GiftId } from '../../content/court/family';
 import type { Aptitude, HeirRole } from '../../content/court/heirs';
 import type { HeroId, SkillSlot } from '../../content/heroes/roster';
 import type { ResourceId } from '../../content/economy/types';
@@ -52,6 +53,7 @@ export interface GameState {
   readonly court: CourtState;
   readonly posts: PostsState;
   readonly consorts: Readonly<Record<ConsortId, Bond>>;
+  readonly family: FamilyState;
   readonly heirs: readonly Heir[];
   /** The hero who leads the army. */
   readonly leader: HeroId;
@@ -91,9 +93,24 @@ export interface Bond {
   readonly meals: number;
   readonly lastMetUtcMs: number | null;
   readonly status: 'guest' | 'friend' | 'consort';
+  /** Closeness that keeps growing after her story is told. */
+  readonly bond: number;
+  readonly dates: number;
+  readonly lastDateUtcMs: number | null;
+  readonly lastGiftUtcMs: number | null;
+  /** The gifts whose welcome the king has seen. */
+  readonly gifts: readonly GiftId[];
+  /** Private talks heard. */
+  readonly talks: number;
+  /** Wears her festival clothes. */
+  readonly festival: boolean;
 }
-const STRANGER: Bond = { trust: 0, scenes: 0, meals: 0, lastMetUtcMs: null, status: 'guest' };
-export const NEW_CONSORTS: GameState['consorts'] = { hiyas: STRANGER, ligaya: STRANGER };
+/** What the family remembers: moments shared so far, and when the last one was. */
+export interface FamilyState { readonly moments: number; readonly lastUtcMs: number | null }
+export const NEW_FAMILY: FamilyState = { moments: 0, lastUtcMs: null };
+
+export const STRANGER: Bond = { trust: 0, scenes: 0, meals: 0, lastMetUtcMs: null, status: 'guest', bond: 0, dates: 0, lastDateUtcMs: null, lastGiftUtcMs: null, gifts: [], talks: 0, festival: false };
+export const NEW_CONSORTS: GameState['consorts'] = { hiyas: STRANGER, ligaya: STRANGER, mayumi: STRANGER, sinag: STRANGER };
 export interface PostsState {
   readonly seats: Readonly<Partial<Record<GameBuildingId, HeroId>>>;
   /** When the last free appointment was used. */
@@ -170,7 +187,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     choices: { rations: null, aid: null }, ending: null,
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, heirs: [], leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
     heroSkills: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])) as GameState['heroSkills'],
     heroStars: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])) as Record<HeroId, number>,
     heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,

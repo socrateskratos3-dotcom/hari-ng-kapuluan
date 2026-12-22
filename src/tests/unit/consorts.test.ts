@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView } from '../../application/view';
 import type { Scene } from '../../content/court/consorts';
-import { meet, productionBonuses, shareMeal, type Bond, type Outcome } from '../../core/index';
+import { STRANGER, meet, productionBonuses, shareMeal, type Bond, type Outcome } from '../../core/index';
 import { CONSORT } from '../../ui/consort-text';
 import { G, T0, fresh, harness, rich, upgrade, won } from '../fixtures/game';
 
@@ -19,7 +19,7 @@ describe('meetings', () => {
     const r = meet(G, at({}), 'hiyas', 'arrival', [1, 0, 0], T0);
     if (!r.ok) throw new Error(r.code);
     expect(r).toMatchObject({ trust: 9, parting: 'talked' });
-    expect(r.state.consorts.hiyas).toEqual({ trust: 9, scenes: 1, meals: 0, lastMetUtcMs: T0, status: 'guest' });
+    expect(r.state.consorts.hiyas).toEqual({ ...STRANGER, trust: 9, scenes: 1, lastMetUtcMs: T0, bond: 20 });
     expect(code(shareMeal(G, r.state, 'hiyas', T0 + 12 * H - 1))).toBe('NOT_FREE_TO_MEET');
     expect(code(shareMeal(G, r.state, 'hiyas', T0 + 12 * H))).toBe('ok');
   });
@@ -133,12 +133,12 @@ describe('Ligaya', () => {
     }
     expect(d.consorts.ligaya.status).toBe('consort');
     expect(d.consorts.hiyas).toEqual(fresh().consorts.hiyas);
-    expect(productionBonuses(G, d, now)).toMatchObject({ palay: 0.05, ginto: 0 });
+    expect(productionBonuses(G, d, now)).toMatchObject({ palay: expect.closeTo(0.06), ginto: 0 });
     expect(parseSaveDocument(d, G)).toEqual(d);
   });
   it('older saves gain her and keep Hiyas', () => {
     const d = come();
     const { ligaya: _l, ...consorts } = { ...d.consorts, hiyas: { trust: 9, scenes: 1, meals: 0, lastMetUtcMs: T0, status: 'guest' as const } };
-    expect(parseSaveDocument(upgrade({ ...d, consorts }, 10), G).consorts).toEqual({ ...consorts, ligaya: d.consorts.ligaya });
+    expect(parseSaveDocument(upgrade({ ...d, consorts }, 10), G).consorts).toEqual({ ...d.consorts, hiyas: { ...STRANGER, bond: 20, ...consorts.hiyas } });
   });
 });

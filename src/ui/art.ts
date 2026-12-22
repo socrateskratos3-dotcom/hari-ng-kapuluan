@@ -33,6 +33,15 @@ import fighters from './assets/art/fighters.webp';
 import habagat from './assets/art/habagat.webp';
 import hiyas from './assets/art/hiyas.webp';
 import ligaya from './assets/art/ligaya.webp';
+import mayumi from './assets/art/mayumi.webp';
+import sinag from './assets/art/sinag.webp';
+import hiyasFest from './assets/art/hiyas-fest.webp';
+import ligayaFest from './assets/art/ligaya-fest.webp';
+import mayumiFest from './assets/art/mayumi-fest.webp';
+import sinagFest from './assets/art/sinag-fest.webp';
+import dateRiver from './assets/art/date-river.webp';
+import dateMarket from './assets/art/date-market.webp';
+import dateDance from './assets/art/date-dance.webp';
 import lapuLapu from './assets/art/lapu-lapu.webp';
 import agum from './assets/art/agum.webp';
 import salihah from './assets/art/salihah.webp';
@@ -49,7 +58,9 @@ import sagwan from './assets/art/sagwan.webp';
 import talim from './assets/art/talim.webp';
 import throneRoom from './assets/art/throne-room.webp';
 
-export const ART = { tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+/** Places for an evening out. */
+export const DATE_ART = { river: dateRiver, market: dateMarket, dance: dateDance } as const;
 export const TROOP_ART = { bantay, talim, mamamana, sagwan } as const;
 /** A painted portrait, cropped by CSS around the face. `alt` is empty where the name is written beside it. */
 export const painting = (id: keyof typeof ART, cls = '', alt = ''): string => `<img class="paint ${cls}" src="${ART[id]}" alt="${alt}" decoding="async">`;
