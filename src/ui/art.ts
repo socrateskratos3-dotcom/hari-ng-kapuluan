@@ -59,7 +59,7 @@ export const preloadBattle = (): void => { for (const src of [battlefield, fight
 
 /** The painted map of each chapter. */
 export const MAPS = [riverArt, strait, dilim, delta] as const;
-export { keyArt, townArt };
+export { battlefield as fieldArt, keyArt, townArt };
 export const BUILDING_ART: Record<GameBuildingId, string> = {
   bahayHari, bulwagan, kahuyan, kamalig, minahan, palayan, pandayan, pantalan, sanayan, tahanan,
 };

@@ -1,8 +1,13 @@
 import type { ConsortId, HeroId } from '../../application';
-import { ART, MAPS, keyArt, townArt } from '../art';
+import { ART, MAPS, fieldArt, keyArt, townArt } from '../art';
 import agum from '../assets/live/agum.webp';
 import alon from '../assets/live/alon.webp';
 import bagwis from '../assets/live/bagwis.webp';
+import baha from '../assets/live/baha.webp';
+import dBattle from '../assets/live/battlefield.webp';
+import laho from '../assets/live/laho.webp';
+import silim from '../assets/live/silim.webp';
+import tuklaw from '../assets/live/tuklaw.webp';
 import dDelta from '../assets/live/delta.webp';
 import dDilim from '../assets/live/dilim.webp';
 import dKey from '../assets/live/key.webp';
@@ -23,8 +28,8 @@ import salihah from '../assets/live/salihah.webp';
 import sulayman from '../assets/live/sulayman.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
-type Person = HeroId | ConsortId;
-const MAP: Readonly<Record<Person, string>> = { agum, alon, bagwis, gabriela, habagat, hiyas, kudarat, lagud, lakandula, lapuLapu, ligaya, marikit, salihah, sulayman };
+type Person = HeroId | ConsortId | 'baha' | 'silim' | 'laho' | 'tuklaw';
+const MAP: Readonly<Record<Person, string>> = { agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, salihah, silim, sulayman, tuklaw };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 /** A still cut-out of a person, seen only where living scenes cannot run. */
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;
@@ -45,6 +50,13 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
       figures: [...(isPerson(b) ? [figure(b, { x: wide ? 0.68 : 0.75, h: 0.66, foot: 0.17 })] : []), ...(isPerson(a) ? [figure(a, { x: two ? (wide ? 0.34 : 0.27) : 0.5, h: 0.7, foot: 0.14 })] : [])],
     };
   }
+  if (kind === 'field') return { back: { pic: fieldArt, map: dBattle, relief: 0.03, fire: 0.8, water: 0.8, clouds: 0.3 }, figures: [], dots: [{ kind: 'dust', n: 40 }, { kind: 'embers', n: 20 }] };
+  // Two commanders face each other: cold light on the player's side, fire on the enemy's.
+  if (kind === 'versus' && isPerson(a) && isPerson(b)) return {
+    back: { pic: fieldArt, map: dBattle, relief: 0.05, blur: 0.014, fire: 1, rays: 0.4, dim: 0.42, aura: [0.5, 0.16, 0.06] },
+    figures: [figure(b, { x: wide ? 0.66 : 0.69, h: 0.7, foot: 0.17, rim: [1, 0.3, 0.12] }), figure(a, { x: wide ? 0.34 : 0.3, h: 0.66, foot: -0.02, rim: [0.5, 0.75, 1] })],
+    dots: [{ kind: 'embers', n: 80 }],
+  };
   if (kind === 'map') return { back: LANDS[Number(a) - 1] ?? LANDS[0]!, figures: [], dots: [{ kind: 'dust', n: 26 }] };
   if (kind === 'town') return { back: TOWN, figures: [], dots: [{ kind: 'dust', n: 30 }] };
   if (kind === 'person' && isPerson(a)) {

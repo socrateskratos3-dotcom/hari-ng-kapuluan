@@ -1,9 +1,9 @@
 import { RARITY } from './hero-text';
 import { LOGO } from './gate';
-import { clash, endClash } from './live/clash';
+import { cast, clash, endClash } from './live/clash';
 import { celebrate, fly, reveal } from './live/juice';
 import { syncLive } from './live/live';
-import { play, setSound, soundOn, wake } from './live/sound';
+import { play, play as sound, setSound, soundOn, wake } from './live/sound';
 import { openTitle } from './live/title';
 import { arenaPrepSheet, arenaResultScreen, arenaSheet, type ArenaState } from './screens/arena';
 import { rankingSheet, type RankingState } from './screens/ranking';
@@ -414,6 +414,7 @@ export class App {
         return;
       }
       case 'speed': this.speed = Number(a); this.schedule(); break;
+      case 'onward': window.clearTimeout(this.timer); this.frame++; this.render(); this.strike(); this.schedule(); return;
       case 'skip': this.layers.pop(); this.finishBattle(); return;
       case 'report': this.open({ kind: 'report' }); break;
       case 'save': void this.game.save().then(() => { this.say(this.game.saveStatus.state === 'saved' ? 'Game saved' : 'Saving failed. Free some storage and try again.'); this.render(); }); break;
@@ -490,7 +491,7 @@ export class App {
     this.layers = [];
     this.open({ kind: 'battle' });
     this.schedule();
-    requestAnimationFrame(() => clash(this.root.querySelector('.field'), 'march', 'player', this.speed));
+    requestAnimationFrame(() => this.strike());
   }
   private schedule(): void {
     window.clearTimeout(this.timer);
@@ -504,7 +505,9 @@ export class App {
   /** Shows the weight of the step now on screen. */
   private strike(): void {
     const f = this.frames[this.frame];
-    const kind = !f ? null : f.winner ? 'end' as const : f.skill ? 'skill' as const : f.hit ? 'strike' as const : null;
+    if (f?.meet) sound('rival');
+    if (f?.cast) cast(this.root.querySelector('.field'), f.cast, f.by, this.speed);
+    const kind = !f || f.meet ? null : f.round === 0 && !f.winner ? 'march' as const : f.winner ? 'end' as const : f.skill ? 'skill' as const : f.hit ? 'strike' as const : null;
     if (f && kind) clash(this.root.querySelector('.field'), kind, f.hit === 'player' || (f.skill && f.by === 'enemy') ? 'enemy' : 'player', this.speed);
   }
   private finishBattle(): void {

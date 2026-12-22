@@ -205,6 +205,9 @@ Presentation only; no rule, price, reward or save changed. `src/ui/live/` draws 
 - Chosen here, to be confirmed: the opening scene (a ruler, a fleet and a moon serpent; the serpent is not named), the painted icons and gold frames, the title typeface Cinzel (SIL Open Font License, a Roman-style face), the army leader and one consort standing before the throne, hero light colours by rarity, and all effects in battle and when calling heroes.
 - Sound is synthesised in the browser: bronze gongs, drums, a fire and random five-note phrases. It copies no real ensemble or piece and needs a cultural review. The on/off setting is kept in the browser, not in the save.
 
+### Bigger battles (PROVISIONAL — NOT CANON)
+Presentation only; the battle is decided before it is shown. Squads are drawn as 8 larger fighters. Chapter bosses and Arena rivals get an entrance of 3.2 s that can be skipped. The four active skills each have one effect, shared by every hero of the class: Sugod fire, Daluyong a wave, Tuso smoke and false lights, Hasik a shield of light with sprouting rice. A skill is shown for 2 s instead of 1 s.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.

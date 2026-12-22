@@ -63,7 +63,7 @@ const gong = (f: number, at: number, vol: number, len: number): void => {
 };
 const drum = (at: number, vol: number, f = 95): void => { tone(f, at, 0.32, vol, 'sine', f * 0.42); hiss(at, 0.05, vol * 0.5, 900); };
 
-export type Sound = 'tap' | 'open' | 'close' | 'coins' | 'build' | 'win' | 'lose' | 'gong' | 'hit' | 'no' | 'rise';
+export type Sound = 'tap' | 'open' | 'close' | 'coins' | 'build' | 'win' | 'lose' | 'gong' | 'hit' | 'no' | 'rise' | 'rival' | 'sugod' | 'tuso' | 'daluyong' | 'hasik';
 export function play(s: Sound): void {
   if (!on || !ctx || ctx.state !== 'running') return;
   const t = ctx.currentTime + 0.005;
@@ -73,6 +73,11 @@ export function play(s: Sound): void {
   else if (s === 'coins') for (let i = 0; i < 7; i++) tone(1500 + Math.random() * 1500, t + i * 0.055, 0.22, 0.07, 'triangle');
   else if (s === 'build') { drum(t, 0.5, 150); drum(t + 0.16, 0.5, 130); drum(t + 0.36, 0.7, 105); }
   else if (s === 'gong') { gong(98, t, 0.5, 4.5); drum(t, 0.6, 70); }
+  else if (s === 'rival') { gong(73, t, 0.5, 5); for (let i = 0; i < 9; i++) drum(t + 0.5 + i * 0.26 - i * i * 0.008, 0.25 + i * 0.05, 78); }
+  else if (s === 'sugod') { for (let i = 0; i < 10; i++) drum(t + i * 0.085, 0.3 + i * 0.03, 120); tone(180, t, 0.9, 0.16, 'sawtooth', 420); }
+  else if (s === 'tuso') { hiss(t, 1.1, 0.2, 480, 1.4); tone(620, t, 1, 0.09, 'sine', 190); tone(655, t + 0.06, 1, 0.08, 'sine', 175); }
+  else if (s === 'daluyong') { hiss(t, 1.3, 0.42, 620, 0.5); hiss(t + 0.35, 0.9, 0.34, 1900, 0.6); drum(t + 0.45, 0.8, 62); }
+  else if (s === 'hasik') { gong(196, t, 0.26, 2.4); gong(294, t + 0.14, 0.2, 2.2); gong(392, t + 0.28, 0.16, 2); drum(t, 0.6, 84); }
   else if (s === 'hit') { drum(t, 0.4, 110); hiss(t, 0.12, 0.16, 3200, 2); }
   else if (s === 'no') tone(170, t, 0.16, 0.2, 'triangle', 120);
   else if (s === 'rise') [392, 466, 587, 698, 784].forEach((f, i) => gong(f, t + i * 0.08, 0.1, 1.1));
