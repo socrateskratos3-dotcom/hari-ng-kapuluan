@@ -138,11 +138,12 @@ export interface BattleReport { readonly result: BattleResult; readonly own: Own
   /** The stage had been won before. */
   readonly repeat: boolean;
   /** Every hero who fought, the leader first, with the level before and after. Each gains the reward's hero XP. */
+  /** The other player, in the Arena. */
+  readonly rival?: { readonly name: string; readonly leader: HeroId };
   readonly party: readonly { readonly id: HeroId; readonly before: number; readonly after: number }[] }
 
-export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Refusal | undefined {
-  if (kingdomLevel(s) < stageKL(rules, o.stage) && stageKL(rules, o.stage) < Infinity) return { ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: stageKL(rules, o.stage) };
-  if (!Number.isInteger(o.stage) || !stageUnlocked(rules, s, o.stage)) return { ok: false, code: 'STAGE_LOCKED' };
+/** Whether these troops can march now, whoever they fight. */
+export function checkArmy(rules: GameRules, s: GameState, o: BattleOrder): Refusal | undefined {
   if (heroBusy(s, s.leader)) return { ok: false, code: 'COMMANDER_AWAY' }; // SYS §13: stationed heroes cannot join
   const kl = Object.hasOwn(rules.formationUnlockKL, o.formation) ? rules.formationUnlockKL[o.formation] : Infinity;
   if (kingdomLevel(s) < kl) return { ok: false, code: 'FORMATION_LOCKED', amount: kl };
@@ -152,6 +153,12 @@ export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Ref
   if (o.ally && !isAllied(rules, s, o.ally)) return { ok: false, code: 'NOT_ALLIED' };
   const cap = armyCap(rules, s);
   return troopTotal(o.troops) > cap ? { ok: false, code: 'OVER_ARMY_CAP', amount: cap } : undefined;
+}
+
+export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Refusal | undefined {
+  if (kingdomLevel(s) < stageKL(rules, o.stage) && stageKL(rules, o.stage) < Infinity) return { ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: stageKL(rules, o.stage) };
+  if (!Number.isInteger(o.stage) || !stageUnlocked(rules, s, o.stage)) return { ok: false, code: 'STAGE_LOCKED' };
+  return checkArmy(rules, s, o);
 }
 
 /** SYS §19: 100 troops of the ally's own kind. */

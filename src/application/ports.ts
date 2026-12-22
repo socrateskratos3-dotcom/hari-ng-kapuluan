@@ -1,3 +1,4 @@
+import type { ArenaArmy, ArenaOrder, BattleReport } from '../core/index';
 // Ports: the application depends on these; infrastructure/platform implement them.
 export interface Clock {
   /** Wall-clock UTC milliseconds (untrusted; see SYS §27). */
@@ -46,7 +47,7 @@ export interface SaveRepository<T> {
 export interface SeedSource { nextSeed(): number }
 
 /** Why something online did not work. `offline` covers no connection and a server that does not answer. */
-export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'bad_name' | 'name_taken' | 'refused';
+export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'refused';
 export class OnlineError extends Error {
   constructor(readonly problem: OnlineProblem) { super(problem); this.name = 'OnlineError'; }
 }
@@ -87,6 +88,27 @@ export interface Ranking {
   leave(): Promise<void>;
 }
 
+export interface ArenaRival { readonly tag: string; readonly name: string; readonly level: number; readonly points: number; readonly army: ArenaArmy }
+export interface ArenaView {
+  /** False until the player is in the ranking. */
+  readonly ranked: boolean;
+  readonly mine: { readonly army: ArenaArmy; readonly points: number; readonly place: number | null } | null;
+  readonly offers: readonly ArenaRival[];
+  readonly top: readonly { readonly place: number; readonly name: string; readonly points: number; readonly me: boolean }[];
+  /** Latest first. `name` is null when the other ruler has left the ranking. `won` and `change` are the player's own. */
+  readonly log: readonly { readonly name: string | null; readonly attacked: boolean; readonly won: boolean; readonly change: number; readonly agoSeconds: number }[];
+  readonly left: number;
+  readonly seasonEnds: number;
+}
+export interface ArenaResult { readonly change: number; readonly points: number; readonly report: BattleReport }
+/** Battles against other players' defending armies, fought on the server. Every call may throw an OnlineError. */
+export interface Arena {
+  view(): Promise<ArenaView>;
+  /** Chooses the army that defends while the player is away. */
+  defend(order: ArenaOrder): Promise<void>;
+  fight(tag: string, order: ArenaOrder): Promise<ArenaResult>;
+}
+
 /** Small values that must be readable at once. */
 export interface Notes { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
 
@@ -96,6 +118,7 @@ export interface OnlinePlay {
   readonly email: string;
   sync(): SyncState;
   readonly ranking: Ranking;
+  readonly arena: Arena;
   /** Resolves false if the last progress could not be sent. */
   signOut(evenIfUnsent: boolean): Promise<boolean>;
   deleteAccount(): Promise<void>;

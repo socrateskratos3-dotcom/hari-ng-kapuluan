@@ -1,8 +1,9 @@
+import { arenaPrepSheet, arenaResultScreen, arenaSheet, type ArenaState } from './screens/arena';
 import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, OnlineError, type OnlinePlay, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type ArenaResult, type ArenaRival, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type OnlineProblem, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -43,7 +44,7 @@ type Layer =
   | { readonly kind: 'sea' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'missions' } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
-  | { readonly kind: 'ranking' } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
+  | { readonly kind: 'arena' } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking' } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
 export class App {
@@ -64,6 +65,8 @@ export class App {
   private frame = 0;
   private speed = 1;
   private timer = 0;
+  private arena: ArenaState = { view: null, busy: false, problem: null };
+  private duel: ArenaResult | null = null;
   private ranking: RankingState = { view: null, busy: false, problem: null, naming: false };
   private opener: HTMLElement | null = null;
 
@@ -129,6 +132,7 @@ export class App {
     const t = this.layers.pop();
     if (t?.kind === 'battle') { this.finishBattle(); return; } // leaving a battle shows its result
     this.syncHistory();
+    if (t?.kind === 'ranking' && this.top()?.kind === 'arena') void this.askArena();
     this.render();
     if (!this.sheetOpen()) this.opener?.focus();
   }
@@ -257,6 +261,12 @@ export class App {
       case 'improve': { const r = this.game.improve(Number(a)); this.did(r, r.ok ? `The item is now level ${r.level}` : undefined); break; }
       case 'wear': if (this.did(this.game.wear(Number(a), b === '' ? null : b as HeroId), b === '' ? 'Back in the store' : `${HERO[b as HeroId]} wears it now`) && this.top()?.kind === 'place' && b !== '') this.layers.pop(); break;
       case 'discard-now': if (this.did(this.game.discard(Number(a)), 'The item is gone')) this.layers = this.layers.filter((l) => l.kind !== 'item' && l.kind !== 'discard'); this.syncHistory(); break;
+      case 'arena': this.openArena(); break;
+      case 'arena-back': this.tab = 'campaign'; this.layers = []; this.openArena(); break;
+      case 'arena-load': void this.askArena(); break;
+      case 'arena-army': this.prepareArena(null); break;
+      case 'arena-prep': { const r = this.arena.view?.offers.find((x) => x.tag === a); if (r) this.prepareArena(r); break; }
+      case 'arena-go': void this.arenaGo(); return;
       case 'ranking': this.open({ kind: 'ranking' }); void this.askRanking(null); break;
       case 'ranking-load': void this.askRanking(null); break;
       case 'ranking-name': this.ranking = { ...this.ranking, naming: true, problem: null }; break;
@@ -345,6 +355,7 @@ export class App {
         const r = this.game.sweep(l.stage, this.army, this.formation, this.ally);
         if (!this.did(r) || !r.ok) break;
         this.report = r.report;
+        this.duel = null;
         this.layers = [];
         this.finishBattle();
         return;
@@ -416,8 +427,12 @@ export class App {
     if (l?.kind !== 'prep') return;
     const r = this.game.fight(l.stage, this.army, this.formation, this.ally);
     if (!this.did(r) || !r.ok) return;
-    this.report = r.report;
-    this.frames = battleFrames(r.report);
+    this.duel = null;
+    this.play(r.report);
+  }
+  private play(r: BattleReport): void {
+    this.report = r;
+    this.frames = battleFrames(r);
     this.frame = 0;
     this.layers = [];
     this.open({ kind: 'battle' });
@@ -499,6 +514,50 @@ export class App {
     }
   }
 
+  private openArena(): void { this.open({ kind: 'arena' }); void this.askArena(); }
+  private prepareArena(rival: ArenaRival | null): void {
+    const { army } = kingdomView(this.game.rules, this.game.document);
+    this.army = suggestedArmy(army.byRank, army.cap);
+    this.arena = { ...this.arena, problem: null };
+    preloadBattle();
+    this.open({ kind: 'arena-prep', rival });
+  }
+  private async askArena(problem: OnlineProblem | null = null): Promise<void> {
+    if (!this.online || this.arena.busy) return;
+    this.arena = { ...this.arena, busy: true, problem };
+    this.render();
+    try { this.arena = { view: await this.online.arena.view(), busy: false, problem }; } catch (e) {
+      this.arena = { ...this.arena, busy: false, problem: e instanceof OnlineError ? e.problem : 'refused' };
+    }
+    this.render();
+  }
+  /** Sends the chosen army to defend, or into a battle that the server fights. */
+  private async arenaGo(): Promise<void> {
+    const l = this.top();
+    if (l?.kind !== 'arena-prep' || !this.online || this.arena.busy) return;
+    const order = { troops: this.army, formation: this.formation };
+    this.arena = { ...this.arena, busy: true, problem: null };
+    this.render();
+    try {
+      await this.game.save();
+      const r = l.rival ? await this.online.arena.fight(l.rival.tag, order) : await this.online.arena.defend(order);
+      this.arena = { ...this.arena, busy: false };
+      if (!r) {
+        this.say('Your defenders are ready');
+        if (this.top() === l) this.back();
+        void this.askArena();
+        return;
+      }
+      this.duel = r;
+      this.play(r.report);
+      this.render();
+    } catch (e) {
+      const problem = e instanceof OnlineError ? e.problem : 'refused';
+      this.arena = { ...this.arena, busy: false, problem };
+      if (problem === 'gone' || problem === 'no_fights') { if (this.top() === l) this.back(); void this.askArena(problem); return; }
+      this.render();
+    }
+  }
   private typedName(): string { return this.root.querySelector<HTMLInputElement>('#ruler')?.value ?? ''; }
   /** Does something in the ranking, if anything, then asks for the newest list. */
   private async askRanking(todo: ((r: OnlinePlay['ranking']) => Promise<void>) | null): Promise<void> {
@@ -522,6 +581,7 @@ export class App {
     const top = this.top();
     let body: string;
     if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
+    else if (screen === 'results' && this.duel) body = arenaResultScreen(this.duel);
     else if (screen === 'results' && this.report) body = resultsScreen(this.report, v.stages[this.report.result.stage],
       this.report.reward && !this.report.repeat ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => `${HERO[h.id]} has heard of your victory and joins your court.`).concat((Object.keys(CONSORT) as ConsortId[])
         .filter((id) => v.consorts[id].arrivesAfterStage === this.report?.result.stage).map((id) => `The road is safe again, and ${CONSORT[id].name} has come to your court.`)) : [], v.repeat, v.choices.find((c) => c.chosen === null && c.afterStage === this.report?.result.stage), v.finale);
@@ -532,7 +592,7 @@ export class App {
     } else if (this.tab === 'kingdom') body = kingdomScreen(v);
     else if (this.tab === 'court') body = courtScreen(v, this.online !== null);
     else if (this.tab === 'heroes') body = heroesScreen(v);
-    else if (this.tab === 'campaign') body = campaignScreen(v, this.chapter ?? currentChapter(v));
+    else if (this.tab === 'campaign') body = campaignScreen(v, this.chapter ?? currentChapter(v), this.online !== null);
     else if (this.tab === 'consorts') body = familyScreen(v);
     else {
       const s = game.saveStatus;
@@ -555,6 +615,11 @@ export class App {
     else if (top?.kind === 'item') sheet = itemSheet(v, top.item);
     else if (top?.kind === 'discard') sheet = discardSheet(v, top.item);
     else if (top?.kind === 'place') sheet = placeSheet(v, top.hero, top.slot);
+    else if (top?.kind === 'arena') sheet = arenaSheet(this.arena);
+    else if (top?.kind === 'arena-prep') {
+      const d = game.document;
+      sheet = arenaPrepSheet(v, top.rival, this.army, this.formation, marchView(game.rules, d), arenaRefusal(game.rules, d, { troops: this.army, formation: this.formation }), this.arena);
+    }
     else if (top?.kind === 'ranking') sheet = rankingSheet(this.ranking, this.typedName());
     else if (top?.kind === 'missions') sheet = missionsSheet(v);
     else if (top?.kind === 'summon') sheet = summonSheet(v);

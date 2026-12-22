@@ -1,0 +1,3462 @@
+// @ts-nocheck
+// Made by `npm run build:arena` from entry.ts. Do not edit. Paste all of it into the Supabase function named "arena".
+// src/content/game/finale.ts
+/** SYS §19: the number of allied peoples decides the ending: 3 or more, 1 or 2, none. Story only; it changes no numbers. */
+var FINALE = {
+	afterStage: 20,
+	allies: {
+		consensus: 3,
+		arms: 1,
+		council: 0
+	}
+};
+// src/content/battle/rules.ts
+var BATTLE_RULES = {
+	woundedSharePercent: 75,
+	minSkillLevel: 1,
+	maxSkillLevel: 5,
+	maxLieutenants: 2,
+	maxRounds: 10,
+	damageRollMin: .95,
+	damageRollMax: 1.05,
+	counterAdvantage: 1.25,
+	counterDisadvantage: .8,
+	counters: {
+		bantay: "talim",
+		talim: "mamamana",
+		mamamana: "sagwan",
+		sagwan: "bantay"
+	},
+	commanderCoefficient: .0015,
+	lieutenantWeight: .5,
+	starvationMorale: .9,
+	troopStats: {
+		bantay: {
+			atk: 8,
+			def: 14,
+			hp: 120
+		},
+		talim: {
+			atk: 14,
+			def: 8,
+			hp: 90
+		},
+		mamamana: {
+			atk: 12,
+			def: 5,
+			hp: 70
+		},
+		sagwan: {
+			atk: 11,
+			def: 9,
+			hp: 100
+		}
+	},
+	formations: {
+		hanay: {
+			atk: 0,
+			def: 0
+		},
+		pader: {
+			atk: -.1,
+			def: .15
+		},
+		sibat: {
+			atk: .15,
+			def: -.1
+		}
+	},
+	activeRounds: [2, 6],
+	skillLevelGrowth: .15,
+	lieutenantPassiveWeight: .5,
+	activeSkills: {
+		sugod: {
+			target: "self",
+			stat: "atk",
+			base: .3,
+			durationRounds: 1
+		},
+		daluyong: {
+			target: "enemy",
+			stat: "def",
+			base: .2,
+			durationRounds: 1
+		},
+		hasik: {
+			target: "self",
+			stat: "def",
+			base: .3,
+			durationRounds: 2
+		},
+		tuso: {
+			target: "enemy",
+			stat: "atk",
+			base: .2,
+			durationRounds: 1
+		}
+	},
+	passiveSkills: {
+		tapang: {
+			troop: "talim",
+			stat: "atk",
+			base: .1
+		},
+		bihasa: {
+			troop: "sagwan",
+			stat: "hp",
+			base: .1
+		},
+		panalangin: {
+			troop: "all",
+			stat: "def",
+			base: .06
+		},
+		matibay: {
+			troop: "bantay",
+			stat: "hp",
+			base: .1
+		},
+		mapanuri: {
+			troop: "mamamana",
+			stat: "atk",
+			base: .1
+		}
+	},
+	commandSkills: {
+		pangunguna: {
+			kind: "atk",
+			base: .05
+		},
+		hangin: {
+			kind: "firstRound",
+			base: .15
+		},
+		armas: {
+			kind: "gear",
+			base: .1
+		},
+		estratehiya: {
+			kind: "formation",
+			base: .5
+		}
+	},
+	stars: {
+		twoStarMinHp: .6,
+		threeStarMinHp: .6,
+		threeStarMaxRounds: 6
+	},
+	enemy: {
+		baseTroops: 150,
+		troopGrowth: 1.1,
+		tutorialStage1Factor: .5,
+		strengthStep: .05,
+		attributeBase: 12,
+		attributeStep: 2.5,
+		bossAttributes: 1.3,
+		bossHpBonus: .25
+	},
+	stages: [
+		{
+			stage: 1,
+			chapter: 1,
+			kingdomLevel: 1,
+			enemyTroops: 75,
+			strength: 1,
+			mix: {
+				bantay: 40,
+				talim: 40,
+				mamamana: 20,
+				sagwan: 0
+			}
+		},
+		{
+			stage: 2,
+			chapter: 1,
+			kingdomLevel: 1,
+			enemyTroops: 165,
+			strength: 1.05,
+			mix: {
+				bantay: 40,
+				talim: 40,
+				mamamana: 20,
+				sagwan: 0
+			}
+		},
+		{
+			stage: 3,
+			chapter: 1,
+			kingdomLevel: 1,
+			enemyTroops: 182,
+			strength: 1.1,
+			mix: {
+				bantay: 40,
+				talim: 40,
+				mamamana: 20,
+				sagwan: 0
+			}
+		},
+		{
+			stage: 4,
+			chapter: 1,
+			kingdomLevel: 1,
+			enemyTroops: 200,
+			strength: 1.15,
+			mix: {
+				bantay: 40,
+				talim: 40,
+				mamamana: 20,
+				sagwan: 0
+			}
+		},
+		{
+			stage: 5,
+			chapter: 1,
+			kingdomLevel: 1,
+			enemyTroops: 220,
+			strength: 1.2,
+			mix: {
+				bantay: 40,
+				talim: 40,
+				mamamana: 20,
+				sagwan: 0
+			},
+			boss: {
+				skill: "daluyong",
+				level: 1,
+				rarityScale: 1
+			}
+		},
+		{
+			stage: 6,
+			chapter: 2,
+			kingdomLevel: 3,
+			enemyTroops: 242,
+			strength: 1.25,
+			mix: {
+				bantay: 15,
+				talim: 35,
+				mamamana: 30,
+				sagwan: 20
+			}
+		},
+		{
+			stage: 7,
+			chapter: 2,
+			kingdomLevel: 3,
+			enemyTroops: 266,
+			strength: 1.3,
+			mix: {
+				bantay: 15,
+				talim: 35,
+				mamamana: 30,
+				sagwan: 20
+			}
+		},
+		{
+			stage: 8,
+			chapter: 2,
+			kingdomLevel: 3,
+			enemyTroops: 292,
+			strength: 1.35,
+			mix: {
+				bantay: 15,
+				talim: 35,
+				mamamana: 30,
+				sagwan: 20
+			}
+		},
+		{
+			stage: 9,
+			chapter: 2,
+			kingdomLevel: 3,
+			enemyTroops: 322,
+			strength: 1.4,
+			mix: {
+				bantay: 15,
+				talim: 35,
+				mamamana: 30,
+				sagwan: 20
+			}
+		},
+		{
+			stage: 10,
+			chapter: 2,
+			kingdomLevel: 3,
+			enemyTroops: 354,
+			strength: 1.45,
+			mix: {
+				bantay: 15,
+				talim: 35,
+				mamamana: 30,
+				sagwan: 20
+			},
+			boss: {
+				skill: "tuso",
+				level: 1,
+				rarityScale: 1
+			}
+		},
+		{
+			stage: 11,
+			chapter: 3,
+			kingdomLevel: 5,
+			enemyTroops: 389,
+			strength: 1.5,
+			mix: {
+				bantay: 25,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 25
+			}
+		},
+		{
+			stage: 12,
+			chapter: 3,
+			kingdomLevel: 5,
+			enemyTroops: 428,
+			strength: 1.55,
+			mix: {
+				bantay: 25,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 25
+			}
+		},
+		{
+			stage: 13,
+			chapter: 3,
+			kingdomLevel: 5,
+			enemyTroops: 471,
+			strength: 1.6,
+			mix: {
+				bantay: 25,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 25
+			}
+		},
+		{
+			stage: 14,
+			chapter: 3,
+			kingdomLevel: 5,
+			enemyTroops: 518,
+			strength: 1.65,
+			mix: {
+				bantay: 25,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 25
+			}
+		},
+		{
+			stage: 15,
+			chapter: 3,
+			kingdomLevel: 5,
+			enemyTroops: 570,
+			strength: 1.7,
+			mix: {
+				bantay: 25,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 25
+			},
+			boss: {
+				skill: "hasik",
+				level: 1,
+				rarityScale: 1
+			}
+		},
+		{
+			stage: 16,
+			chapter: 4,
+			kingdomLevel: 7,
+			enemyTroops: 627,
+			strength: 1.75,
+			mix: {
+				bantay: 20,
+				talim: 30,
+				mamamana: 20,
+				sagwan: 30
+			}
+		},
+		{
+			stage: 17,
+			chapter: 4,
+			kingdomLevel: 7,
+			enemyTroops: 689,
+			strength: 1.8,
+			mix: {
+				bantay: 20,
+				talim: 30,
+				mamamana: 20,
+				sagwan: 30
+			}
+		},
+		{
+			stage: 18,
+			chapter: 4,
+			kingdomLevel: 7,
+			enemyTroops: 758,
+			strength: 1.85,
+			mix: {
+				bantay: 20,
+				talim: 30,
+				mamamana: 20,
+				sagwan: 30
+			}
+		},
+		{
+			stage: 19,
+			chapter: 4,
+			kingdomLevel: 7,
+			enemyTroops: 834,
+			strength: 1.9,
+			mix: {
+				bantay: 20,
+				talim: 30,
+				mamamana: 20,
+				sagwan: 30
+			}
+		},
+		{
+			stage: 20,
+			chapter: 4,
+			kingdomLevel: 7,
+			enemyTroops: 917,
+			strength: 1.95,
+			mix: {
+				bantay: 20,
+				talim: 30,
+				mamamana: 20,
+				sagwan: 30
+			},
+			boss: {
+				skill: "sugod",
+				level: 1,
+				rarityScale: 1
+			}
+		}
+	],
+	provisional: { prng: "mulberry32" }
+};
+// src/content/court/consorts.ts
+var c = (trust, next = null) => ({
+	trust,
+	next
+});
+/** PROVISIONAL - NOT CANON: every number here except the +5% specialty bonus (SYS §23). */
+var CONSORT_RULES = {
+	meetEveryMs: 432e5,
+	maxTrust: 100,
+	meal: {
+		palay: 40,
+		trust: 4
+	},
+	people: {
+		hiyas: {
+			age: 30,
+			arrivesAfterStage: 0,
+			acceptsAt: 50,
+			bonus: {
+				ginto: .05,
+				tahananTax: .05
+			},
+			scenes: [
+				{
+					id: "arrival",
+					exchanges: [
+						[c(2, 1), c(4, 2)],
+						[c(2, 3), c(3, 4)],
+						[c(3, 5), c(3, 4)],
+						[c(2)],
+						[c(3)],
+						[c(2)]
+					]
+				},
+				{
+					id: "river",
+					needs: { stage: 2 },
+					exchanges: [[c(4, 1), c(1, 1)], [
+						c(4),
+						c(1),
+						c(3)
+					]]
+				},
+				{
+					id: "hall",
+					needs: { judged: 3 },
+					exchanges: [[c(2, 1), c(4, 1)], [
+						c(3),
+						c(4),
+						c(-2)
+					]]
+				},
+				{
+					id: "pearl",
+					needs: { trust: 12 },
+					exchanges: [[c(4, 1), c(2, 1)], [
+						c(3),
+						c(3),
+						c(-1)
+					]]
+				},
+				{
+					id: "brothers",
+					needs: { trust: 20 },
+					exchanges: [
+						[c(5, 1), c(0, 2)],
+						[c(4), c(2)],
+						[c(4, 1), c(1)]
+					]
+				},
+				{
+					id: "tide",
+					needs: { trust: 35 },
+					exchanges: [[
+						{
+							...c(0),
+							ask: "consort"
+						},
+						{
+							...c(2),
+							ask: "friend"
+						},
+						{
+							...c(3),
+							ask: "leave"
+						}
+					]]
+				}
+			]
+		},
+		ligaya: {
+			age: 28,
+			arrivesAfterStage: 2,
+			acceptsAt: 50,
+			bonus: { palay: .05 },
+			scenes: [
+				{
+					id: "shade",
+					exchanges: [
+						[c(4, 1), c(2, 2)],
+						[c(2, 3), c(3, 4)],
+						[c(2, 3), c(3, 5)],
+						[c(3)],
+						[c(2)],
+						[c(3)]
+					]
+				},
+				{
+					id: "mud",
+					exchanges: [[c(2, 1), c(4, 1)], [
+						c(4),
+						c(3),
+						c(1)
+					]]
+				},
+				{
+					id: "quarrel",
+					needs: { judged: 5 },
+					exchanges: [[c(4, 1), c(3, 1)], [
+						c(4),
+						c(-2),
+						c(4)
+					]]
+				},
+				{
+					id: "song",
+					needs: { trust: 14 },
+					exchanges: [[c(4, 1), c(3, 1)], [
+						c(3),
+						c(3),
+						c(-1)
+					]]
+				},
+				{
+					id: "runner",
+					needs: { trust: 22 },
+					exchanges: [
+						[c(5, 1), c(0, 2)],
+						[c(4), c(3)],
+						[c(4), c(1)]
+					]
+				},
+				{
+					id: "gate",
+					needs: { trust: 36 },
+					exchanges: [[
+						{
+							...c(0),
+							ask: "consort"
+						},
+						{
+							...c(2),
+							ask: "friend"
+						},
+						{
+							...c(3),
+							ask: "leave"
+						}
+					]]
+				}
+			]
+		}
+	}
+};
+// src/content/court/heirs.ts
+var DAY$1 = 864e5;
+var HEIR_RULES = {
+	birthKL: [
+		4,
+		7,
+		9
+	],
+	rulerAptitude: 50,
+	noConsortAptitude: 50,
+	consortAptitude: {
+		hiyas: {
+			pamamahala: 55,
+			digma: 40,
+			kalakalan: 70
+		},
+		ligaya: {
+			pamamahala: 70,
+			digma: 45,
+			kalakalan: 50
+		}
+	},
+	spread: 10,
+	stageAtMs: {
+		infant: 0,
+		child: 3 * DAY$1,
+		youth: 7 * DAY$1,
+		adult: 14 * DAY$1
+	},
+	tutors: {
+		pantas: "pamamahala",
+		mandirigma: "digma",
+		mandaragat: "kalakalan"
+	},
+	lessonMs: DAY$1,
+	maxTaught: 20,
+	roles: {
+		regent: "pamamahala",
+		marshal: "digma",
+		envoy: "kalakalan"
+	},
+	roleBase: 50,
+	rolePerPoint: .001,
+	roleMax: .05,
+	names: [
+		"Likha",
+		"Bituin",
+		"Dayaw",
+		"Silay",
+		"Mayumi",
+		"Magiting"
+	]
+};
+var COURT_RULES = {
+	unlockKL: 2,
+	petitionEveryMs: 288e5,
+	maxWaiting: 3,
+	axisLimit: 100,
+	petitions: [
+		{
+			id: "famine",
+			options: [
+				{
+					habag: 5,
+					cost: { palay: 150 }
+				},
+				{
+					habag: -5,
+					gain: { palay: 150 }
+				},
+				{
+					habag: 0,
+					cost: { palay: 50 }
+				}
+			]
+		},
+		{
+			id: "boat",
+			options: [
+				{
+					habag: 5,
+					cost: { kahoy: 80 }
+				},
+				{
+					habag: -5,
+					gain: { ginto: 40 }
+				},
+				{
+					habag: 0,
+					gain: { dangal: 3 }
+				}
+			]
+		},
+		{
+			id: "field",
+			options: [
+				{
+					habag: 5,
+					cost: { ginto: 60 }
+				},
+				{
+					habag: -3,
+					gain: { dangal: 3 }
+				},
+				{
+					habag: 2,
+					gain: { dangal: 1 }
+				}
+			]
+		},
+		{
+			id: "granary",
+			options: [
+				{
+					habag: 5,
+					cost: { palay: 60 }
+				},
+				{
+					habag: -5,
+					gain: { palay: 60 }
+				},
+				{
+					habag: 0,
+					gain: { dangal: 2 }
+				}
+			]
+		},
+		{
+			id: "weights",
+			options: [
+				{
+					habag: 4,
+					gain: { dangal: 1 }
+				},
+				{
+					habag: -3,
+					gain: { ginto: 60 }
+				},
+				{
+					habag: -6,
+					gain: { dangal: 4 }
+				}
+			]
+		},
+		{
+			id: "toll",
+			options: [
+				{
+					habag: 5,
+					cost: { ginto: 60 }
+				},
+				{
+					habag: -5,
+					gain: { ginto: 60 }
+				},
+				{
+					habag: 0,
+					cost: { ginto: 20 }
+				}
+			]
+		},
+		{
+			id: "watch",
+			options: [
+				{
+					habag: 4,
+					cost: { palay: 50 }
+				},
+				{
+					habag: -5,
+					gain: { dangal: 3 }
+				},
+				{ habag: 0 }
+			]
+		},
+		{
+			id: "grove",
+			options: [
+				{
+					habag: 4,
+					gain: { dangal: 2 }
+				},
+				{
+					habag: -4,
+					gain: { kahoy: 120 }
+				},
+				{
+					habag: 0,
+					gain: { kahoy: 40 }
+				}
+			]
+		},
+		{
+			id: "smith",
+			options: [
+				{
+					habag: 4,
+					cost: { bakal: 20 }
+				},
+				{
+					habag: -3,
+					cost: { bakal: 10 },
+					gain: { ginto: 40 }
+				},
+				{ habag: 0 }
+			]
+		},
+		{
+			id: "raider",
+			options: [
+				{
+					habag: 5,
+					cost: { palay: 40 }
+				},
+				{
+					habag: -4,
+					gain: { kahoy: 80 }
+				},
+				{
+					habag: 3,
+					gain: { dangal: 8 },
+					needs: {
+						side: "habag",
+						at: 20
+					}
+				}
+			]
+		},
+		{
+			id: "feast",
+			options: [
+				{
+					habag: 5,
+					cost: { palay: 100 },
+					gain: { dangal: 6 }
+				},
+				{ habag: -5 },
+				{
+					habag: 0,
+					cost: { palay: 40 },
+					gain: { dangal: 2 }
+				}
+			]
+		},
+		{
+			id: "chief",
+			options: [
+				{
+					habag: 4,
+					cost: { ginto: 50 },
+					gain: { dangal: 5 }
+				},
+				{
+					habag: -6,
+					gain: { ginto: 80 }
+				},
+				{
+					habag: -3,
+					gain: {
+						ginto: 80,
+						dangal: 4
+					},
+					needs: {
+						side: "higpit",
+						at: 20
+					}
+				}
+			]
+		}
+	]
+};
+// src/content/economy/rules.ts
+var ECONOMY_RULES = {
+	stepMs: 3e5,
+	baseProductionPerHour: {
+		palay: 90,
+		kahoy: 70,
+		bakal: 40,
+		ginto: 30,
+		dangal: 2
+	},
+	levelGrowth: 1.18,
+	maxBonus: 1,
+	tahananTaxPerPop: .08,
+	storageBase: 1500,
+	kamaligBonusBase: 1e3,
+	kamaligGrowth: 1.35,
+	dangalCapBase: 300,
+	dangalCapPerBulwaganLevel: 50,
+	offlineCapBaseHours: 8,
+	offlineCapHoursPerKamaligLevel: .5,
+	hariHousingBase: 40,
+	hariHousingPerLevel: 10,
+	tahananHousingBase: 80,
+	tahananHousingGrowth: 1.22,
+	foodPerPopPerHour: .2,
+	foodPerTroopPerHour: .25,
+	growthRatePerHour: .03,
+	growthMinPerHour: 1,
+	starvationDeclinePerHour: .95,
+	populationFloor: 50,
+	starvationCombatModifier: .9,
+	epsilon: 1e-6,
+	start: {
+		resources: {
+			palay: 500,
+			kahoy: 300,
+			bakal: 100,
+			ginto: 200,
+			dangal: 20
+		},
+		population: 100,
+		buildings: {
+			bahayHari: 1,
+			palayan: 1,
+			kahuyan: 1,
+			tahanan: 1,
+			minahan: 0,
+			pantalan: 0,
+			bulwagan: 0,
+			kamalig: 0
+		}
+	}
+};
+// src/content/heroes/roster.ts
+var HERO_RULES = {
+	roster: {
+		bagwis: {
+			heroClass: "mandirigma",
+			rarity: "karaniwan",
+			joinsAfterStage: 0
+		},
+		lapuLapu: {
+			heroClass: "mandirigma",
+			rarity: "bihira",
+			joinsAfterStage: 1
+		},
+		marikit: {
+			heroClass: "pantas",
+			rarity: "bihira",
+			joinsAfterStage: 1
+		},
+		habagat: {
+			heroClass: "mandaragat",
+			rarity: "bihira",
+			joinsAfterStage: 3
+		},
+		alon: {
+			heroClass: "mandaragat",
+			rarity: "karaniwan",
+			joinsAfterStage: null
+		},
+		lagud: {
+			heroClass: "panday",
+			rarity: "karaniwan",
+			joinsAfterStage: null
+		},
+		salihah: {
+			heroClass: "pantas",
+			rarity: "karaniwan",
+			joinsAfterStage: null
+		},
+		agum: {
+			heroClass: "mandaragat",
+			rarity: "karaniwan",
+			joinsAfterStage: null
+		},
+		sulayman: {
+			heroClass: "mandirigma",
+			rarity: "bihira",
+			joinsAfterStage: null
+		},
+		lakandula: {
+			heroClass: "pantas",
+			rarity: "dakila",
+			joinsAfterStage: null
+		},
+		gabriela: {
+			heroClass: "mandirigma",
+			rarity: "dakila",
+			joinsAfterStage: null
+		},
+		kudarat: {
+			heroClass: "pantas",
+			rarity: "alamat",
+			joinsAfterStage: null
+		}
+	},
+	firstLeader: "bagwis",
+	attributes: {
+		karaniwan: {
+			primary: [12, 1],
+			secondary: [8, .6],
+			skillScale: 1
+		},
+		bihira: {
+			primary: [16, 1.3],
+			secondary: [10, .8],
+			skillScale: 1.1
+		},
+		dakila: {
+			primary: [20, 1.6],
+			secondary: [12, 1],
+			skillScale: 1.2
+		},
+		alamat: {
+			primary: [26, 2],
+			secondary: [15, 1.2],
+			skillScale: 1.35
+		}
+	},
+	primary: {
+		mandirigma: ["lakas", "liksi"],
+		mandaragat: ["liksi", "pamumuno"],
+		babaylan: ["talino", "tatag"],
+		panday: ["lakas", "tatag"],
+		pantas: ["talino", "pamumuno"]
+	},
+	active: {
+		mandirigma: "sugod",
+		mandaragat: "daluyong",
+		panday: "hasik",
+		pantas: "tuso"
+	},
+	passive: {
+		mandirigma: "tapang",
+		mandaragat: "bihasa",
+		babaylan: "panalangin",
+		panday: "matibay",
+		pantas: "mapanuri"
+	},
+	passiveLevel: 10,
+	command: {
+		mandirigma: "pangunguna",
+		mandaragat: "hangin",
+		panday: "armas",
+		pantas: "estratehiya"
+	},
+	commandLevel: 20,
+	skillCost: [
+		5,
+		10,
+		20,
+		40
+	],
+	seatsKL: [
+		2,
+		5,
+		8
+	],
+	posts: {
+		palayan: {
+			affinity: "babaylan",
+			bonus: "palay"
+		},
+		tahanan: {
+			affinity: "babaylan",
+			bonus: "tahananTax"
+		},
+		kahuyan: {
+			affinity: "mandaragat",
+			bonus: "kahoy"
+		},
+		pantalan: {
+			affinity: "mandaragat",
+			bonus: "ginto"
+		},
+		minahan: {
+			affinity: "panday",
+			bonus: "bakal"
+		},
+		pandayan: {
+			affinity: "panday",
+			bonus: "craftCost"
+		},
+		sanayan: {
+			affinity: "mandirigma",
+			bonus: "trainingTime"
+		},
+		bulwagan: {
+			affinity: "pantas",
+			bonus: "dangal"
+		}
+	},
+	rarityBase: {
+		karaniwan: .03,
+		bihira: .05,
+		dakila: .08,
+		alamat: .12
+	},
+	perLevel: 5e-4,
+	affinityMult: 1.5,
+	otherMult: .5,
+	maxBonus: .3,
+	freeMoveEveryMs: 864e5,
+	moveDangal: 20
+};
+// src/content/game/gear.ts
+var GEAR_RULES = {
+	slots: {
+		sandata: "lakas",
+		panangga: "tatag",
+		kasuotan: "pamumuno",
+		alahas: "talino"
+	},
+	rarity: {
+		karaniwan: {
+			main: 6,
+			minor: 2,
+			craftLevel: 1,
+			cost: {
+				bakal: 40,
+				kahoy: 30
+			},
+			costFactor: 1,
+			drop: .3
+		},
+		bihira: {
+			main: 10,
+			minor: 4,
+			craftLevel: 4,
+			cost: {
+				bakal: 150,
+				kahoy: 80,
+				ginto: 120
+			},
+			costFactor: 2,
+			drop: .08
+		},
+		dakila: {
+			main: 16,
+			minor: 7,
+			craftLevel: 8,
+			cost: {
+				bakal: 500,
+				kahoy: 250,
+				ginto: 600
+			},
+			costFactor: 4,
+			drop: 0
+		}
+	},
+	growth: .12,
+	maxLevel: 10,
+	improve: {
+		bakal: 15,
+		ginto: 10
+	},
+	limit: 100
+};
+// src/content/game/missions.ts
+var MISSION_RULES = {
+	unlockKL: 2,
+	perDay: 5,
+	pointsEach: 20,
+	pool: {
+		collect: {
+			target: 500,
+			needs: "palayan"
+		},
+		upgrade: { target: 1 },
+		train: {
+			target: 50,
+			needs: "sanayan"
+		},
+		win: { target: 2 },
+		hatol: {
+			target: 1,
+			needs: "bulwagan"
+		},
+		aral: { target: 1 },
+		summon: { target: 1 },
+		gear: {
+			target: 1,
+			needs: "pandayan"
+		},
+		expedition: {
+			target: 1,
+			needs: "pantalan"
+		},
+		trade: {
+			target: 1,
+			needs: "pantalan"
+		},
+		envoy: {
+			target: 1,
+			needsKL: 3
+		},
+		gift: {
+			target: 1,
+			needsKL: 3
+		}
+	},
+	chests: [
+		{
+			at: 20,
+			reward: {
+				resources: { ginto: 200 },
+				items: { aralMedium: 1 }
+			}
+		},
+		{
+			at: 40,
+			reward: {
+				resources: { palay: 100 },
+				items: { husay: 2 }
+			}
+		},
+		{
+			at: 60,
+			reward: {
+				resources: {},
+				items: { panawagan: 1 }
+			}
+		},
+		{
+			at: 80,
+			reward: {
+				resources: { dangal: 40 },
+				items: { aralLarge: 1 }
+			}
+		},
+		{
+			at: 100,
+			reward: {
+				resources: {},
+				items: {
+					panawagan: 1,
+					perlas: 20
+				}
+			}
+		}
+	]
+};
+// src/content/game/sea.ts
+var MIN = 6e4;
+var HOUR$1 = 60 * MIN;
+var SEA_RULES = {
+	ships: {
+		balangay: {
+			level: 1,
+			cost: {
+				kahoy: 150,
+				bakal: 20,
+				ginto: 40
+			},
+			buildMs: 30 * MIN,
+			seaworthy: 20
+		},
+		karakoa: {
+			level: 6,
+			cost: {
+				kahoy: 600,
+				bakal: 150,
+				ginto: 300
+			},
+			buildMs: 2 * HOUR$1,
+			seaworthy: 45
+		}
+	},
+	places: {
+		coast: {
+			level: 1,
+			ms: HOUR$1,
+			risk: 15,
+			resources: {
+				ginto: 120,
+				kahoy: 80
+			},
+			items: { aralSmall: 1 }
+		},
+		strait: {
+			level: 3,
+			ms: 4 * HOUR$1,
+			risk: 30,
+			resources: {
+				ginto: 450,
+				bakal: 120,
+				dangal: 15
+			},
+			items: { aralMedium: 1 },
+			bonus: {
+				chance: .25,
+				fragments: 3,
+				items: {}
+			}
+		},
+		openSea: {
+			level: 6,
+			ms: 8 * HOUR$1,
+			risk: 45,
+			resources: {
+				ginto: 1200,
+				dangal: 40
+			},
+			items: { aralLarge: 1 },
+			bonus: {
+				chance: .4,
+				fragments: 5,
+				items: { panawagan: 1 }
+			}
+		}
+	},
+	slotLevels: [1, 5],
+	durability: 100,
+	repairKahoy: 3,
+	wear: {
+		success: 10,
+		failure: 30
+	},
+	minDurability: 30,
+	maxShips: 4,
+	chance: {
+		base: .4,
+		perNav: .003,
+		perSeaworthy: .004,
+		navigator: 1.25,
+		min: .05,
+		max: .95
+	},
+	salvage: .3,
+	seasonMs: 84 * HOUR$1,
+	seasonRisk: {
+		habagat: 10,
+		amihan: -5
+	}
+};
+// src/content/game/story.ts
+/** PROVISIONAL - NOT CANON: the moments, the options and every amount. Each choice has a free option. */
+var STORY_CHOICES = {
+	rations: {
+		afterStage: 11,
+		options: [
+			{
+				habag: 5,
+				cost: { palay: 300 },
+				gain: { dangal: 5 }
+			},
+			{
+				habag: -5,
+				gain: { kahoy: 150 }
+			},
+			{ habag: 0 }
+		]
+	},
+	aid: {
+		afterStage: 14,
+		options: [
+			{
+				habag: 5,
+				ugnayan: 5
+			},
+			{
+				habag: 0,
+				ugnayan: 2,
+				gain: { palay: 250 }
+			},
+			{
+				habag: -5,
+				ugnayan: -5,
+				gain: {
+					palay: 500,
+					ginto: 100
+				}
+			}
+		]
+	}
+};
+// src/content/game/diplomacy.ts
+var HOUR = 36e5;
+var DIPLOMACY_RULES = {
+	unlockKL: 3,
+	specialty: {
+		ilaya: "ginto",
+		dagatPulo: "kahoy",
+		hagdanan: "palay",
+		kasultanan: "bakal",
+		amihan: "dangal"
+	},
+	homes: {
+		bagwis: "ilaya",
+		marikit: "ilaya",
+		habagat: "dagatPulo",
+		alon: "dagatPulo",
+		lagud: "hagdanan",
+		salihah: "kasultanan",
+		agum: "amihan"
+	},
+	limit: 100,
+	dailyGain: 15,
+	gift: {
+		ginto: 50,
+		perDay: 5,
+		specialty: 1.5
+	},
+	envoy: {
+		dangal: 20,
+		ms: 4 * HOUR,
+		base: 4,
+		perTalino: 20,
+		home: 2,
+		perKalakalan: 25
+	},
+	festival: {
+		dangal: 60,
+		gain: 8,
+		everyDays: 3
+	},
+	decay: {
+		above: 40,
+		afterDays: 3
+	},
+	request: {
+		accept: 10,
+		decline: -8
+	},
+	requests: {
+		ilaya: [
+			{
+				id: "ferry",
+				cost: { kahoy: 200 }
+			},
+			{
+				id: "tools",
+				cost: { bakal: 100 }
+			},
+			{
+				id: "oathFeast",
+				cost: { palay: 250 }
+			}
+		],
+		dagatPulo: [
+			{
+				id: "crews",
+				cost: { palay: 250 }
+			},
+			{
+				id: "nails",
+				cost: { bakal: 100 }
+			},
+			{
+				id: "wager",
+				cost: { ginto: 50 }
+			}
+		],
+		hagdanan: [
+			{
+				id: "wall",
+				cost: { bakal: 100 }
+			},
+			{
+				id: "roofs",
+				cost: { kahoy: 200 }
+			},
+			{
+				id: "seed",
+				cost: { palay: 250 }
+			}
+		],
+		kasultanan: [
+			{
+				id: "ribs",
+				house: "tabid",
+				cost: { kahoy: 200 }
+			},
+			{
+				id: "teacher",
+				house: "lawa",
+				cost: { ginto: 50 }
+			},
+			{
+				id: "flood",
+				house: "ilog",
+				cost: { palay: 250 }
+			}
+		],
+		amihan: [
+			{
+				id: "looms",
+				cost: { kahoy: 200 }
+			},
+			{
+				id: "drought",
+				cost: { palay: 250 }
+			},
+			{
+				id: "lamp",
+				cost: { ginto: 50 }
+			}
+		]
+	},
+	trials: {
+		ilaya: {
+			needed: 1,
+			list: [{
+				id: "ledger",
+				cost: { ginto: 300 }
+			}]
+		},
+		dagatPulo: {
+			needed: 1,
+			list: [{
+				id: "strength",
+				stage: 5
+			}]
+		},
+		hagdanan: {
+			needed: 1,
+			list: [{
+				id: "fairness",
+				judged: 10
+			}]
+		},
+		kasultanan: {
+			needed: 2,
+			list: [
+				{
+					id: "tabid",
+					house: "tabid",
+					cost: { kahoy: 400 }
+				},
+				{
+					id: "lawa",
+					house: "lawa",
+					cost: { ginto: 150 }
+				},
+				{
+					id: "ilog",
+					house: "ilog",
+					cost: { palay: 500 }
+				}
+			]
+		},
+		amihan: {
+			needed: 1,
+			list: [{
+				id: "word",
+				cost: {
+					palay: 300,
+					kahoy: 250
+				}
+			}]
+		}
+	},
+	pact: {
+		ugnayan: 50,
+		dangal: 150
+	},
+	guest: {
+		dangal: 150,
+		rarities: ["karaniwan", "bihira"]
+	},
+	aid: {
+		count: 100,
+		troops: {
+			ilaya: "bantay",
+			dagatPulo: "sagwan",
+			hagdanan: "bantay",
+			kasultanan: "talim",
+			amihan: "mamamana"
+		}
+	},
+	status: {
+		hostileBelow: -50,
+		waryBelow: -10,
+		friendlyFrom: 11
+	}
+};
+var TRADE_RULES = {
+	slotLevels: [
+		1,
+		5,
+		9
+	],
+	units: {
+		palay: 1,
+		kahoy: 1.2,
+		bakal: 2.5,
+		ginto: 5
+	},
+	maxUnits: 1500,
+	dailyUnits: 3e3,
+	restMs: 2 * HOUR,
+	base: .9,
+	perLevel: .01,
+	perUgnayan: .001,
+	specialty: 1.2,
+	noSpecialty: 1.05,
+	best: 1.1
+};
+// src/content/game/rules.ts
+var b = (unlockKL, palay, kahoy, bakal, ginto) => ({
+	unlockKL,
+	baseCostL2: {
+		palay,
+		kahoy,
+		bakal,
+		ginto
+	},
+	costGrowth: 1.45,
+	t0Minutes: 2
+});
+var GAME_RULES = {
+	economy: ECONOMY_RULES,
+	battle: BATTLE_RULES,
+	court: COURT_RULES,
+	heroes: HERO_RULES,
+	consorts: CONSORT_RULES,
+	heirs: HEIR_RULES,
+	buildings: {
+		bahayHari: {
+			unlockKL: 1,
+			baseCostL2: {
+				kahoy: 150,
+				bakal: 30,
+				ginto: 100
+			},
+			costGrowth: 1.6,
+			t0Minutes: 5
+		},
+		palayan: b(1, 0, 100, 0, 40),
+		kahuyan: b(1, 80, 50, 0, 40),
+		minahan: b(2, 0, 120, 0, 60),
+		pandayan: b(2, 0, 120, 40, 80),
+		pantalan: b(3, 0, 160, 20, 100),
+		kamalig: b(1, 0, 100, 0, 40),
+		tahanan: b(1, 120, 100, 0, 40),
+		sanayan: b(1, 0, 120, 30, 60),
+		bulwagan: b(2, 0, 100, 0, 150)
+	},
+	maxBuildingLevel: 10,
+	buildCostFactorL1: .6,
+	buildTimeFactorL1: .5,
+	timeGrowth: 1.9,
+	cancelRefund: .8,
+	hariUpgradeOtherBuildings: 2,
+	founderSalvageBakal: 150,
+	firstMuster: {
+		bantay: 40,
+		talim: 40
+	},
+	troops: {
+		bantay: {
+			cost: {
+				palay: 6,
+				kahoy: 3,
+				bakal: 2
+			},
+			secondsPerUnit: 6,
+			requires: {
+				building: "sanayan",
+				level: 1
+			}
+		},
+		talim: {
+			cost: {
+				palay: 6,
+				bakal: 3,
+				ginto: 1
+			},
+			secondsPerUnit: 8,
+			requires: {
+				building: "sanayan",
+				level: 1
+			}
+		},
+		mamamana: {
+			cost: {
+				palay: 5,
+				kahoy: 4,
+				bakal: 1
+			},
+			secondsPerUnit: 7,
+			requires: {
+				building: "sanayan",
+				level: 1
+			}
+		},
+		sagwan: {
+			cost: {
+				palay: 6,
+				kahoy: 5,
+				bakal: 1,
+				ginto: 2
+			},
+			secondsPerUnit: 10,
+			requires: {
+				building: "pantalan",
+				level: 1
+			}
+		}
+	},
+	ranks: {
+		1: {
+			stats: 1,
+			cost: 1,
+			time: 1,
+			sanayan: 1
+		},
+		2: {
+			stats: 1.6,
+			cost: 2,
+			time: 1.5,
+			sanayan: 4
+		},
+		3: {
+			stats: 2.5,
+			cost: 3.5,
+			time: 2,
+			sanayan: 7
+		}
+	},
+	trainingSpeedPerLevel: .04,
+	armyCap: {
+		base: 150,
+		perPamumuno: 5,
+		perSanayanLevel: 50
+	},
+	formationUnlockKL: {
+		hanay: 1,
+		pader: 1,
+		sibat: 2
+	},
+	woundedRecoveryMs: 12e5,
+	rewards: {
+		ginto: [80, 30],
+		palayKahoy: [60, 25],
+		aralBase: 2,
+		aralStageDivisor: 3,
+		panawagan: 1,
+		bossPanawagan: 10,
+		panawaganCap: 999
+	},
+	heroXp: {
+		curve: [40, 1.5],
+		maxLevel: 50,
+		levelsPerKL: 5,
+		aralSmall: 100,
+		aralMedium: 500,
+		aralLarge: 2500,
+		firstClear: [50, 20]
+	},
+	repeat: {
+		perDay: 10,
+		bankMax: 20,
+		resetHour: 4,
+		resources: .4,
+		heroXp: .25
+	},
+	startPanawagan: 3,
+	heroStars: {
+		cost: [
+			10,
+			20,
+			40,
+			80
+		],
+		bonus: .1
+	},
+	missions: MISSION_RULES,
+	gear: GEAR_RULES,
+	sea: SEA_RULES,
+	story: STORY_CHOICES,
+	finale: FINALE,
+	diplomacy: DIPLOMACY_RULES,
+	trade: TRADE_RULES,
+	summon: {
+		rates: {
+			karaniwan: .6,
+			bihira: .28,
+			dakila: .1,
+			alamat: .02
+		},
+		dakilaPity: 20,
+		alamatPity: 80,
+		choiceAfter: 120,
+		duplicateFragments: 10,
+		maxAtOnce: 10
+	}
+};
+// src/core/economy/rates.ts
+function assertValidEconomyState(s) {
+	const bad = (m) => {
+		throw new RangeError(`Invalid economy state: ${m}`);
+	};
+	for (const [k, v] of Object.entries(s.resources)) if (!Number.isFinite(v) || v < 0) bad(`resource ${k}`);
+	if (!Number.isFinite(s.population) || s.population <= 0) bad("population");
+	if (!Number.isFinite(s.troops) || s.troops < 0) bad("troops");
+	for (const [k, v] of Object.entries(s.buildings)) if (!Number.isInteger(v) || v < 0 || v > 10) bad(`building ${k}`);
+	if (s.buildings.bahayHari < 1 || s.buildings.tahanan < 1) bad("Bahay-Hari/Tahanan must be level >= 1");
+}
+// src/core/battle/prng.ts
+function createPrng(seed) {
+	let a = seed >>> 0;
+	return { next() {
+		a = a + 0x6d2b79f5 >>> 0;
+		let t = a;
+		t = Math.imul(t ^ t >>> 15, t | 1);
+		t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	} };
+}
+// src/core/battle/troops.ts
+var TROOP_TYPES = [
+	"bantay",
+	"talim",
+	"mamamana",
+	"sagwan"
+];
+// src/core/battle/casualties.ts
+/** Decision 23.3: roundHalfUp(total × share/100), integer arithmetic. */
+function woundedOf(totalLost, sharePercent) {
+	return Math.floor((totalLost * sharePercent + 50) / 100);
+}
+/**
+* Decision 23.3: total wounded = roundHalfUp(totalLost × share); allocated across troop types by largest remainder.
+* Whole units ⌊lost_t × share⌋ first; the remaining units go to the largest fractional remainder,
+* ties by larger loss count, then canonical order Bantay → Talim → Mamamana → Sagwan. dead_t = lost_t − wounded_t.
+*/
+function splitCasualties(lost, sharePercent) {
+	const wounded = {
+		bantay: 0,
+		talim: 0,
+		mamamana: 0,
+		sagwan: 0
+	};
+	const dead = {
+		bantay: 0,
+		talim: 0,
+		mamamana: 0,
+		sagwan: 0
+	};
+	let totalLost = 0;
+	let used = 0;
+	const cand = [];
+	TROOP_TYPES.forEach((t, i) => {
+		totalLost += lost[t];
+		wounded[t] = Math.floor(lost[t] * sharePercent / 100);
+		used += wounded[t];
+		cand.push({
+			t,
+			r: lost[t] * sharePercent % 100,
+			l: lost[t],
+			i
+		});
+	});
+	cand.sort((a, b) => b.r - a.r || b.l - a.l || a.i - b.i);
+	let remaining = woundedOf(totalLost, sharePercent) - used;
+	for (const c of cand) {
+		if (remaining <= 0) break;
+		if (c.r > 0 && wounded[c.t] < c.l) {
+			wounded[c.t] += 1;
+			remaining -= 1;
+		}
+	}
+	for (const t of TROOP_TYPES) dead[t] = lost[t] - wounded[t];
+	return {
+		wounded,
+		dead
+	};
+}
+// src/core/battle/skills.ts
+/** SYS §11: Effect = Base × RarityScale × (1 + growth × (SkillLv − 1)). */
+function skillEffect(base, rarityScale, level, growth) {
+	return base * rarityScale * (1 + growth * (level - 1));
+}
+// src/core/battle/validate.ts
+/** Typed error thrown by the public `simulate` for invalid input. The internal resolver does not validate. */
+var BattleInputError = class extends Error {
+	code;
+	field;
+	constructor(code, field, message) {
+		super(`${code} at ${field}: ${message}`);
+		this.name = "BattleInputError";
+		this.code = code;
+		this.field = field;
+	}
+};
+var ATTRS = [
+	"lakas",
+	"tatag",
+	"liksi",
+	"talino",
+	"pamumuno"
+];
+function checkAttributes(a, field) {
+	for (const k of ATTRS) if (typeof a[k] !== "number" || !Number.isFinite(a[k])) throw new BattleInputError("NON_FINITE_VALUE", `${field}.${k}`, "must be a finite number");
+}
+/** Validates the public input against documented ranges only (SYS §11 skill levels 1–5, §15 ≤ 2 lieutenants, §18 Release 1 stages). */
+function validateBattleInput(rules, input) {
+	const isObj = (v) => typeof v === "object" && v !== null;
+	const shape = (ok, field) => {
+		if (!ok) throw new BattleInputError("INVALID_CONFIGURATION", field, "missing or malformed");
+	};
+	shape(isObj(input), "input");
+	if (!Number.isInteger(input.stage) || !rules.stages.some((s) => s.stage === input.stage)) throw new BattleInputError("INVALID_STAGE", "stage", `must be one of ${rules.stages.map((s) => s.stage).join(", ")}`);
+	const p = input.player;
+	shape(isObj(p), "player");
+	shape(isObj(p.troops), "player.troops");
+	shape(isObj(p.commander), "player.commander");
+	shape(Array.isArray(p.lieutenants) && p.lieutenants.every(isObj), "player.lieutenants");
+	shape(Array.isArray(p.passives) && p.passives.every(isObj), "player.passives");
+	shape(p.active === void 0 || isObj(p.active), "player.active");
+	shape(p.command === void 0 || isObj(p.command), "player.command");
+	let total = 0;
+	for (const t of TROOP_TYPES) {
+		const n = p.troops[t];
+		if (typeof n !== "number" || !Number.isFinite(n)) throw new BattleInputError("NON_FINITE_VALUE", `player.troops.${t}`, "must be a finite number");
+		if (!Number.isSafeInteger(n)) throw new BattleInputError("INVALID_TROOP_COUNT", `player.troops.${t}`, "must be a whole number");
+		if (n < 0) throw new BattleInputError("INVALID_TROOP_COUNT", `player.troops.${t}`, "must not be negative");
+		total += n;
+	}
+	if (total === 0) throw new BattleInputError("EMPTY_ARMY", "player.troops", "a deployed army needs at least one troop");
+	checkAttributes(p.commander, "player.commander");
+	if (p.lieutenants.length > rules.maxLieutenants) throw new BattleInputError("INVALID_CONFIGURATION", "player.lieutenants", `at most ${rules.maxLieutenants}`);
+	p.lieutenants.forEach((l, i) => checkAttributes(l, `player.lieutenants[${i}]`));
+	if (p.strength !== 1) throw new BattleInputError("INVALID_CONFIGURATION", "player.strength", "must be 1 (stage strength applies to the enemy only)");
+	if (p.quality !== void 0 && !(isObj(p.quality) && TROOP_TYPES.every((t) => Number.isFinite(p.quality[t]) && p.quality[t] >= 1))) throw new BattleInputError("INVALID_CONFIGURATION", "player.quality", "must be 1 or more for every troop type");
+	if (p.hpBonus !== void 0) throw new BattleInputError("INVALID_CONFIGURATION", "player.hpBonus", "applies to the enemy only");
+	if (!Object.hasOwn(rules.formations, p.formation)) throw new BattleInputError("INVALID_CONFIGURATION", "player.formation", "unknown formation");
+	if (typeof p.starving !== "boolean") throw new BattleInputError("INVALID_CONFIGURATION", "player.starving", "must be a boolean");
+	if (p.attackBonus !== void 0 && (typeof p.attackBonus !== "number" || !Number.isFinite(p.attackBonus) || p.attackBonus < 0)) throw new BattleInputError("INVALID_CONFIGURATION", "player.attackBonus", "must be zero or more");
+	const skill = (s, field) => {
+		if (!Number.isFinite(s.level) || !Number.isFinite(s.rarityScale)) throw new BattleInputError("NON_FINITE_VALUE", field, "must be finite");
+		if (!Number.isInteger(s.level) || s.level < rules.minSkillLevel || s.level > rules.maxSkillLevel) throw new BattleInputError("INVALID_SKILL", `${field}.level`, `must be an integer ${rules.minSkillLevel}–${rules.maxSkillLevel}`);
+		if (s.rarityScale <= 0) throw new BattleInputError("INVALID_SKILL", `${field}.rarityScale`, "must be positive");
+	};
+	if (p.active) {
+		if (!Object.hasOwn(rules.activeSkills, p.active.id)) throw new BattleInputError("INVALID_SKILL", "player.active.id", "unknown active skill");
+		skill(p.active, "player.active");
+	}
+	if (p.command) {
+		if (!Object.hasOwn(rules.commandSkills, p.command.id)) throw new BattleInputError("INVALID_SKILL", "player.command.id", "unknown command skill");
+		skill(p.command, "player.command");
+	}
+	p.passives.forEach((s, i) => {
+		const f = `player.passives[${i}]`;
+		if (!Object.hasOwn(rules.passiveSkills, s.id)) throw new BattleInputError("INVALID_SKILL", `${f}.id`, "unknown passive skill");
+		if (s.holder !== "commander" && s.holder !== "lieutenant") throw new BattleInputError("INVALID_CONFIGURATION", `${f}.holder`, "must be commander or lieutenant");
+		if (s.holder === "lieutenant" && p.lieutenants.length === 0) throw new BattleInputError("INVALID_CONFIGURATION", `${f}.holder`, "no lieutenant is configured");
+		skill(s, f);
+	});
+}
+// src/core/battle/simulate.ts
+var zero = () => ({
+	bantay: 0,
+	talim: 0,
+	mamamana: 0,
+	sagwan: 0
+});
+var copy = (c) => ({ ...c });
+function commanderAttack(rules, s) {
+	let sum = s.commander.lakas + s.commander.liksi;
+	for (const l of s.lieutenants) sum += rules.lieutenantWeight * (l.lakas + l.liksi);
+	return 1 + rules.commanderCoefficient * sum;
+}
+function commanderDefense(rules, s) {
+	let sum = s.commander.tatag + s.commander.talino;
+	for (const l of s.lieutenants) sum += rules.lieutenantWeight * (l.tatag + l.talino);
+	return 1 + rules.commanderCoefficient * sum;
+}
+/** Matchup multiplier M(g,h): attacker group g against target group h (SYS §15). */
+function matchup(rules, g, h) {
+	if (rules.counters[g] === h) return rules.counterAdvantage;
+	if (rules.counters[h] === g) return rules.counterDisadvantage;
+	return 1;
+}
+function morale(rules, s) {
+	return s.starving ? rules.starvationMorale : 1;
+}
+function passiveSum(rules, s, t, stat) {
+	let sum = 0;
+	for (const p of s.passives) {
+		const d = rules.passiveSkills[p.id];
+		if (d.stat !== stat || d.troop !== "all" && d.troop !== t) continue;
+		const w = p.holder === "lieutenant" ? rules.lieutenantPassiveWeight : 1;
+		sum += w * skillEffect(d.base, p.rarityScale, p.level, rules.skillLevelGrowth);
+	}
+	return sum;
+}
+/** SYS §11: strength of the leader's Command skill of this kind; 0 without one. */
+function commandEffect(rules, s, kind) {
+	const c = s.command;
+	const d = c && rules.commandSkills[c.id];
+	return c && d && d.kind === kind ? skillEffect(d.base, c.rarityScale, c.level, rules.skillLevelGrowth) : 0;
+}
+/** A formation's effect; Estratehiya raises its bonuses and leaves its penalties. */
+function formation(rules, s, stat) {
+	const d = rules.formations[s.formation][stat];
+	return 1 + (d > 0 ? d * (1 + commandEffect(rules, s, "formation")) : d);
+}
+function hpUnit(rules, s, t) {
+	return rules.troopStats[t].hp * (s.quality?.[t] ?? 1) * s.strength * (1 + (s.hpBonus ?? 0)) * (1 + passiveSum(rules, s, t, "hp"));
+}
+function poolOf(rules, s, n) {
+	let p = 0;
+	for (const t of TROOP_TYPES) p += n[t] * hpUnit(rules, s, t);
+	return p;
+}
+/**
+* HP pool without the side's uniform `strength` and `hpBonus` factors, used only for HP%. They cancel out of the ratio;
+* leaving them out keeps both terms whole numbers, so equal percentages compare as exactly equal (Decision 23.2).
+*/
+function pctPool(rules, s, n) {
+	return poolOf(rules, {
+		...s,
+		strength: 1,
+		hpBonus: 0
+	}, n);
+}
+var total = (n) => n.bantay + n.talim + n.mamamana + n.sagwan;
+/** One side's damage against the other for the current round (before the roll). Returns raw pre-roll damage. */
+function baseDamage(rules, atk, atkN, atkFx, def, defN, defFx) {
+	const defTotal = total(defN);
+	if (defTotal === 0) return 0;
+	const cmdAtk = commanderAttack(rules, atk);
+	const form = formation(rules, atk, "atk");
+	const lead = 1 + commandEffect(rules, atk, "atk");
+	const mor = morale(rules, atk);
+	let sum = 0;
+	for (const g of TROOP_TYPES) {
+		if (atkN[g] === 0) continue;
+		const st = rules.troopStats[g];
+		const mod = cmdAtk * form * lead * (1 + passiveSum(rules, atk, g, "atk")) * (1 + atkFx.atkBuff) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
+		const raw = atkN[g] * st.atk * (atk.quality?.[g] ?? 1) * atk.strength * mod;
+		let adv = 0;
+		for (const h of TROOP_TYPES) adv += defN[h] / defTotal * matchup(rules, g, h);
+		sum += raw * adv;
+	}
+	const cmdDef = commanderDefense(rules, def);
+	const dform = formation(rules, def, "def");
+	const dmor = morale(rules, def);
+	let dsum = 0;
+	for (const h of TROOP_TYPES) {
+		if (defN[h] === 0) continue;
+		const dmod = cmdDef * dform * (1 + passiveSum(rules, def, h, "def")) * (1 + defFx.defBuff) * (1 - atkFx.defDebuff) * dmor;
+		dsum += defN[h] * rules.troopStats[h].def * (def.quality?.[h] ?? 1) * def.strength * dmod;
+	}
+	const defAvg = dsum / defTotal;
+	return sum * (100 / (100 + defAvg));
+}
+/** Applies damage across target groups by HP-pool share; fractional damage is carried per group (SYS §16 step 5). */
+function applyDamage(rules, target, n, carry, damage) {
+	const pool = poolOf(rules, target, n);
+	const losses = zero();
+	if (pool <= 0) return losses;
+	for (const t of TROOP_TYPES) {
+		if (n[t] === 0) continue;
+		const unit = hpUnit(rules, target, t);
+		carry[t] += damage * (n[t] * unit) / pool;
+		const l = Math.min(n[t], Math.floor(carry[t] / unit + 1e-9));
+		losses[t] = l;
+		carry[t] -= l * unit;
+		if (l === n[t]) carry[t] = 0;
+	}
+	for (const t of TROOP_TYPES) n[t] -= losses[t];
+	return losses;
+}
+function snap(rules, s, n, start) {
+	return {
+		troops: copy(n),
+		hpPct: start > 0 ? pctPool(rules, s, n) / start : 0
+	};
+}
+function starsFor(rules, won, hpPct, rounds) {
+	if (!won) return 0;
+	const r = rules.stars;
+	if (hpPct >= r.threeStarMinHp && rounds <= r.threeStarMaxRounds) return 3;
+	if (hpPct >= r.twoStarMinHp) return 2;
+	return 1;
+}
+/**
+* Internal generic resolver: two independently configured sides, no input validation (used by the public `simulate`
+* and by specialized/symmetric tests). Pure and deterministic: same (rules, input, seed) → identical result and event log.
+*/
+function resolveBattle(rules, input, seed) {
+	const prng = createPrng(seed);
+	const sides = {
+		player: input.player,
+		enemy: input.enemy
+	};
+	const n = {
+		player: copy(input.player.troops),
+		enemy: copy(input.enemy.troops)
+	};
+	const carry = {
+		player: zero(),
+		enemy: zero()
+	};
+	const startPool = {
+		player: pctPool(rules, sides.player, n.player),
+		enemy: pctPool(rules, sides.enemy, n.enemy)
+	};
+	const opening = (s, round) => round === 1 ? 1 + commandEffect(rules, sides[s], "firstRound") : 1;
+	const events = [];
+	const hp = (s) => startPool[s] > 0 ? pctPool(rules, sides[s], n[s]) / startPool[s] : 0;
+	events.push({
+		type: "battle_start",
+		player: snap(rules, sides.player, n.player, startPool.player),
+		enemy: snap(rules, sides.enemy, n.enemy, startPool.enemy)
+	});
+	let rounds = 0;
+	let reason = "round_limit";
+	const fx = {
+		player: {
+			atkBuff: 0,
+			defBuff: 0,
+			atkDebuff: 0,
+			defDebuff: 0
+		},
+		enemy: {
+			atkBuff: 0,
+			defBuff: 0,
+			atkDebuff: 0,
+			defDebuff: 0
+		}
+	};
+	const lasting = {
+		player: [],
+		enemy: []
+	};
+	for (let round = 1; round <= rules.maxRounds; round++) {
+		rounds = round;
+		const pRoll = rules.damageRollMin + (rules.damageRollMax - rules.damageRollMin) * prng.next();
+		const eRoll = rules.damageRollMin + (rules.damageRollMax - rules.damageRollMin) * prng.next();
+		events.push({
+			type: "round_start",
+			round,
+			playerRoll: pRoll,
+			enemyRoll: eRoll
+		});
+		for (const side of ["player", "enemy"]) {
+			const a = sides[side].active;
+			if (a && rules.activeRounds.includes(round)) {
+				const d = rules.activeSkills[a.id];
+				const eff = skillEffect(d.base, a.rarityScale, a.level, rules.skillLevelGrowth);
+				for (let k = 0; k < d.durationRounds; k++) lasting[side].push({
+					round: round + k,
+					atk: d.target === "self" && d.stat === "atk" ? eff : 0,
+					def: d.target === "self" && d.stat === "def" ? eff : 0,
+					datk: d.target === "enemy" && d.stat === "atk" ? eff : 0,
+					ddef: d.target === "enemy" && d.stat === "def" ? eff : 0
+				});
+				events.push({
+					type: "skill",
+					round,
+					side,
+					skill: a.id,
+					effect: eff
+				});
+			}
+		}
+		for (const side of ["player", "enemy"]) {
+			const f = fx[side];
+			f.atkBuff = 0;
+			f.defBuff = 0;
+			f.atkDebuff = 0;
+			f.defDebuff = 0;
+			for (const e of lasting[side]) if (e.round === round) {
+				f.atkBuff += e.atk;
+				f.defBuff += e.def;
+				f.atkDebuff += e.datk;
+				f.defDebuff += e.ddef;
+			}
+		}
+		const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy) * pRoll * opening("player", round);
+		const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player) * eRoll * opening("enemy", round);
+		const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP);
+		const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE);
+		events.push({
+			type: "attack",
+			round,
+			side: "player",
+			damage: dmgP,
+			losses: lossE,
+			targetRemaining: copy(n.enemy),
+			targetHpPct: hp("enemy")
+		});
+		events.push({
+			type: "attack",
+			round,
+			side: "enemy",
+			damage: dmgE,
+			losses: lossP,
+			targetRemaining: copy(n.player),
+			targetHpPct: hp("player")
+		});
+		events.push({
+			type: "round_end",
+			round,
+			player: snap(rules, sides.player, n.player, startPool.player),
+			enemy: snap(rules, sides.enemy, n.enemy, startPool.enemy)
+		});
+		if (total(n.player) === 0 || total(n.enemy) === 0) {
+			reason = "elimination";
+			break;
+		}
+	}
+	const pHp = hp("player");
+	const winner = pHp > hp("enemy") ? "player" : "enemy";
+	const stars = starsFor(rules, winner === "player", pHp, rounds);
+	events.push({
+		type: "battle_end",
+		winner,
+		reason,
+		rounds,
+		stars
+	});
+	const sideResult = (s) => {
+		const start = sides[s].troops;
+		const lost = zero();
+		for (const t of TROOP_TYPES) lost[t] = start[t] - n[s][t];
+		const { wounded, dead } = splitCasualties(lost, rules.woundedSharePercent);
+		return {
+			startTroops: copy(start),
+			remainingTroops: copy(n[s]),
+			lost,
+			wounded,
+			dead,
+			hpPct: hp(s)
+		};
+	};
+	return {
+		schemaVersion: 1,
+		stage: input.stage,
+		winner,
+		reason,
+		rounds,
+		stars,
+		player: sideResult("player"),
+		enemy: sideResult("enemy"),
+		events
+	};
+}
+// src/core/battle/api.ts
+/** Two players' armies: `attacker` is shown as the player and `defender` as the enemy. Both are validated. The result's stage is 0. */
+function duel(rules, attacker, defender, seed) {
+	const stage = rules.stages[0]?.stage ?? 1;
+	validateBattleInput(rules, {
+		stage,
+		player: attacker
+	});
+	validateBattleInput(rules, {
+		stage,
+		player: defender
+	});
+	return resolveBattle(rules, {
+		stage: 0,
+		player: attacker,
+		enemy: defender
+	}, seed);
+}
+// src/core/game/ranks.ts
+var NONE = {
+	bantay: 0,
+	talim: 0,
+	mamamana: 0,
+	sagwan: 0
+};
+var NO_RANKS = [NONE, NONE];
+var each = (f) => ({
+	bantay: f("bantay"),
+	talim: f("talim"),
+	mamamana: f("mamamana"),
+	sagwan: f("sagwan")
+});
+var rankCount = (troops, ranks, t) => [
+	troops[t] - ranks[0][t] - ranks[1][t],
+	ranks[0][t],
+	ranks[1][t]
+];
+/** Which ranks march when `troops` of `available` are sent. PROVISIONAL - NOT CANON: the strongest first. */
+function strongest(available, troops) {
+	const third = each((t) => Math.min(troops[t], available[1][t]));
+	return [each((t) => Math.min(troops[t] - third[t], available[0][t])), third];
+}
+/** SYS §14 stats of each type as a multiple of rank 1. PROVISIONAL - NOT CANON: a mixed group fights at its average. */
+var quality = (rules, troops, ranks) => each((t) => {
+	if (troops[t] === 0) return 1;
+	const c = rankCount(troops, ranks, t);
+	return (c[0] * rules.ranks[1].stats + c[1] * rules.ranks[2].stats + c[2] * rules.ranks[3].stats) / troops[t];
+});
+// src/core/game/hero-level.ts
+/** SYS §10: XP to go from `level` to the next one. */
+var xpToNext = (rules, level) => Math.round(rules.heroXp.curve[0] * level ** rules.heroXp.curve[1]);
+/** SYS §10: min(50, 5 × KL). */
+var heroLevelCap = (rules, s) => Math.min(rules.heroXp.maxLevel, rules.heroXp.levelsPerKL * kingdomLevel(s));
+/** XP above the cap is kept and counts once the kingdom grows. PROVISIONAL - NOT CANON. */
+function heroLevel(rules, s, id) {
+	const cap = heroLevelCap(rules, s);
+	let level = 1;
+	for (let left = s.heroXp[id]; level < cap && left >= xpToNext(rules, level); level++) left -= xpToNext(rules, level);
+	return level;
+}
+// src/core/game/posts.ts
+var heroJoined = (r, s, id) => {
+	const { joinsAfterStage: n } = r.roster[id];
+	if (n === null) return s.summon.called.includes(id) || Object.values(s.ties).some((t) => t.guest === id);
+	return n === 0 || (s.stageStars[n - 1] ?? 0) > 0;
+};
+var seatCount = (r, s) => r.seatsKL.filter((kl) => kingdomLevel(s) >= kl).length;
+var postOf = (s, id) => Object.keys(s.posts.seats).find((b) => s.posts.seats[b] === id) ?? null;
+/** Index of the heir this hero is teaching. */
+var tutorOf = (s, id) => {
+	const i = s.heirs.findIndex((h) => h.tutor?.hero === id);
+	return i < 0 ? null : i;
+};
+/** The captain of a ship at sea or an envoy on a journey, until they are welcomed home. */
+var isAway = (s, id) => s.sea.ships.some((x) => x.voyage?.captain === id) || Object.values(s.ties).some((t) => t.envoy?.hero === id);
+// src/core/game/heirs.ts
+var APTITUDES = [
+	"pamamahala",
+	"digma",
+	"kalakalan"
+];
+var STAGES = [
+	"adult",
+	"youth",
+	"child",
+	"infant"
+];
+var heirStage = (rules, h, now) => STAGES.find((x) => now - h.bornUtcMs >= rules.heirs.stageAtMs[x]) ?? "infant";
+var tutorSubject = (rules, id) => rules.heirs.tutors[rules.heroes.roster[id].heroClass] ?? null;
+function lessonTime(rules, h, a, now) {
+	const running = h.tutor && tutorSubject(rules, h.tutor.hero) === a ? Math.max(0, now - h.tutor.sinceUtcMs) : 0;
+	return Math.min(rules.heirs.maxTaught * rules.heirs.lessonMs, h.taughtMs[a] + running);
+}
+/** Birth value plus one point for each full day of lessons, up to +20 (SYS §23). */
+var aptitude = (rules, h, a, now) => Math.min(100, h.born[a] + Math.floor(lessonTime(rules, h, a, now) / rules.heirs.lessonMs));
+/** +0.1% for each point above 50, up to +5%; never a penalty. */
+var roleWorth = (rules, h, role, now) => {
+	const r = rules.heirs;
+	return Math.min(r.roleMax, Math.max(0, r.rolePerPoint * (aptitude(rules, h, r.roles[role], now) - r.roleBase)));
+};
+var roleBonus = (rules, s, role, now) => s.heirs.reduce((sum, h) => h.role === role ? sum + roleWorth(rules, h, role, now) : sum, 0);
+// src/core/game/leader.ts
+/** SYS §9 attributes at the hero's level and stars plus equipment (SYS §12), which Armas strengthens for the leader; and the SYS §11 skills: active from the start, passive from level 10, command from level 20. */
+function commanderFor(rules, s, id) {
+	const r = rules.heroes;
+	const { heroClass, rarity } = r.roster[id];
+	const level = heroLevel(rules, s, id);
+	const { primary, secondary, skillScale } = r.attributes[rarity];
+	const command = level >= r.commandLevel ? r.command[heroClass] : void 0;
+	const skills = s.heroSkills[id];
+	const c = command && s.leader === id ? rules.battle.commandSkills[command] : void 0;
+	const armas = 1 + (c?.kind === "gear" ? skillEffect(c.base, skillScale, skills.command, rules.battle.skillLevelGrowth) : 0);
+	const worn = gearBonus(rules, s, id);
+	const at = (k) => {
+		const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;
+		return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1)) + worn[k] * armas;
+	};
+	const skill = r.active[heroClass];
+	return {
+		attributes: {
+			lakas: at("lakas"),
+			tatag: at("tatag"),
+			liksi: at("liksi"),
+			talino: at("talino"),
+			pamumuno: at("pamumuno")
+		},
+		...skill ? { active: {
+			id: skill,
+			level: skills.active,
+			rarityScale: skillScale
+		} } : {},
+		...command ? { command: {
+			id: command,
+			level: skills.command,
+			rarityScale: skillScale
+		} } : {},
+		passives: level >= r.passiveLevel ? [{
+			id: r.passive[heroClass],
+			level: skills.passive,
+			rarityScale: skillScale,
+			holder: "commander"
+		}] : []
+	};
+}
+/** SYS §13: a hero with a court post, or teaching an heir, cannot go to battle; nor can a captain or an envoy on a journey. */
+var heroBusy = (s, id) => postOf(s, id) !== null || tutorOf(s, id) !== null || isAway(s, id);
+/** The lieutenants who fight now: SYS §13 keeps those with a court duty away. */
+var lieutenantsReady = (s) => s.lieutenants.filter((id) => !heroBusy(s, id));
+// src/core/game/diplomacy.ts
+var factionIds = (rules) => Object.keys(rules.diplomacy.specialty);
+var STRANGER_TIE = {
+	ugnayan: 0,
+	gained: 0,
+	gifted: 0,
+	envoyDay: null,
+	festivalDay: null,
+	contactDay: null,
+	requestDay: null,
+	answered: 0,
+	trials: [],
+	pact: false,
+	guest: null,
+	envoy: null
+};
+var newTies = (rules) => Object.fromEntries(factionIds(rules).map((f) => [f, STRANGER_TIE]));
+var newTrade = (rules) => ({ slots: rules.trade.slotLevels.map(() => ({
+	readyUtcMs: 0,
+	sent: 0
+})) });
+/** SYS §19: allied = a pact and Ugnayan of 50 or more. */
+var isAllied = (rules, s, f) => Object.hasOwn(s.ties, f) && s.ties[f].pact && s.ties[f].ugnayan >= rules.diplomacy.pact.ugnayan;
+// src/core/game/sweep.ts
+var DAY = 864e5;
+var shift = (rules, anchorOffsetMin) => anchorOffsetMin * 6e4 + rules.repeat.resetHour * 36e5;
+/** SYS §27: floor((utc - anchorOffset - 04:00) / 24 h). */
+var dayIndexAt = (rules, anchorOffsetMin, utcMs) => Math.floor((utcMs - shift(rules, anchorOffsetMin)) / DAY);
+var newSweep = (rules, anchorOffsetMin, utcMs) => ({
+	bank: rules.repeat.perDay,
+	dayIndex: dayIndexAt(rules, anchorOffsetMin, utcMs),
+	anchorOffsetMin
+});
+// src/core/game/missions.ts
+var newMissions = (battleSeed) => ({
+	list: [],
+	chests: [],
+	seed: (battleSeed ^ 461845907) >>> 0
+});
+// src/core/game/gear.ts
+var newGear = (battleSeed) => ({
+	items: [],
+	nextId: 1,
+	seed: (battleSeed ^ 625341585) >>> 0
+});
+/** SYS §12: ItemStat = Base x (1 + 0.12 x level), for the main and the minor attribute. */
+function gearStats(rules, i) {
+	const { main, minor } = rules.gear.rarity[i.rarity];
+	const grow = 1 + rules.gear.growth * i.level;
+	return {
+		main: main * grow,
+		minor: minor * grow
+	};
+}
+function gearBonus(rules, s, id) {
+	const sum = {
+		lakas: 0,
+		tatag: 0,
+		liksi: 0,
+		talino: 0,
+		pamumuno: 0
+	};
+	for (const i of s.gear.items) {
+		if (i.hero !== id) continue;
+		const { main, minor } = gearStats(rules, i);
+		sum[rules.gear.slots[i.slot]] += main;
+		sum[i.minor] += minor;
+	}
+	return sum;
+}
+// src/core/game/sea.ts
+var newSea = (battleSeed) => ({
+	ships: [],
+	nextId: 1,
+	seed: (battleSeed ^ 0x51ed270b) >>> 0,
+	fragments: 0
+});
+var voyageSlots = (rules, s) => rules.sea.slotLevels.filter((l) => buildingLevel(s, "pantalan") >= l).length;
+// src/core/game/hero-skill.ts
+var SKILL_SLOTS = [
+	"active",
+	"passive",
+	"command"
+];
+var FIRST_SKILLS = {
+	active: 1,
+	passive: 1,
+	command: 1
+};
+// src/core/game/summon.ts
+/** Summons have their own seed, so battles never change what is called next. */
+var newSummon = (battleSeed) => ({
+	called: [],
+	sinceDakila: 0,
+	sinceAlamat: 0,
+	total: 0,
+	choiceUsed: false,
+	fragments: 0,
+	seed: (battleSeed ^ 0x5bd1e995) >>> 0
+});
+// src/core/game/state.ts
+var STRANGER = {
+	trust: 0,
+	scenes: 0,
+	meals: 0,
+	lastMetUtcMs: null,
+	status: "guest"
+};
+var NEW_CONSORTS = {
+	hiyas: STRANGER,
+	ligaya: STRANGER
+};
+var NO_POSTS = {
+	seats: {},
+	lastFreeUtcMs: null
+};
+var NEW_COURT = {
+	habag: 0,
+	judged: 0,
+	waiting: 0,
+	nextPetitionUtcMs: null
+};
+var NO_TROOPS = {
+	bantay: 0,
+	talim: 0,
+	mamamana: 0,
+	sagwan: 0
+};
+var troopTotal = (c) => c.bantay + c.talim + c.mamamana + c.sagwan;
+var addTroops = (a, b, sign = 1) => ({
+	bantay: a.bantay + sign * b.bantay,
+	talim: a.talim + sign * b.talim,
+	mamamana: a.mamamana + sign * b.mamamana,
+	sagwan: a.sagwan + sign * b.sagwan
+});
+function buildingLevel(s, id) {
+	return id === "sanayan" || id === "pandayan" ? s.facilities[id] : s.economy.buildings[id];
+}
+var kingdomLevel = (s) => s.economy.buildings.bahayHari;
+function createInitialGameState(rules, economy, battleSeed) {
+	return {
+		economy,
+		facilities: {
+			sanayan: 0,
+			pandayan: 0
+		},
+		builder: null,
+		training: null,
+		army: {
+			available: NO_TROOPS,
+			ranks: NO_RANKS,
+			wounded: []
+		},
+		inventory: {
+			panawagan: rules.startPanawagan,
+			aralSmall: 0,
+			aralMedium: 0,
+			aralLarge: 0,
+			husay: 0,
+			perlas: 0
+		},
+		stageStars: rules.battle.stages.map(() => 0),
+		choices: {
+			rations: null,
+			aid: null
+		},
+		ending: null,
+		flags: {
+			founderSalvageGranted: false,
+			firstMusterUsed: false
+		},
+		battleSeed: battleSeed >>> 0,
+		court: NEW_COURT,
+		posts: NO_POSTS,
+		consorts: NEW_CONSORTS,
+		heirs: [],
+		leader: rules.heroes.firstLeader,
+		lieutenants: [],
+		summon: newSummon(battleSeed),
+		missions: newMissions(battleSeed),
+		gear: newGear(battleSeed),
+		sea: newSea(battleSeed),
+		ties: newTies(rules),
+		trade: newTrade(rules),
+		heroSkills: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])),
+		heroStars: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])),
+		heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0]))
+	};
+}
+// src/core/game/army.ts
+var validCounts = (c) => TROOP_TYPES.every((t) => Number.isSafeInteger(c[t]) && c[t] >= 0);
+var woundedTotal = (s) => s.army.wounded.reduce((a, w) => addTroops(a, w.troops), NO_TROOPS);
+/** SYS §15. Applied to the deployed army only; whether wounded count toward it is still open and is not needed here. */
+function armyCap(rules, s) {
+	const c = rules.armyCap;
+	return Math.floor(c.base + c.perPamumuno * commanderFor(rules, s, s.leader).attributes.pamumuno + c.perSanayanLevel * buildingLevel(s, "sanayan") + 1e-9);
+}
+/** SYS §17: Kingdom Level a stage's chapter needs. */
+var stageKL = (rules, stage) => rules.battle.stages.find((d) => d.stage === stage)?.kingdomLevel ?? 1e400;
+/** Whether these troops can march now, whoever they fight. */
+function checkArmy(rules, s, o) {
+	if (heroBusy(s, s.leader)) return {
+		ok: false,
+		code: "COMMANDER_AWAY"
+	};
+	const kl = Object.hasOwn(rules.formationUnlockKL, o.formation) ? rules.formationUnlockKL[o.formation] : 1e400;
+	if (kingdomLevel(s) < kl) return {
+		ok: false,
+		code: "FORMATION_LOCKED",
+		amount: kl
+	};
+	if (!validCounts(o.troops)) return {
+		ok: false,
+		code: "INVALID_AMOUNT"
+	};
+	if (TROOP_TYPES.some((t) => o.troops[t] > s.army.available[t])) return {
+		ok: false,
+		code: "NOT_ENOUGH_TROOPS"
+	};
+	if (troopTotal(o.troops) === 0) return {
+		ok: false,
+		code: "EMPTY_ARMY"
+	};
+	if (o.ally && !isAllied(rules, s, o.ally)) return {
+		ok: false,
+		code: "NOT_ALLIED"
+	};
+	const cap = armyCap(rules, s);
+	return troopTotal(o.troops) > cap ? {
+		ok: false,
+		code: "OVER_ARMY_CAP",
+		amount: cap
+	} : void 0;
+}
+/** SYS §19: 100 troops of the ally's own kind. */
+var aidTroops = (rules, ally) => ally ? {
+	...NO_TROOPS,
+	[rules.diplomacy.aid.troops[ally]]: rules.diplomacy.aid.count
+} : NO_TROOPS;
+/** The player's army for a battle: leader, lieutenants (SYS §11, §16: their passives count half), troops and marshal. */
+function playerSide(rules, s, o, nowUtcMs) {
+	const { attributes, active, command, passives } = commanderFor(rules, s, s.leader);
+	const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
+	const troops = addTroops(o.troops, aidTroops(rules, o.ally));
+	return {
+		troops,
+		quality: quality(rules, troops, strongest(s.army.ranks, o.troops)),
+		commander: attributes,
+		lieutenants: aides.map((a) => a.attributes),
+		formation: o.formation,
+		strength: 1,
+		starving: s.economy.starving,
+		attackBonus: roleBonus(rules, s, "marshal", nowUtcMs),
+		...active ? { active } : {},
+		...command ? { command } : {},
+		passives: [...passives, ...aides.flatMap((a) => a.passives.map((p) => ({
+			...p,
+			holder: "lieutenant"
+		})))]
+	};
+}
+// src/core/game/arena.ts
+/** An army for the Arena, by the same limits as in the campaign. No ally joins. */
+function arenaSide(rules, s, o, nowUtcMs) {
+	const { bantay, talim, mamamana, sagwan } = o.troops;
+	const order = {
+		stage: 0,
+		troops: {
+			bantay,
+			talim,
+			mamamana,
+			sagwan
+		},
+		formation: o.formation
+	};
+	return checkArmy(rules, s, order) ?? {
+		ok: true,
+		side: playerSide(rules, s, order, nowUtcMs),
+		army: {
+			leader: s.leader,
+			troops: order.troops,
+			formation: o.formation
+		}
+	};
+}
+/** `a` attacks and `b` defends. The defender wins a tie, as in the campaign (Decision 23). */
+var arenaBattle = (rules, a, b, seed) => duel(rules.battle, a, b, seed);
+/** The same report as a campaign battle, so that the same screen can show it. Nobody dies in the Arena. */
+var arenaReport = (result, mine, rival) => ({
+	result,
+	own: {
+		sent: mine.troops,
+		standing: addTroops(mine.troops, result.player.lost, -1),
+		wounded: NO_TROOPS,
+		dead: NO_TROOPS
+	},
+	aid: null,
+	leader: mine.leader,
+	reward: null,
+	found: null,
+	repeat: false,
+	party: [],
+	rival
+});
+// src/core/game/consorts.ts
+/** Whether she has come to court. */
+function arrived(rules, s, id) {
+	const after = rules.consorts.people[id].arrivesAfterStage;
+	return after === 0 || (s.stageStars[after - 1] ?? 0) > 0;
+}
+// src/core/game/hero-star.ts
+/** Fragments spent on a hero with this many stars. */
+var starSpent = (rules, star) => rules.heroStars.cost.slice(0, star - 1).reduce((a, b) => a + b, 0);
+// src/core/game/story.ts
+var NO_CHOICES = {
+	rations: null,
+	aid: null
+};
+// src/core/game/finale.ts
+var endingFor = (rules, allies) => allies >= rules.finale.allies.consensus ? "consensus" : allies >= rules.finale.allies.arms ? "arms" : "council";
+var councilOpen = (rules, s) => (s.stageStars[rules.finale.afterStage - 1] ?? 0) > 0;
+var SaveValidationError = class extends Error {
+	constructor(message) {
+		super(message);
+		this.name = "SaveValidationError";
+	}
+};
+var RES = [
+	"palay",
+	"kahoy",
+	"bakal",
+	"ginto",
+	"dangal"
+];
+var BLD = [
+	"bahayHari",
+	"palayan",
+	"kahuyan",
+	"minahan",
+	"pantalan",
+	"bulwagan",
+	"tahanan",
+	"kamalig"
+];
+var isRec = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+/** Strict structural validation of untrusted JSON. Throws SaveValidationError. */
+function parseSaveDocument(raw, rules) {
+	const fail = (m) => {
+		throw new SaveValidationError(m);
+	};
+	if (!isRec(raw)) return fail("document is not an object");
+	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
+	if (schemaVersion !== 23) fail("unexpected schemaVersion");
+	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
+	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
+	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
+	if (!isRec(economy) || !isRec(economy.resources) || !isRec(economy.buildings)) fail("economy");
+	const e = economy;
+	const resources = e.resources;
+	const buildings = e.buildings;
+	for (const k of RES) if (typeof resources[k] !== "number") fail(`resource ${k}`);
+	for (const k of BLD) if (typeof buildings[k] !== "number") fail(`building ${k}`);
+	if (typeof e.population !== "number" || typeof e.troops !== "number" || typeof e.starving !== "boolean") fail("economy scalars");
+	const state = economy;
+	try {
+		assertValidEconomyState(state);
+	} catch (err) {
+		fail(err.message);
+	}
+	parseGame(raw, rules, state, fail);
+	return raw;
+}
+var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
+var isTime = (v) => Number.isSafeInteger(v);
+function parseGame(raw, rules, economy, fail) {
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
+	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
+	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
+	if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail("facilities");
+	if (builder !== null) {
+		if (!isRec(builder) || typeof builder.building !== "string" || !Object.hasOwn(rules.buildings, builder.building) || !isLevel(builder.toLevel) || !isTime(builder.startUtcMs) || !isTime(builder.endUtcMs) || !isRec(builder.paid)) return fail("builder");
+		const b = builder.building;
+		const level = b === "sanayan" || b === "pandayan" ? facilities[b] : economy.buildings[b];
+		if (builder.toLevel !== level + 1) return fail("builder level");
+		for (const [k, v] of Object.entries(builder.paid)) if (!RES.includes(k) || !isCount(v)) return fail("builder cost");
+	}
+	if (training !== null && (!isRec(training) || !isTroops(training.troops) || ![
+		1,
+		2,
+		3
+	].includes(training.rank) || ![
+		0,
+		1,
+		2
+	].includes(training.from) || training.from >= training.rank || !isTime(training.startUtcMs) || !isTime(training.endUtcMs))) return fail("training");
+	if (!isRec(army) || !isTroops(army.available) || !isRanks(army.ranks, army.available) || !Array.isArray(army.wounded) || !army.wounded.every((w) => isRec(w) && isTroops(w.troops) && isRanks(w.ranks, w.troops) && isTime(w.readyUtcMs))) return fail("army");
+	const g = raw;
+	if (troopTotal(g.army.available) + troopTotal(woundedTotal(g)) !== economy.troops) return fail("troop total");
+	if (!isRec(inventory) || ![
+		"panawagan",
+		"aralSmall",
+		"aralMedium",
+		"aralLarge",
+		"husay",
+		"perlas"
+	].every((k) => isCount(inventory[k])) || inventory.panawagan > rules.rewards.panawaganCap) return fail("inventory");
+	if (!Array.isArray(stageStars) || stageStars.length !== rules.battle.stages.length || !stageStars.every((v, i) => isCount(v) && v <= 3 && (v === 0 || i === 0 || stageStars[i - 1] > 0))) return fail("stageStars");
+	if (!isRec(flags) || typeof flags.founderSalvageGranted !== "boolean" || typeof flags.firstMusterUsed !== "boolean") return fail("flags");
+	if (!isCount(battleSeed) || battleSeed > 0xffffffff) return fail("battleSeed");
+	const { axisLimit, maxWaiting } = rules.court;
+	if (!isRec(court) || !Number.isSafeInteger(court.habag) || Math.abs(court.habag) > axisLimit || !isCount(court.judged) || !isCount(court.waiting) || court.waiting > maxWaiting || court.nextPetitionUtcMs !== null && !isTime(court.nextPetitionUtcMs) || court.waiting === maxWaiting && court.nextPetitionUtcMs !== null) return fail("court");
+	if (!isRec(sea) || !isCount(sea.nextId) || !isCount(sea.seed) || sea.seed > 0xffffffff || !isCount(sea.fragments) || !Array.isArray(sea.ships) || sea.ships.length > rules.sea.maxShips || sea.ships.length > 0 && economy.buildings.pantalan < 1 || new Set(sea.ships.map((x) => isRec(x) ? x.id : null)).size !== sea.ships.length || !sea.ships.every((x) => isRec(x) && isCount(x.id) && x.id < sea.nextId && typeof x.kind === "string" && Object.hasOwn(rules.sea.ships, x.kind) && isCount(x.durability) && x.durability <= rules.sea.durability && isTime(x.readyUtcMs) && (x.voyage === null || isRec(x.voyage) && x.durability >= rules.sea.minDurability && typeof x.voyage.to === "string" && Object.hasOwn(rules.sea.places, x.voyage.to) && typeof x.voyage.captain === "string" && Object.hasOwn(rules.heroes.roster, x.voyage.captain) && isTime(x.voyage.startUtcMs) && isTime(x.voyage.endUtcMs) && typeof x.voyage.chance === "number" && x.voyage.chance >= 0 && x.voyage.chance <= 1 && isCount(x.voyage.seed) && x.voyage.seed <= 0xffffffff))) return fail("sea");
+	const dip = rules.diplomacy;
+	const isDay = (v) => v === null || Number.isInteger(v);
+	if (!isRec(ties) || Object.keys(ties).length !== factionIds(rules).length || !factionIds(rules).every((f) => {
+		const t = ties[f];
+		return isRec(t) && Number.isInteger(t.ugnayan) && Math.abs(t.ugnayan) <= dip.limit && isCount(t.gained) && t.gained <= dip.dailyGain && isCount(t.gifted) && t.gifted <= Math.min(t.gained, dip.gift.perDay) && isDay(t.requestDay) && isCount(t.answered) && typeof t.pact === "boolean" && Array.isArray(t.trials) && new Set(t.trials).size === t.trials.length && t.trials.every((x) => dip.trials[f].list.some((y) => y.id === x)) && (!t.pact || t.trials.length >= dip.trials[f].needed) && (t.guest === null || t.pact && typeof t.guest === "string" && Object.hasOwn(dip.homes, t.guest) && dip.homes[t.guest] === f && rules.heroes.roster[t.guest].joinsAfterStage === null && !(isRec(summon) && Array.isArray(summon.called) && summon.called.includes(t.guest))) && isDay(t.envoyDay) && isDay(t.festivalDay) && isDay(t.contactDay) && (t.envoy === null || isRec(t.envoy) && typeof t.envoy.hero === "string" && Object.hasOwn(rules.heroes.roster, t.envoy.hero) && isTime(t.envoy.startUtcMs) && isTime(t.envoy.endUtcMs) && isCount(t.envoy.worth) && t.envoy.worth <= dip.limit);
+	})) return fail("ties");
+	if (!isRec(trade) || !Array.isArray(trade.slots) || trade.slots.length !== rules.trade.slotLevels.length || !trade.slots.every((x) => isRec(x) && isTime(x.readyUtcMs) && typeof x.sent === "number" && x.sent >= 0 && x.sent <= rules.trade.dailyUnits)) return fail("trade");
+	const u = rules.summon;
+	const ids = Object.keys(rules.heroes.roster);
+	if (!isRec(heroStars) || Object.keys(heroStars).length !== ids.length || !ids.every((id) => {
+		const v = heroStars[id];
+		return isCount(v) && v >= 1 && v <= rules.heroStars.cost.length + 1;
+	})) return fail("heroStars");
+	const spent = ids.reduce((sum, id) => sum + starSpent(rules, heroStars[id]), 0);
+	if (!isRec(summon) || !Array.isArray(summon.called) || new Set(summon.called).size !== summon.called.length || !summon.called.every((h) => typeof h === "string" && Object.hasOwn(rules.heroes.roster, h) && rules.heroes.roster[h].joinsAfterStage === null) || !isCount(summon.total) || !isCount(summon.sinceDakila) || summon.sinceDakila >= u.dakilaPity || !isCount(summon.sinceAlamat) || summon.sinceAlamat >= u.alamatPity || summon.sinceDakila > summon.sinceAlamat || summon.sinceAlamat > summon.total || typeof summon.choiceUsed !== "boolean" || summon.choiceUsed && summon.total < u.choiceAfter || !isCount(summon.fragments) || summon.fragments + spent !== sea.fragments + (summon.total + (summon.choiceUsed ? 1 : 0) - summon.called.length) * u.duplicateFragments || !isCount(summon.seed) || summon.seed > 0xffffffff) return fail("summon");
+	if (!ids.every((id) => heroStars[id] === 1 || heroJoined(rules.heroes, g, id))) return fail("heroStars");
+	if (!isRec(heroSkills) || Object.keys(heroSkills).length !== ids.length || !ids.every((id) => {
+		const k = heroSkills[id];
+		return isRec(k) && Object.keys(k).length === SKILL_SLOTS.length && SKILL_SLOTS.every((slot) => isCount(k[slot]) && k[slot] >= 1 && k[slot] <= rules.battle.maxSkillLevel && (k[slot] === 1 || heroJoined(rules.heroes, g, id) && rules.heroes[slot][rules.heroes.roster[id].heroClass] !== void 0));
+	})) return fail("heroSkills");
+	const e = rules.gear;
+	if (!isRec(gear) || !isCount(gear.nextId) || !isCount(gear.seed) || gear.seed > 0xffffffff || !Array.isArray(gear.items) || gear.items.length > e.limit || !gear.items.every((i) => isRec(i) && isCount(i.id) && i.id < gear.nextId && typeof i.slot === "string" && Object.hasOwn(e.slots, i.slot) && typeof i.rarity === "string" && Object.hasOwn(e.rarity, i.rarity) && isCount(i.level) && i.level <= e.maxLevel && [
+		"lakas",
+		"tatag",
+		"liksi",
+		"talino",
+		"pamumuno"
+	].includes(i.minor) && i.minor !== e.slots[i.slot] && (i.hero === null || typeof i.hero === "string" && Object.hasOwn(rules.heroes.roster, i.hero) && heroJoined(rules.heroes, g, i.hero)))) return fail("gear");
+	const wornAt = g.gear.items.filter((i) => i.hero !== null).map((i) => `${i.hero} ${i.slot}`);
+	if (new Set(wornAt).size !== wornAt.length || new Set(g.gear.items.map((i) => i.id)).size !== g.gear.items.length) return fail("gear");
+	const { pool, perDay, chests, pointsEach } = rules.missions;
+	if (!isRec(missions) || !Array.isArray(missions.list) || !Array.isArray(missions.chests) || !isCount(missions.seed) || missions.seed > 0xffffffff || ![0, perDay].includes(missions.list.length) || !missions.list.every((m) => isRec(m) && typeof m.id === "string" && Object.hasOwn(pool, m.id) && typeof m.progress === "number" && m.progress >= 0 && m.progress <= pool[m.id].target && typeof m.claimed === "boolean" && (!m.claimed || m.progress === pool[m.id].target)) || new Set(missions.list.map((m) => m.id)).size !== missions.list.length) return fail("missions");
+	const points = missions.list.filter((m) => m.claimed).length * pointsEach;
+	if (new Set(missions.chests).size !== missions.chests.length || !missions.chests.every((c) => chests.some((x) => x.at === c) && c <= points)) return fail("missions");
+	const captains = g.sea.ships.flatMap((x) => x.voyage ? [x.voyage.captain] : []);
+	if (captains.length > voyageSlots(rules, g) || new Set(captains).size !== captains.length || !captains.every((h) => heroJoined(rules.heroes, g, h))) return fail("sea");
+	const envoys = Object.values(g.ties).flatMap((t) => t.envoy ? [t.envoy.hero] : []);
+	const abroad = [...captains, ...envoys];
+	if (new Set(abroad).size !== abroad.length || !envoys.every((h) => heroJoined(rules.heroes, g, h))) return fail("envoys");
+	if (!isRec(posts) || !isRec(posts.seats) || posts.lastFreeUtcMs !== null && !isTime(posts.lastFreeUtcMs)) return fail("posts");
+	const seated = Object.entries(posts.seats);
+	if (seated.length > seatCount(rules.heroes, g) || new Set(seated.map(([, h]) => h)).size !== seated.length || !seated.every(([b, h]) => Object.hasOwn(rules.heroes.posts, b) && buildingLevel(g, b) > 0 && typeof h === "string" && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h) && !abroad.includes(h))) return fail("posts");
+	if (typeof leader !== "string" || !Object.hasOwn(rules.heroes.roster, leader) || !heroJoined(rules.heroes, g, leader)) return fail("leader");
+	if (!Array.isArray(lieutenants) || lieutenants.length > rules.battle.maxLieutenants || (/* @__PURE__ */ new Set([leader, ...lieutenants])).size !== lieutenants.length + 1 || !lieutenants.every((h) => typeof h === "string" && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h))) return fail("lieutenants");
+	const roster = Object.keys(rules.heroes.roster);
+	if (!isRec(heroXp) || Object.keys(heroXp).length !== roster.length || !roster.every((id) => typeof heroXp[id] === "number" && isCount(heroXp[id] / rules.repeat.heroXp) && (heroXp[id] === 0 || heroJoined(rules.heroes, g, id)))) return fail("heroXp");
+	if (!isRec(sweep) || !isCount(sweep.bank) || sweep.bank > rules.repeat.bankMax || !Number.isSafeInteger(sweep.dayIndex) || !Number.isSafeInteger(sweep.anchorOffsetMin) || Math.abs(sweep.anchorOffsetMin) > 1440) return fail("sweep");
+	if (!isRec(consorts) || Object.keys(consorts).length !== Object.keys(rules.consorts.people).length) return fail("consorts");
+	for (const id of Object.keys(rules.consorts.people)) {
+		const b = consorts[id];
+		const total = rules.consorts.people[id].scenes.length;
+		if (!isRec(b) || !isCount(b.trust) || b.trust > rules.consorts.maxTrust || !isCount(b.scenes) || b.scenes > total || !isCount(b.meals) || b.lastMetUtcMs !== null && !isTime(b.lastMetUtcMs) || ![
+			"guest",
+			"friend",
+			"consort"
+		].includes(b.status) || b.status === "consort" !== (b.scenes === total) || !arrived(rules, g, id) && (b.trust !== 0 || b.scenes !== 0 || b.meals !== 0 || b.lastMetUtcMs !== null || b.status !== "guest")) return fail("consorts");
+	}
+	const r = rules.heirs;
+	const inRange = (v, max) => isRec(v) && APTITUDES.every((a) => isCount(v[a]) && v[a] <= max);
+	if (ending !== null && !(isRec(ending) && councilOpen(rules, raw) && Array.isArray(ending.allies) && new Set(ending.allies).size === ending.allies.length && ending.allies.every((f) => factionIds(rules).includes(f)) && ending.id === endingFor(rules, ending.allies.length))) return fail("ending");
+	if (!isRec(choices) || Object.keys(rules.story).some((id) => choices[id] !== null && !(isCount(choices[id]) && choices[id] < rules.story[id].options.length && (stageStars[rules.story[id].afterStage - 1] ?? 0) > 0))) return fail("choices");
+	if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail("stageStars");
+	if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail("heirs");
+	for (const h of heirs) {
+		if (!isRec(h) || h.name !== null && !r.names.includes(h.name) || !isTime(h.bornUtcMs) || !inRange(h.born, 100) || h.parent !== null && !(typeof h.parent === "string" && Object.hasOwn(rules.consorts.people, h.parent)) || !inRange(h.taughtMs, r.maxTaught * r.lessonMs) || h.role !== null && !(typeof h.role === "string" && Object.hasOwn(r.roles, h.role))) return fail("heir");
+		if (h.role !== null && heirStage(rules, h, lastSavedUtcMs) !== "adult") return fail("heir role");
+		if (h.tutor !== null) {
+			const id = isRec(h.tutor) && isTime(h.tutor.sinceUtcMs) ? h.tutor.hero : null;
+			if (typeof id !== "string" || !Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, g, id) || !tutorSubject(rules, id) || postOf(g, id) || abroad.includes(id)) return fail("heir tutor");
+		}
+	}
+	const unique = (list) => new Set(list).size === list.length;
+	if (![
+		g.heirs.map((h) => h.name),
+		g.heirs.map((h) => h.role),
+		g.heirs.map((h) => h.tutor?.hero ?? null)
+	].every((l) => unique(l.filter((x) => x !== null)))) return fail("heirs");
+}
+// src/infrastructure/migrations/v1-to-v2.ts
+/** v1 held only time + economy. It had no way to obtain troops, so the troop total restarts at the (empty) army. */
+var migrateV1ToV2 = (rules) => (raw) => {
+	const v1 = raw;
+	return {
+		...v1,
+		schemaVersion: 2,
+		...createInitialGameState(rules, {
+			...v1.economy,
+			troops: 0
+		}, v1.lastSavedUtcMs)
+	};
+};
+// src/infrastructure/migrations/v2-to-v3.ts
+/** v3 adds the court. Petitions begin at the next settlement if the kingdom level already allows them. */
+var migrateV2ToV3 = (raw) => ({
+	...raw,
+	schemaVersion: 3,
+	court: NEW_COURT
+});
+// src/infrastructure/migrations/v3-to-v4.ts
+/** v4 adds court posts; every seat starts empty. */
+var migrateV3ToV4 = (raw) => ({
+	...raw,
+	schemaVersion: 4,
+	posts: NO_POSTS
+});
+// src/infrastructure/migrations/v4-to-v5.ts
+/** v5 adds saved relationships. Earlier talks were never saved, so they begin again. */
+var migrateV4ToV5 = (raw) => ({
+	...raw,
+	schemaVersion: 5,
+	consorts: NEW_CONSORTS
+});
+// src/infrastructure/migrations/v5-to-v6.ts
+/** v6 adds heirs. Any the Kingdom Level already allows arrive at the next settlement. */
+var migrateV5ToV6 = (raw) => ({
+	...raw,
+	schemaVersion: 6,
+	heirs: []
+});
+// src/infrastructure/migrations/v6-to-v7.ts
+/** v7 lets the player choose who leads the army. Until then it was always Bagwis. */
+var migrateV6ToV7 = (raw) => ({
+	...raw,
+	schemaVersion: 7,
+	leader: "bagwis"
+});
+// src/infrastructure/migrations/v7-to-v8.ts
+/**
+* v8 gives heroes XP. Stages won before then paid none and cannot be won for the first time again,
+* so the present leader receives it: 50 + 20 x stage for each (PROVISIONAL - NOT CANON).
+*/
+var migrateV7ToV8 = (raw) => {
+	const d = raw;
+	const heroXp = {
+		bagwis: 0,
+		lapuLapu: 0,
+		marikit: 0,
+		habagat: 0
+	};
+	const stars = Array.isArray(d.stageStars) ? d.stageStars : [];
+	if (typeof d.leader === "string" && Object.hasOwn(heroXp, d.leader)) heroXp[d.leader] = stars.reduce((sum, v, i) => typeof v === "number" && v > 0 ? sum + 50 + 20 * (i + 1) : sum, 0);
+	return {
+		...raw,
+		schemaVersion: 8,
+		heroXp
+	};
+};
+// src/infrastructure/migrations/v8-to-v9.ts
+/** v9 adds the daily repeat rewards. The game's start did not record a time zone, so the present one is fixed now. */
+var migrateV8ToV9 = (rules, utcOffsetMin) => (raw) => ({
+	...raw,
+	schemaVersion: 9,
+	sweep: newSweep(rules, utcOffsetMin, raw.lastSavedUtcMs)
+});
+// src/infrastructure/migrations/v9-to-v10.ts
+/** v10 adds lieutenants. None had been chosen before. */
+var migrateV9ToV10 = (raw) => ({
+	...raw,
+	schemaVersion: 10,
+	lieutenants: []
+});
+// src/infrastructure/migrations/v10-to-v11.ts
+/** v11 adds Ligaya. Relationships already begun are kept. */
+var migrateV10ToV11 = (raw) => ({
+	...raw,
+	schemaVersion: 11,
+	consorts: {
+		...NEW_CONSORTS,
+		...raw.consorts
+	}
+});
+// src/infrastructure/migrations/v11-to-v12.ts
+/** v12 adds Stage 5, not yet won. The oldest saves already got it from the v2 step. */
+var migrateV11ToV12 = (raw) => {
+	const stars = raw.stageStars;
+	return {
+		...raw,
+		schemaVersion: 12,
+		stageStars: Array.isArray(stars) && stars.length === 4 ? [...stars, 0] : stars
+	};
+};
+// src/infrastructure/migrations/v12-to-v13.ts
+/** v13 adds Chapter 2 (Stages 6-10), not yet won. The oldest saves already got it from the v2 step. */
+var migrateV12ToV13 = (raw) => {
+	const stars = raw.stageStars;
+	return {
+		...raw,
+		schemaVersion: 13,
+		stageStars: Array.isArray(stars) && stars.length === 5 ? [
+			...stars,
+			0,
+			0,
+			0,
+			0,
+			0
+		] : stars
+	};
+};
+// src/infrastructure/migrations/v13-to-v14.ts
+/** v14 adds summoning and six heroes, none of them called yet. The oldest saves already got summoning from the v2 step. */
+var migrateV13ToV14 = (raw) => {
+	const d = raw;
+	return {
+		...raw,
+		schemaVersion: 14,
+		summon: d.summon ?? newSummon(typeof d.battleSeed === "number" ? d.battleSeed : 0),
+		heroXp: {
+			alon: 0,
+			lagud: 0,
+			sulayman: 0,
+			lakandula: 0,
+			gabriela: 0,
+			kudarat: 0,
+			...d.heroXp
+		}
+	};
+};
+// src/infrastructure/migrations/v14-to-v15.ts
+/** v15 adds hero stars, daily missions and the items their chests give. Today's missions are drawn when the game opens. */
+var migrateV14ToV15 = (rules) => (raw) => {
+	const d = raw;
+	return {
+		...raw,
+		schemaVersion: 15,
+		inventory: {
+			aralMedium: 0,
+			aralLarge: 0,
+			husay: 0,
+			perlas: 0,
+			...d.inventory
+		},
+		heroStars: {
+			...Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])),
+			...d.heroStars
+		},
+		missions: d.missions ?? newMissions(typeof d.battleSeed === "number" ? d.battleSeed : 0)
+	};
+};
+// src/infrastructure/migrations/v15-to-v16.ts
+/** v16 adds skill levels; every skill begins at level 1. */
+var migrateV15ToV16 = (rules) => (raw) => ({
+	...raw,
+	schemaVersion: 16,
+	heroSkills: {
+		...Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])),
+		...raw.heroSkills
+	}
+});
+// src/infrastructure/migrations/v16-to-v17.ts
+/** v17 adds equipment; the kingdom begins with none. */
+var migrateV16ToV17 = (raw) => {
+	const d = raw;
+	return {
+		...d,
+		schemaVersion: 17,
+		gear: d.gear ?? newGear(d.battleSeed)
+	};
+};
+// src/infrastructure/migrations/v17-to-v18.ts
+/** v18 adds ships and voyages; the harbor begins empty. */
+var migrateV17ToV18 = (raw) => {
+	const d = raw;
+	return {
+		...d,
+		schemaVersion: 18,
+		sea: d.sea ?? newSea(d.battleSeed)
+	};
+};
+// src/infrastructure/migrations/v18-to-v19.ts
+/** v19 adds ties with the five neighbors, and trade. Everyone begins as strangers. */
+var migrateV18ToV19 = (rules) => (raw) => {
+	const d = raw;
+	return {
+		...d,
+		schemaVersion: 19,
+		ties: d.ties ?? newTies(rules),
+		trade: d.trade ?? newTrade(rules)
+	};
+};
+// src/infrastructure/migrations/v19-to-v20.ts
+/** v20 adds requests, pacts and guest heroes to each tie, and two heroes nobody has met yet. */
+var migrateV19ToV20 = (rules) => (raw) => {
+	const d = raw;
+	const all = (v) => Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, v]));
+	return {
+		...d,
+		schemaVersion: 20,
+		ties: Object.fromEntries(Object.entries(d.ties).map(([f, t]) => [f, {
+			...STRANGER_TIE,
+			...t
+		}])),
+		heroXp: {
+			...all(0),
+			...d.heroXp
+		},
+		heroStars: {
+			...all(1),
+			...d.heroStars
+		},
+		heroSkills: {
+			...all(FIRST_SKILLS),
+			...d.heroSkills
+		}
+	};
+};
+// src/infrastructure/migrations/v20-to-v21.ts
+/** v21 adds Chapter 3 (Stages 11-15), not yet won, and its two choices. The oldest saves already got the stages from the v2 step. */
+var migrateV20ToV21 = (raw) => {
+	const d = raw;
+	const stars = d.stageStars;
+	return {
+		...d,
+		schemaVersion: 21,
+		stageStars: Array.isArray(stars) && stars.length === 10 ? [
+			...stars,
+			0,
+			0,
+			0,
+			0,
+			0
+		] : stars,
+		choices: d.choices ?? NO_CHOICES
+	};
+};
+// src/infrastructure/migrations/v21-to-v22.ts
+/** v22 adds troop ranks; every troop so far is of rank 1. */
+var migrateV21ToV22 = (raw) => {
+	const d = raw;
+	const w = d.army?.wounded;
+	return {
+		...d,
+		schemaVersion: 22,
+		training: d.training ? {
+			rank: 1,
+			from: 0,
+			...d.training
+		} : d.training,
+		army: {
+			ranks: NO_RANKS,
+			...d.army,
+			wounded: Array.isArray(w) ? w.map((x) => ({
+				ranks: NO_RANKS,
+				...x
+			})) : w
+		}
+	};
+};
+// src/infrastructure/migrations/v22-to-v23.ts
+/** v23 adds Chapter 4 (Stages 16-20), not yet won, and the ending. */
+var migrateV22ToV23 = (raw) => {
+	const d = raw;
+	const stars = d.stageStars;
+	return {
+		...d,
+		schemaVersion: 23,
+		stageStars: Array.isArray(stars) && stars.length === 15 ? [
+			...stars,
+			0,
+			0,
+			0,
+			0,
+			0
+		] : stars,
+		ending: d.ending ?? null
+	};
+};
+// src/infrastructure/migrations/all.ts
+var migrationsFor = (rules, utcOffsetMin) => ({
+	1: migrateV1ToV2(rules),
+	2: migrateV2ToV3,
+	3: migrateV3ToV4,
+	4: migrateV4ToV5,
+	5: migrateV5ToV6,
+	6: migrateV6ToV7,
+	7: migrateV7ToV8,
+	8: migrateV8ToV9(rules, utcOffsetMin),
+	9: migrateV9ToV10,
+	10: migrateV10ToV11,
+	11: migrateV11ToV12,
+	12: migrateV12ToV13,
+	13: migrateV13ToV14,
+	14: migrateV14ToV15(rules),
+	15: migrateV15ToV16(rules),
+	16: migrateV16ToV17,
+	17: migrateV17ToV18,
+	18: migrateV18ToV19(rules),
+	19: migrateV19ToV20(rules),
+	20: migrateV20ToV21,
+	21: migrateV21ToV22,
+	22: migrateV22ToV23
+});
+// src/infrastructure/migrations/migrate.ts
+function migrateDocument(doc, fromVersion, currentVersion, migrations) {
+	let d = doc;
+	for (let v = fromVersion; v < currentVersion; v++) {
+		const step = migrations[v];
+		if (!step) throw new Error(`Missing migration from schemaVersion ${v}`);
+		d = step(d);
+	}
+	return d;
+}
+// src/infrastructure/persistence/save-generations.ts
+var PREFIX = "save/g";
+var PAD = 10;
+var EXPORT_KIND = "hari-ng-kapuluan-save";
+var MAX_ALLOCATION_ATTEMPTS = 32;
+var keyOf = (g) => `${PREFIX}${String(g).padStart(PAD, "0")}`;
+var genOf = (key) => Number(key.slice(6));
+/**
+* Versioned, SHA-256-verified, recoverable save generations. A new generation always gets a new key,
+* so the last valid generation is never overwritten. No atomicity beyond the BlobStore's is claimed.
+*/
+var SaveGenerationStore = class {
+	o;
+	/** Serializes saves of this instance so generation allocation + write cannot interleave. */
+	queue = Promise.resolve();
+	constructor(o) {
+		this.o = o;
+	}
+	async readValid(key) {
+		const text = await this.o.store.get(key);
+		if (text === void 0) return void 0;
+		try {
+			const e = JSON.parse(text);
+			if (e.format !== 1 || e.generation !== genOf(key) || typeof e.payload !== "string" || !Number.isInteger(e.schemaVersion)) return void 0;
+			return await this.o.hasher.sha256Hex(e.payload) === e.sha256 ? e : void 0;
+		} catch {
+			return;
+		}
+	}
+	/**
+	* Overlapping calls are queued in call order. Only one instance per store is assumed: separate
+	* instances/tabs sharing one backing store are not coordinated here.
+	*/
+	save(document) {
+		const run = this.queue.then(() => this.saveNow(document));
+		this.queue = run.catch(() => void 0);
+		return run;
+	}
+	async saveNow(document) {
+		const payload = JSON.stringify(document);
+		const sha256 = await this.o.hasher.sha256Hex(payload);
+		let generation = 0;
+		let key = "";
+		for (let attempt = 0;; attempt++) {
+			if (attempt >= MAX_ALLOCATION_ATTEMPTS) throw new Error("Could not allocate a save generation");
+			const keys = await this.o.store.keys(PREFIX);
+			generation = keys.length === 0 ? 1 : Math.max(...keys.map(genOf)) + 1;
+			key = keyOf(generation);
+			const envelope = {
+				format: 1,
+				generation,
+				schemaVersion: this.o.currentSchemaVersion,
+				sha256,
+				payload
+			};
+			if (await this.o.store.putIfAbsent(key, JSON.stringify(envelope))) break;
+		}
+		if (!await this.readValid(key)) throw new Error("Save verification failed; previous generations kept");
+		try {
+			await this.prune();
+		} catch (cleanupError) {
+			return {
+				generation,
+				cleanupError
+			};
+		}
+		return { generation };
+	}
+	/** Removes generations older than the oldest retained valid one; never touches the newest valid. */
+	async prune() {
+		const keys = (await this.o.store.keys(PREFIX)).sort().reverse();
+		const valid = [];
+		for (const k of keys) if (await this.readValid(k)) valid.push(k);
+		if (valid.length <= 4) return;
+		const oldestKept = valid[3];
+		for (const k of keys) if (k < oldestKept) await this.o.store.delete(k);
+	}
+	async exportText(document) {
+		const payload = JSON.stringify(document);
+		return JSON.stringify({
+			kind: EXPORT_KIND,
+			schemaVersion: this.o.currentSchemaVersion,
+			sha256: await this.o.hasher.sha256Hex(payload),
+			payload
+		});
+	}
+	async importText(text) {
+		const e = JSON.parse(text);
+		if (e?.kind !== EXPORT_KIND || typeof e.payload !== "string" || !Number.isInteger(e.schemaVersion)) throw new Error("Not a Hari ng Kapuluan save");
+		if (await this.o.hasher.sha256Hex(e.payload) !== e.sha256) throw new Error("Save checksum does not match");
+		const version = e.schemaVersion;
+		if (version > this.o.currentSchemaVersion) throw new Error("Save is from a newer version");
+		return this.o.validate(migrateDocument(JSON.parse(e.payload), version, this.o.currentSchemaVersion, this.o.migrations));
+	}
+	async load() {
+		const keys = (await this.o.store.keys(PREFIX)).sort().reverse();
+		if (keys.length === 0) return { status: "empty" };
+		let invalid = 0;
+		for (const k of keys) {
+			const e = await this.readValid(k);
+			if (!e) {
+				invalid++;
+				continue;
+			}
+			if (e.schemaVersion > this.o.currentSchemaVersion) return {
+				status: "unsupported_version",
+				schemaVersion: e.schemaVersion
+			};
+			try {
+				const migrated = migrateDocument(JSON.parse(e.payload), e.schemaVersion, this.o.currentSchemaVersion, this.o.migrations);
+				return {
+					status: "loaded",
+					document: this.o.validate(migrated),
+					generation: e.generation,
+					invalidSkipped: invalid
+				};
+			} catch {
+				invalid++;
+			}
+		}
+		return {
+			status: "recovery_required",
+			invalidGenerations: invalid
+		};
+	}
+};
+// src/infrastructure/persistence/sha256-hasher.ts
+/** WebCrypto SHA-256 (error detection only, not anti-tamper; Decision 16F). */
+var WebCryptoHasher = class {
+	async sha256Hex(text) {
+		const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+		return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+	}
+};
+// src/infrastructure/online/arena-server.ts
+var CORS = {
+	"access-control-allow-origin": "*",
+	"access-control-allow-headers": "authorization, apikey, content-type",
+	"access-control-allow-methods": "POST"
+};
+var reply = (status, body) => new Response(JSON.stringify(body), {
+	status,
+	headers: {
+		...CORS,
+		"content-type": "application/json"
+	}
+});
+var Problem = class extends Error {
+	code;
+	constructor(code) {
+		super(code);
+		this.code = code;
+	}
+};
+/** The server's part of the Arena. It takes both armies from what the server has stored, never from the request. */
+function arenaServer(o) {
+	const saves = new SaveGenerationStore({
+		store: {
+			get: async () => void 0,
+			put: async () => void 0,
+			putIfAbsent: async () => false,
+			delete: async () => void 0,
+			keys: async () => []
+		},
+		hasher: new WebCryptoHasher(),
+		currentSchemaVersion: 23,
+		migrations: migrationsFor(GAME_RULES, 0),
+		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
+	});
+	const ask = async (fn, args) => {
+		const r = await fetch(`${o.url}/rest/v1/rpc/${fn}`, {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				...o.secret
+			},
+			body: JSON.stringify(args)
+		});
+		if (!r.ok) throw new Error(`${fn}: ${r.status} ${await r.text()}`);
+		const b = await r.json();
+		if (typeof b.problem === "string") throw new Problem(b.problem);
+		return b;
+	};
+	/** Asks the sign-in service whose request this is. */
+	const player = async (r) => {
+		const authorization = r.headers.get("authorization") ?? "";
+		const who = authorization ? await fetch(`${o.url}/auth/v1/user`, { headers: {
+			authorization,
+			apikey: r.headers.get("apikey") ?? ""
+		} }) : null;
+		const id = who?.ok ? (await who.json()).id : null;
+		if (typeof id !== "string") throw new Problem("signed_out");
+		return id;
+	};
+	const run = async (r) => {
+		const id = await player(r);
+		const { action, tag, order } = await r.json();
+		if (action !== "defend" && action !== "fight" || action === "fight" && typeof tag !== "string" || typeof order?.troops !== "object" || order.troops === null) throw new Problem("refused");
+		const got = await ask("arena_load", {
+			p_user: id,
+			p_tag: action === "fight" ? tag : null
+		});
+		let doc;
+		try {
+			doc = await saves.importText(String(got.save));
+		} catch (e) {
+			throw new Problem(String(e).includes("newer version") ? "server_old" : "refused");
+		}
+		const mine = arenaSide(GAME_RULES, doc, {
+			troops: order.troops,
+			formation: order.formation
+		}, o.now());
+		if (!mine.ok) throw new Problem("bad_army");
+		if (action === "defend") return ask("arena_defend", {
+			p_user: id,
+			p_side: mine.side,
+			p_army: mine.army
+		});
+		const result = arenaBattle(GAME_RULES, mine.side, got.side, o.seed());
+		const { change, points } = await ask("arena_finish", {
+			p_user: id,
+			p_tag: tag,
+			p_won: result.winner === "player"
+		});
+		return {
+			change,
+			points,
+			report: arenaReport(result, mine.army, {
+				name: String(got.name),
+				leader: got.army.leader
+			})
+		};
+	};
+	return async (r) => {
+		if (r.method === "OPTIONS") return new Response(null, {
+			status: 204,
+			headers: CORS
+		});
+		if (r.method !== "POST") return reply(405, {});
+		try {
+			return reply(200, await run(r));
+		} catch (e) {
+			if (e instanceof Problem) return reply(e.code === "signed_out" ? 401 : 200, { problem: e.code });
+			console.error(e);
+			return reply(500, {});
+		}
+	};
+}
+// supabase/functions/arena/entry.ts
+/** Supabase gives every function these keys by itself: the newer secret keys, or the older service key. */
+var newer = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
+var older = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+Deno.serve(arenaServer({
+	url: Deno.env.get("SUPABASE_URL") ?? "",
+	secret: newer ? { apikey: newer } : {
+		apikey: older,
+		authorization: `Bearer ${older}`
+	},
+	now: Date.now,
+	seed: () => crypto.getRandomValues(/* @__PURE__ */ new Uint32Array(1))[0] ?? 0
+}));

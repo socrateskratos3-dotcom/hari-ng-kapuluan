@@ -1,4 +1,5 @@
-import { OnlineError, type Account, type KingdomServer, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
+import type { ArenaOrder } from '../../core/index';
+import { OnlineError, type Account, type ArenaResult, type ArenaView, type KingdomServer, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
 
 interface Session { readonly access: string; readonly refresh: string; readonly expiresMs: number; readonly player: Player }
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
@@ -11,6 +12,8 @@ const AUTH_PROBLEMS: Readonly<Record<string, OnlineProblem>> = {
   weak_password: 'weak_password', email_address_invalid: 'bad_email', validation_failed: 'bad_email',
   over_request_rate_limit: 'too_many', over_email_send_rate_limit: 'too_many',
 };
+
+const ARENA_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'no_army', 'no_fights', 'gone', 'bad_army', 'server_old'];
 
 /** Accounts and online saves on a Supabase project, over plain HTTPS requests. */
 export class Supabase implements Account, KingdomServer, Ranking {
@@ -84,9 +87,9 @@ export class Supabase implements Account, KingdomServer, Ranking {
     return this.refreshing;
   }
 
-  private async call(fn: string, args: object, leaving = false): Promise<Record<string, unknown>> {
-    let a = await this.post(`/rest/v1/rpc/${fn}`, args, await this.fresh(), leaving);
-    if (a.status === 401) a = await this.post(`/rest/v1/rpc/${fn}`, args, await this.fresh(true), leaving);
+  private async call(fn: string, args: object, leaving = false, path = `/rest/v1/rpc/${fn}`): Promise<Record<string, unknown>> {
+    let a = await this.post(path, args, await this.fresh(), leaving);
+    if (a.status === 401) a = await this.post(path, args, await this.fresh(true), leaving);
     if (a.status === 401) throw new OnlineError('signed_out');
     if (a.status >= 400) throw new OnlineError(a.status === 429 ? 'offline' : 'refused');
     return a.body;
@@ -111,6 +114,25 @@ export class Supabase implements Account, KingdomServer, Ranking {
     if (b.problem === 'bad_name' || b.problem === 'name_taken') throw new OnlineError(b.problem);
   }
   async leave(): Promise<void> { await this.call('leave_ranking', {}); }
+  /** Battles run in the server function, which refuses with a problem of its own. */
+  private async arenaCall(args: object): Promise<Record<string, unknown>> {
+    const b = await this.call('arena', args, false, '/functions/v1/arena');
+    if (typeof b.problem === 'string') throw new OnlineError(ARENA_PROBLEMS.find((p) => p === b.problem) ?? 'refused');
+    return b;
+  }
+  readonly arena = {
+    view: async (): Promise<ArenaView> => {
+      const b = await this.call('view_arena', {});
+      if (!Array.isArray(b.offers)) throw new OnlineError('refused');
+      return b as unknown as ArenaView;
+    },
+    defend: async (order: ArenaOrder): Promise<void> => { await this.arenaCall({ action: 'defend', order }); },
+    fight: async (tag: string, order: ArenaOrder): Promise<ArenaResult> => {
+      const b = await this.arenaCall({ action: 'fight', tag, order });
+      if (typeof b.report !== 'object') throw new OnlineError('refused');
+      return b as unknown as ArenaResult;
+    },
+  };
   async deleteAccount(): Promise<void> {
     await this.call('delete_account', {});
     this.keep(null);

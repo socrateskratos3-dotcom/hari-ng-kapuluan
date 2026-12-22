@@ -1,6 +1,6 @@
 import type { BattleReport, TroopCounts, TroopType } from '../../application';
 import { TROOP_TYPES, troopTotal } from '../../application';
-import { bar, button, icon, troopArt } from '../components/parts';
+import { bar, button, icon, plain, troopArt } from '../components/parts';
 import { painting } from '../art';
 import { BOSS, HERO, chapterOf, SKILL, TRP, num } from '../text';
 
@@ -12,7 +12,7 @@ interface Frame {
 
 /** Turns the finished battle's event log into display frames. It shows the result; it never computes one. */
 export function battleFrames(r: BattleReport): Frame[] {
-  const foe = chapterOf(r.result.stage);
+  const foe = r.rival ? { meet: `The army of ${plain(r.rival.name)} waits for you.`, they: 'defenders' } : chapterOf(r.result.stage);
   const frames: Frame[] = [];
   let f: Frame | undefined;
   const push = (n: Partial<Frame> & { ms: number }): void => {
@@ -28,7 +28,7 @@ export function battleFrames(r: BattleReport): Frame[] {
       };
       frames.push(f);
     } else if (e.type === 'round_start') push({ round: e.round, line: `Round ${e.round}`, ms: 350 });
-    else if (e.type === 'skill') push({ skill: `${SKILL[e.skill][0]}!`, by: e.side, line: e.side === 'player' ? `${HERO[r.leader]} ${SKILL[e.skill][2]}` : BOSS[r.result.stage]?.skill ?? '', ms: 1000 });
+    else if (e.type === 'skill') push({ skill: `${SKILL[e.skill][0]}!`, by: e.side, line: e.side === 'player' ? `${HERO[r.leader]} ${SKILL[e.skill][2]}` : r.rival ? `${HERO[r.rival.leader]} ${SKILL[e.skill][2]}` : BOSS[r.result.stage]?.skill ?? '', ms: 1000 });
     else if (e.type === 'attack' && f) {
       const hit: Side = e.side === 'player' ? 'enemy' : 'player';
       const lost = troopTotal(e.losses);
@@ -48,7 +48,7 @@ const SQUAD = DEEP * ACROSS;
 const FALL_ORDER = Array.from({ length: SQUAD }, (_, i) => i).sort((a, b) => (b % DEEP) - (a % DEEP) || a - b);
 
 export function battleScreen(r: BattleReport, frame: Frame, speed: number): string {
-  const boss = BOSS[r.result.stage];
+  const boss = r.rival ? { name: plain(r.rival.name), role: HERO[r.rival.leader], art: r.rival.leader } : BOSS[r.result.stage];
   const start = { player: r.result.player.startTroops, enemy: r.result.enemy.startTroops };
   const group = (s: Side, t: TroopType): string => {
     const all = start[s][t];

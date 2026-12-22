@@ -184,6 +184,14 @@ Approved by the project owner. `supabase/ranking.sql` holds the server's part; a
 - The server scores the saved kingdom itself. A kingdom gets no place if its levels or stages break the rules, or if its building work needs more time than the account has existed plus one day. Its save is still kept.
 - This stops impossible kingdoms, not careful cheating: resources, heroes and battle results are not checked. Rewards for ranking, or battles between players, need the server to run the game's rules itself.
 
+### The Arena: battles between players
+
+Approved by the project owner. This opens part of the multiplayer that SYS §29 kept for later. `supabase/arena.sql` holds the limits and points, and the server function `arena` runs the battles with the game's own rules (`npm run build:arena` makes the file to paste into Supabase). It must be built and pasted again whenever the battle rules or the kind of save change.
+
+- The server takes both armies from what it has stored, and players send only their choice of troops and formation. The defender wins a tie (Decision 23).
+- PROVISIONAL — NOT CANON: nobody loses troops or resources; only ranked kingdoms take part; a defending army keeps the strength it had when it was chosen; three rulers are offered, at most 3 Kingdom Levels away; 5 battles a day, one against each ruler; a day begins at 04:00 Philippine time; everyone starts each month at 1,000 points; a win gives 5 to 40 points and a defeat costs up to 20, by the difference in points, and the defender gains or loses up to 20; the titles Champion, Master and Veteran of the Arena.
+- A careful forgery within the limits of its Kingdom Level is not caught, so the Arena gives no resources or heroes.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.

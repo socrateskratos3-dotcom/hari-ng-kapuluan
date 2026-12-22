@@ -14,11 +14,12 @@ import type { DestinationDef, DestinationId, Season, ShipKind } from '../content
 import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
-  NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
+  NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
+import type { ArenaOrder } from '../core/index';
 import type { SaveDocument } from './save-document';
 
 // Read models for the UI. No rules live here: every value comes from core.
@@ -477,16 +478,27 @@ export function trainQuote(rules: GameRules, d: SaveDocument, type: TroopType, c
 }
 
 export type Outlook = 'likely' | 'close' | 'risky';
-export interface PrepView {
+/** What the player chooses from before any battle. */
+export interface MarchView {
+  readonly cap: number; readonly starving: boolean; readonly maxLieutenants: number;
+  readonly formations: readonly { readonly id: FormationId; readonly atk: number; readonly def: number; readonly unlockKL: number; readonly unlocked: boolean }[];
+}
+export const marchView = (rules: GameRules, d: SaveDocument): MarchView => ({
+  cap: armyCap(rules, d), starving: d.economy.starving, maxLieutenants: rules.battle.maxLieutenants,
+  formations: (Object.keys(rules.battle.formations) as FormationId[]).map((id) => ({
+    id, ...rules.battle.formations[id], unlockKL: rules.formationUnlockKL[id], unlocked: kingdomLevel(d) >= rules.formationUnlockKL[id],
+  })),
+});
+export const arenaRefusal = (rules: GameRules, d: SaveDocument, o: ArenaOrder): Refusal | null => checkArmy(rules, d, { stage: 0, ...o }) ?? null;
+
+export interface PrepView extends MarchView {
   readonly enemy: { readonly troops: TroopCounts; readonly total: number; readonly strength: number;
     /** The boss's skill, its effect and extra troop health, as fractions. */
     readonly boss: { readonly skill: ActiveSkillId; readonly effect: number; readonly health: number } | null };
-  readonly reward: StageReward | null; readonly cap: number; readonly starving: boolean;
+  readonly reward: StageReward | null;
   /** Won with three stars and allowance left. */
   readonly sweepable: boolean;
-  readonly maxLieutenants: number;
   readonly refusal: Refusal | null; readonly outlook: Outlook | null;
-  readonly formations: readonly { readonly id: FormationId; readonly atk: number; readonly def: number; readonly unlockKL: number; readonly unlocked: boolean }[];
   /** Troop types the kingdom can train now. */
   readonly trainable: readonly TroopType[];
   /** For each enemy troop type, the player troop type that beats it. */
@@ -511,14 +523,12 @@ export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder):
   const beats = {} as Record<TroopType, TroopType>;
   for (const t of TROOP_TYPES) beats[rules.battle.counters[t]] = t;
   return {
+    ...marchView(rules, d),
     enemy: { troops: enemy.troops, total: troopTotal(enemy.troops), strength: enemy.strength,
       boss: enemy.active ? { skill: enemy.active.id, effect: skillEffect(rules.battle.activeSkills[enemy.active.id].base, enemy.active.rarityScale, enemy.active.level, rules.battle.skillLevelGrowth), health: enemy.hpBonus ?? 0 } : null },
-    reward: nextReward(rules, d, order.stage), maxLieutenants: rules.battle.maxLieutenants, sweepable: checkSweep(d, order.stage) === undefined,
-    cap: armyCap(rules, d), starving: d.economy.starving, refusal, outlook, counters: beats,
+    reward: nextReward(rules, d, order.stage), sweepable: checkSweep(d, order.stage) === undefined,
+    refusal, outlook, counters: beats,
     trainable: TROOP_TYPES.filter((t) => buildingLevel(d, 'sanayan') > 0 && buildingLevel(d, rules.troops[t].requires.building) >= rules.troops[t].requires.level),
-    formations: (Object.keys(rules.battle.formations) as FormationId[]).map((id) => ({
-      id, ...rules.battle.formations[id], unlockKL: rules.formationUnlockKL[id], unlocked: kingdomLevel(d) >= rules.formationUnlockKL[id],
-    })),
   };
 }
 

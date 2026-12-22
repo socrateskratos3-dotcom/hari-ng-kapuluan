@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { GAME_RULES } from '../../content/game/rules';
 import type { GameBuildingId } from '../../content/game/types';
+import { SAVE_SCHEMA_VERSION } from '../../application/save-document';
 import { buildingLevel } from '../../core/index';
 import { fresh } from '../fixtures/game';
 
@@ -15,4 +16,9 @@ it('the server checks kingdoms by the same rules as the game', () => {
     buildings: Object.fromEntries(ids.map((id) => [id, [GAME_RULES.buildings[id].unlockKL, GAME_RULES.buildings[id].t0Minutes, buildingLevel(fresh(), id)]])),
     stageLevels: GAME_RULES.battle.stages.map((s) => s.kingdomLevel),
   });
+});
+
+it('the built Arena function knows the current kind of save', () => {
+  const built = readFileSync(new URL('../../../supabase/functions/arena/index.ts', import.meta.url), 'utf8');
+  expect(built, 'run npm run build:arena').toContain(`currentSchemaVersion: ${SAVE_SCHEMA_VERSION},`);
 });
