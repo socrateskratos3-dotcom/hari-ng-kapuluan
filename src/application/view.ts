@@ -1,4 +1,4 @@
-import type { ActiveSkillId, Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
+import type { ActiveSkillId, PassiveSkillId, Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
 import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
@@ -47,7 +47,8 @@ export interface KingdomView {
     readonly xp: number; readonly xpNeeded: number;
     /** Small Aral needed for the next level and for the level cap; 0 = at the cap. */
     readonly aralToNext: number; readonly aralToCap: number;
-    readonly attributes: Attributes; readonly skill: { readonly id: ActiveSkillId; readonly effect: number } | null }[];
+    readonly attributes: Attributes; readonly skill: { readonly id: ActiveSkillId; readonly effect: number } | null;
+    readonly passive: { readonly id: PassiveSkillId; readonly effect: number; readonly unlockLevel: number; readonly unlocked: boolean } }[];
   /** Rewarded repeat wins left, and when more come. */
   readonly repeat: { readonly left: number; readonly perDay: number; readonly max: number; readonly resetSeconds: number };
   readonly posts: {
@@ -126,11 +127,19 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId): [Effect
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
-function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'attributes' | 'skill' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
+function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'attributes' | 'skill' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
   const { attributes, active: a } = commanderFor(rules, d, id);
+  const h = rules.heroes;
+  const { heroClass, rarity } = h.roster[id];
+  const passive = h.passive[heroClass];
   const level = heroLevel(rules, d, id);
   const levelCap = heroLevelCap(rules, d);
-  return { attributes, level, levelCap, xp: Math.floor(d.heroXp[id] - xpAt(rules, level)), xpNeeded: xpToNext(rules, level),
+  return {
+    passive: {
+      id: passive, unlockLevel: h.passiveLevel, unlocked: level >= h.passiveLevel,
+      effect: skillEffect(rules.battle.passiveSkills[passive].base, h.attributes[rarity].skillScale, 1, rules.battle.skillLevelGrowth),
+    },
+    attributes, level, levelCap, xp: Math.floor(d.heroXp[id] - xpAt(rules, level)), xpNeeded: xpToNext(rules, level),
     aralToNext: level < levelCap ? aralFor(rules, d, id, level + 1) : 0, aralToCap: aralFor(rules, d, id, levelCap), skill: a ? { id: a.id, effect: skillEffect(rules.battle.activeSkills[a.id].base, a.rarityScale, a.level, rules.battle.skillLevelGrowth) } : null };
 }
 
@@ -263,7 +272,7 @@ const OUTLOOK_SAMPLES = 24;
 export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder): PrepView {
   const enemy = buildStageEnemy(rules.battle, order.stage);
   const refusal = checkBattle(rules, d, order) ?? null;
-  const { attributes, active } = commanderFor(rules, d, d.leader);
+  const { attributes, active, passives } = commanderFor(rules, d, d.leader);
   let outlook: Outlook | null = null;
   if (!refusal) {
     let wins = 0;
@@ -273,7 +282,7 @@ export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder):
         player: {
           troops: order.troops, commander: attributes, lieutenants: [], formation: order.formation, strength: 1,
           attackBonus: roleBonus(rules, d, 'marshal', d.lastSavedUtcMs),
-          starving: d.economy.starving, ...(active ? { active } : {}), passives: [],
+          starving: d.economy.starving, ...(active ? { active } : {}), passives,
         },
       }, i);
       if (r.winner === 'player') wins++;

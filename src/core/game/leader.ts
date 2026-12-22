@@ -1,14 +1,14 @@
 import type { Attributes } from '../../content/battle/types';
 import type { HeroId } from '../../content/heroes/roster';
 import type { GameRules } from '../../content/game/types';
-import type { ActiveSetup } from '../battle/types';
+import type { ActiveSetup, PassiveSetup } from '../battle/types';
 import { heroLevel } from './hero-level';
 import { heroJoined, postOf, tutorOf } from './posts';
 import type { GameState, Outcome } from './state';
 
-export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup }
+export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup; readonly passives: readonly PassiveSetup[] }
 
-/** SYS §9 attributes at the hero's level and star 1, and the SYS §11 active skill at skill level 1 (18C item 3). */
+/** SYS §9 attributes at the hero's level and star 1, and the SYS §11 skills at skill level 1: active from the start, passive from level 10. */
 export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Commander {
   const r = rules.heroes;
   const { heroClass, rarity } = r.roster[id];
@@ -22,6 +22,7 @@ export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Comman
   return {
     attributes: { lakas: at('lakas'), tatag: at('tatag'), liksi: at('liksi'), talino: at('talino'), pamumuno: at('pamumuno') },
     ...(skill ? { active: { id: skill, level: 1, rarityScale: skillScale } } : {}),
+    passives: level >= r.passiveLevel ? [{ id: r.passive[heroClass], level: 1, rarityScale: skillScale, holder: 'commander' }] : [],
   };
 }
 

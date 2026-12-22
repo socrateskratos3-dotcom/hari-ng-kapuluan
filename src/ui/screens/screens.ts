@@ -2,7 +2,7 @@ import type { BattleReport, FormationId, KingdomView, PrepView, SaveStatus, Trai
 import { painting, riverArt } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
-import { HERO, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
+import { HERO, PASSIVE, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
 import { bakalWarning } from './sheets';
 import { kingdomScene } from './kingdom-scene';
 
@@ -125,12 +125,13 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
     return `<button type="button" class="leader" data-act="lead:${h.id}" aria-pressed="${h.leads}"${busy && !h.leads ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? 'At court' : `Lv ${h.level}`}</small></button>`;
   }).join('');
   const skill = leader.skill ? `<b class="gold">${SKILL[leader.skill.id][0]}:</b> in rounds 2 and 6, ${SKILL[leader.skill.id][1](Math.round(leader.skill.effect * 100))}.` : '';
+  const passive = leader.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[leader.passive.id][0]}:</b> in every round, ${PASSIVE[leader.passive.id][1](Math.round(leader.passive.effect * 100))}.</p>` : '';
   const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button(`Call ${HERO[leader.id]} back`, 'recall-commander', { kind: 'primary', wide: true }) : starsWon === 3
     ? `<div class="pair">${button('Battle!', 'fight', { kind: 'primary', off: p.refusal !== null })}${button(`Sweep (${v.repeat.left})`, 'sweep', { off: p.refusal !== null || !p.sweepable })}</div>`
     : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
   return [`Stage ${stage}`, `<section class="panel foe"><div class="row"><b>River bandits</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
     ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
-    <section><h3>Leader</h3><div class="leaders">${leaders}</div><p class="sub">${skill}</p></section>
+    <section><h3>Leader</h3><div class="leaders">${leaders}</div><p class="sub">${skill}</p>${passive}</section>
     <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}</section>
     ${troopTotal(v.army.wounded) > 0 ? note('info', `${troopTotal(v.army.wounded)} wounded cannot fight yet${v.army.nextHealSeconds !== null ? `. Next ready in ${clock(v.army.nextHealSeconds)}` : ''}.`) : ''}${p.starving ? note('warn', 'Troops fight 10% weaker because Palay is 0.') : ''}
     <section><h3>Formation</h3><div class="forms">${forms}</div></section><section class="panel">${reward}</section>

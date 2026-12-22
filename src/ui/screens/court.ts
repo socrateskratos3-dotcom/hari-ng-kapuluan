@@ -3,7 +3,7 @@ import { painting, petitionerFace } from '../art';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
-import { APT, BLD, HERO, SKILL, RES, clock, num } from '../text';
+import { APT, BLD, HERO, PASSIVE, SKILL, RES, clock, num } from '../text';
 import { heirsSection } from './heirs';
 import { guide } from './screens';
 
@@ -67,6 +67,7 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
       : `<p class="sub">You have ${have} Small Aral. Each gives 100 XP. Winning battles also trains the leader.</p>${have > 0 ? `<div class="pair">${button(`Use ${next}`, `aral:${id}:${next}`, { kind: 'primary' })}${all > next ? button(`Use ${all}`, `aral:${id}:${all}`) : ''}</div>` : ''}`}</div>`;
   const war = `${training}<div class="attrs">${names.map(([k, n]) => `<div><small>${n}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
     ${h.skill ? `<div class="panel"><b class="gold">${SKILL[h.skill.id][0]}</b><p>When leading, in rounds 2 and 6: ${SKILL[h.skill.id][1](Math.round(h.skill.effect * 100))}.</p></div>` : ''}
+    <div class="panel"><div class="row"><b class="gold">${PASSIVE[h.passive.id][0]}</b>${h.passive.unlocked ? '' : `<span>${icon('i-lock', 16)} Level ${h.passive.unlockLevel}</span>`}</div><p>When leading, in every round: ${PASSIVE[h.passive.id][1](Math.round(h.passive.effect * 100))}.</p></div>
     ${!h.joined ? note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`) : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { kind: 'primary', wide: true, off: busy })}
     ${h.joined && busy ? `<p class="sub">${HERO[id]} has a duty at court and cannot go to battle until called back.</p>` : ''}`;
   if (id === 'lapuLapu') {

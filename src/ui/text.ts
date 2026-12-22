@@ -1,4 +1,4 @@
-import type { ActiveSkillId, Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { ActiveSkillId, PassiveSkillId, Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
 export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
   palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
@@ -38,6 +38,13 @@ export const SKILL: Record<ActiveSkillId, readonly [name: string, effect: (pct: 
   tuso: ['Tuso', (n) => `enemy attacks are ${n}% weaker`, 'springs a trick. The enemy attacks weaken.'],
   daluyong: ['Daluyong', (n) => `enemy defense is ${n}% lower`, 'strikes like a wave. The enemy guard breaks.'],
   hasik: ['Hasik', (n) => `your army defends ${n}% better`, 'raises the defenses. Your army stands firm.'],
+};
+export const PASSIVE: Record<PassiveSkillId, readonly [name: string, effect: (pct: number) => string]> = {
+  tapang: ['Tapang', (n) => `your Talim attack ${n}% harder`],
+  bihasa: ['Bihasa', (n) => `your Sagwan have ${n}% more health`],
+  panalangin: ['Panalangin', (n) => `your army defends ${n}% better`],
+  matibay: ['Matibay', (n) => `your Bantay have ${n}% more health`],
+  mapanuri: ['Mapanuri', (n) => `your Mamamana attack ${n}% harder`],
 };
 export const STAGE: Record<HeirStage, string> = { infant: 'Infant', child: 'Child', youth: 'Youth', adult: 'Adult' };
 export const APT: Record<Aptitude, readonly [name: string, gloss: string]> = {

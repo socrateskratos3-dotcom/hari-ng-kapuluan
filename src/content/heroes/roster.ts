@@ -1,5 +1,5 @@
 // Data definitions only (no logic).
-import type { ActiveSkillId, Attributes } from '../battle/types';
+import type { ActiveSkillId, Attributes, PassiveSkillId } from '../battle/types';
 import type { GameBuildingId } from '../game/types';
 
 export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat';
@@ -20,6 +20,9 @@ export interface HeroRules {
   readonly primary: Readonly<Record<HeroClass, readonly (keyof Attributes)[]>>;
   /** Gamot (Babaylan) is missing: the battle rules do not support it yet. */
   readonly active: Readonly<Partial<Record<HeroClass, ActiveSkillId>>>;
+  readonly passive: Readonly<Record<HeroClass, PassiveSkillId>>;
+  /** Hero level that opens the passive skill. */
+  readonly passiveLevel: number;
   /** Kingdom Level that opens each seat. */
   readonly seatsKL: readonly number[];
   readonly posts: Readonly<Partial<Record<GameBuildingId, { readonly affinity: HeroClass; readonly bonus: PostBonus }>>>;
@@ -52,6 +55,7 @@ export const HERO_RULES: HeroRules = {
     mandirigma: ['lakas', 'liksi'], mandaragat: ['liksi', 'pamumuno'], babaylan: ['talino', 'tatag'], panday: ['lakas', 'tatag'], pantas: ['talino', 'pamumuno'],
   },
   active: { mandirigma: 'sugod', mandaragat: 'daluyong', panday: 'hasik', pantas: 'tuso' }, // SYS §11
+  passive: { mandirigma: 'tapang', mandaragat: 'bihasa', babaylan: 'panalangin', panday: 'matibay', pantas: 'mapanuri' }, passiveLevel: 10, // SYS §11
   seatsKL: [2, 5, 8], // SYS §13
   // SYS §13. Left out: Pandayan (no crafting yet) and Kamalig (storage bonus). Tahanan improves the tax only.
   posts: {

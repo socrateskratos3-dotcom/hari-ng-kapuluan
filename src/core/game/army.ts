@@ -133,12 +133,12 @@ export function fightStage<G extends GameState>(
 ): Outcome<G, { readonly report: BattleReport }> {
   const refused = checkBattle(rules, s, o);
   if (refused) return refused;
-  const { attributes, active } = commanderFor(rules, s, s.leader);
+  const { attributes, active, passives } = commanderFor(rules, s, s.leader);
   const result = simulate(rules.battle, {
     stage: o.stage,
     player: {
       troops: o.troops, commander: attributes, lieutenants: [], formation: o.formation,
-      strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}), passives: [],
+      strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}), passives,
     },
   }, s.battleSeed);
   const { lost, wounded } = result.player;
