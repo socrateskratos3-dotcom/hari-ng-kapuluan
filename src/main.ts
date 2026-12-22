@@ -13,7 +13,7 @@ import { requestPersistentStorage, watchVisibility } from './platform/web/lifecy
 import { payments } from './platform/web/payments';
 import { claimSingleTab } from './platform/web/single-tab';
 import { App, showProblem } from './ui/app';
-import { ONLINE_PROBLEM, signInPage, whichKingdom, type KingdomCard } from './ui/gate';
+import { ONLINE_PROBLEM, newPasswordPage, signInPage, whichKingdom, type KingdomCard } from './ui/gate';
 import { OnlineError, type OnlinePlay, type OnlineProblem, type Player, type SaveRepository } from './application/ports';
 import { kingdomLevel } from './core/index';
 import { ServerClock } from './infrastructure/clock/server-clock';
@@ -45,6 +45,10 @@ async function goOnline(root: HTMLElement): Promise<Play | null> {
   const before = old?.status === 'loaded' ? old.document : null;
   if (atOldAddress(location.hostname) && !before && !server.current()) return null;
   let why: OnlineProblem | undefined;
+  const link = server.openLink(location.hash);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search); // it holds a key to the account
+  if (link === 'old_link') why = link;
+  else if (link) await newPasswordPage(root, server, link.email);
   for (;;) {
     const player: Player = server.current() ?? await signInPage(root, server, before !== null, why);
     const name = `hari-ng-kapuluan-${player.id}`;

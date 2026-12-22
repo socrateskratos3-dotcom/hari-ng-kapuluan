@@ -196,6 +196,33 @@ describe('the Supabase connection', () => {
     await expect(s.open('device-1')).rejects.toMatchObject({ problem: 'signed_out' });
     expect(s.current()).toBeNull();
   });
+  it('a password link signs in only once a new password is set', async () => {
+    const n = notes();
+    const s = make(n);
+    const link = (email: string): string => `#access_token=h.${btoa(JSON.stringify({ email }))}.s&refresh_token=r9&expires_in=3600&token_type=bearer&type=recovery`;
+    expect(s.openLink('')).toBeNull();
+    expect(s.openLink('#access_token=a.b.c&refresh_token=r&type=signup')).toBeNull();
+    expect(s.openLink('#error=access_denied&error_code=otp_expired')).toBe('old_link');
+    expect(s.openLink('#access_token=nonsense&refresh_token=r&type=recovery')).toBe('old_link');
+    await expect(s.setPassword('new-secret')).rejects.toMatchObject({ problem: 'old_link' });
+    expect(s.openLink(link('a@example.com'))).toEqual({ email: 'a@example.com' });
+    expect(s.current()).toBeNull();
+    answers([422, { error_code: 'same_password' }], [200, user], [200, {}]);
+    await expect(s.setPassword('old-secret')).rejects.toMatchObject({ problem: 'same_password' });
+    expect(await s.setPassword('new-secret')).toEqual(user);
+    expect(make(n).current()).toEqual(user);
+    expect(n.get('session')).not.toContain('new-secret');
+    s.openLink(link('a@example.com'));
+    answers([403, { error_code: 'session_not_found' }]);
+    await expect(s.setPassword('new-secret')).rejects.toMatchObject({ problem: 'old_link' });
+  });
+  it('asks for a password link', async () => {
+    let seen = answers([200, {}]);
+    await make().forgot('a@example.com', 'https://game.test/x/');
+    expect(seen[0]).toMatchObject({ url: 'https://x.test/auth/v1/recover?redirect_to=https%3A%2F%2Fgame.test%2Fx%2F', body: { email: 'a@example.com' } });
+    seen = answers([429, { error_code: 'over_email_send_rate_limit' }]);
+    await expect(make().forgot('a@example.com', 'x')).rejects.toMatchObject({ problem: 'too_many' });
+  });
   it('tells a kingdom opened elsewhere from any other refusal', async () => {
     const s = make();
     answers([200, session(1)], [200, { ok: false, now: 7 }], [400, {}]);
