@@ -61,7 +61,7 @@ Two more heroes, both painted: Marikit (Bible H02, Pantas; joins free after Stag
 
 Choosing a leader (the user answered "yes"): any hero who has joined and has no court duty can lead the army. **This replaces Decision 18C item 2 (Bagwis as the sole commander).** Attributes follow SYS §9 and active skills SYS §11 at level 1: Sugod (Bagwis, Lapu-Lapu), Tuso (Marikit), Daluyong (Habagat). Still without lieutenants, passives, command skills, leveling or stars. **PROVISIONAL — NOT CANON:** Lapu-Lapu's strength, which comes from his provisional rarity. Save format v7.
 
-The four troop types are painted in the same style, replacing the flat drawings. Battles now show both armies as squads of small full-body fighters on a painted battlefield (your side in blue, bandits in red). They only play back the finished battle: 12 fighters stand for a whole squad and fall in proportion to its losses. No battle rule changed. **PROVISIONAL — NOT CANON:** all of these looks. The kingdom map and campaign map are still flat art.
+The four troop types are painted in the same style, replacing the flat drawings. Battles now show both armies as squads of small full-body fighters on a painted battlefield (your side in blue, bandits in red). They only play back the finished battle: 12 fighters stand for a whole squad and fall in proportion to its losses. No battle rule changed. **PROVISIONAL — NOT CANON:** all of these looks. The kingdom screen is now a painted river valley with ten separate painted buildings; each opens its own building sheet, an unbuilt one shows as an empty plot, and a Campaign sign leads to the campaign. The campaign map is still flat art.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
