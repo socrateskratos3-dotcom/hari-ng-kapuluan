@@ -1,5 +1,5 @@
 import type { BattleReport, FormationId, KingdomView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
-import { painting } from '../art';
+import { painting, riverArt } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
 import { HERO, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
@@ -77,18 +77,22 @@ function lacking(v: KingdomView, cost: TrainQuote['cost']): TrainQuote['cost'] |
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/** The place of each stage on the painted river: left, top, width and height of its tap area, in percent of the picture. */
+const STAGE_AREA = [[12, 76, 34, 15], [66, 47, 32, 19], [11, 24, 50, 16], [57, 5, 38, 16]] as const;
+/** The way by river from each stage to the next, on the picture's own 1024 x 1536 field. */
+const TRAIL = ['M480 1330Q760 1290 800 1160T800 1010', 'M640 950Q360 900 350 780T480 610', 'M600 590Q770 500 730 420T745 330'] as const;
+
 export function campaignScreen(v: KingdomView): string {
   const done = v.stages.every((s) => s.stars > 0);
-  const at = [[74, 330], [236, 262], [110, 176], [270, 96]] as const;
   const nodes = v.stages.map((s, i) => {
-    const [x, y] = at[i] ?? [0, 0];
-    return `<button type="button" class="stage${s.stars > 0 ? ' won' : s.unlocked ? ' next' : ''}" style="left:${(x / 3.6).toFixed(1)}%;top:${(y / 4).toFixed(1)}%" data-act="${s.unlocked ? `prep:${s.stage}` : 'locked'}"
-      aria-label="Stage ${s.stage}, ${s.unlocked ? (s.stars > 0 ? `won with ${s.stars} stars` : 'ready to fight') : 'locked'}"><i>${s.unlocked ? s.stage : icon('i-lock', 22)}</i>${s.stars > 0 ? stars(s.stars, 16) : `<small>${s.unlocked ? 'Fight' : 'Locked'}</small>`}</button>`;
+    const [x, y, w, h] = STAGE_AREA[i] ?? STAGE_AREA[0];
+    return `<button type="button" class="stage${s.stars > 0 ? ' won' : s.unlocked ? ' next' : ''}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" data-act="${s.unlocked ? `prep:${s.stage}` : 'locked'}"
+      aria-label="Stage ${s.stage}, ${s.unlocked ? (s.stars > 0 ? `won with ${s.stars} stars` : 'ready to fight') : 'locked'}"><i>${s.unlocked ? s.stage : icon('i-lock', 20)}</i>${s.stars > 0 ? stars(s.stars, 14) : `<small>${s.unlocked ? 'Fight' : 'Locked'}</small>`}</button>`;
   }).join('');
-  return `${header('Campaign', false)}<div class="body"><p class="sub">Chapter 1 · Paglalatag, the founding</p><div class="map"><svg viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true">
-    <rect width="360" height="400" fill="#2f86a6"/><path d="M0 0H360V60Q250 40 200 90T70 130T0 110Z" fill="#6aa04c"/><path d="M0 170Q90 130 180 170T360 150V240Q270 220 190 250T0 260Z" fill="#7cae58"/><path d="M0 310Q80 280 170 310T360 290V400H0Z" fill="#6aa04c"/>
-    <path d="M74 330Q150 340 236 262T110 176T270 96" fill="none" stroke="#f3ead2" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/></svg>${nodes}</div>
-    ${done ? note('good', 'You have won every stage in this release. The river is safe, for now.') : note('info', 'Beat each stage to open the next.')}
+  const trail = TRAIL.map((d, i) => `<path d="${d}"${(v.stages[i]?.stars ?? 0) > 0 ? ' class="open"' : ''}/>`).join('');
+  return `<div class="map"><img class="land" src="${riverArt}" alt=""><svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
+    <div class="chapter"><h2>Campaign</h2><p>Chapter 1 · Paglalatag, the founding</p></div>${nodes}</div>
+    <div class="body">${done ? note('good', 'You have won every stage in this release. The river is safe, for now.') : note('info', 'Beat each stage to open the next.')}
     <p class="sub">The campaign ends at Stage 4 in this release. You can replay any stage for a better star rating, but only the first win gives rewards.</p></div>`;
 }
 

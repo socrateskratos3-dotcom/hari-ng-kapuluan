@@ -10,6 +10,7 @@ import pandayan from './assets/art/b-pandayan.webp';
 import pantalan from './assets/art/b-pantalan.webp';
 import sanayan from './assets/art/b-sanayan.webp';
 import tahanan from './assets/art/b-tahanan.webp';
+import riverArt from './assets/art/river.webp';
 import townArt from './assets/art/town.webp';
 import battlefield from './assets/art/battlefield.webp';
 import fighters from './assets/art/fighters.webp';
@@ -31,7 +32,7 @@ export const painting = (id: keyof typeof ART, cls = '', alt = ''): string => `<
 /** Fetches the battle pictures (used by the stylesheet) before the first battle starts. */
 export const preloadBattle = (): void => { for (const src of [battlefield, fighters]) new Image().src = src; };
 
-export { townArt };
+export { riverArt, townArt };
 export const BUILDING_ART: Record<GameBuildingId, string> = {
   bahayHari, bulwagan, kahuyan, kamalig, minahan, palayan, pandayan, pantalan, sanayan, tahanan,
 };
