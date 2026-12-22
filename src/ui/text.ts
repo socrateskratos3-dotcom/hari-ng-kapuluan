@@ -13,7 +13,7 @@ export const BLD: Record<GameBuildingId, readonly [name: string, gloss: string, 
   kamalig: ['Kamalig', 'storehouse', 'Stores more, and keeps the kingdom working longer while you are away.'],
   tahanan: ['Tahanan', 'homes', 'Houses your people. More people pay more Ginto.'],
   sanayan: ['Sanayan', 'training ground', 'Trains troops and lets you send a larger army.'],
-  bulwagan: ['Bulwagan', 'council hall', 'Earns Dangal and lets you hold more of it. Council petitions are not part of this release.'],
+  bulwagan: ['Bulwagan', 'council hall', 'Earns Dangal and lets you hold more of it. Petitions are heard in the throne room.'],
 };
 export const TRP: Record<TroopType, readonly [name: string, gloss: string, art: string]> = {
   bantay: ['Bantay', 'shield guards', 't-bantay'], talim: ['Talim', 'blade fighters', 't-talim'],
@@ -59,6 +59,8 @@ export function refusalText(r: Refusal): string {
     case 'FORMATION_LOCKED': return `This formation needs Bahay-Hari level ${r.amount}.`;
     case 'NOT_ENOUGH_TROOPS': return 'Some of those troops are no longer ready.';
     case 'EMPTY_ARMY': return 'Choose at least one troop to send.';
+    case 'NO_PETITION': return 'That petition has already been heard.';
+    case 'NEEDS_REPUTATION': return `Your people do not know you well enough for this yet. It needs ${r.amount}.`;
     case 'OVER_ARMY_CAP': return `You can send ${r.amount} troops at most.`;
   }
 }
@@ -68,6 +70,7 @@ export const EFFECT: Record<EffectName, readonly [label: string, unit: string]> 
   dangalCap: ['Dangal you can hold', ''], kingdomLevel: ['Kingdom Level', ''],
 };
 export function noticeText(n: Notice): string {
+  if (n.type === 'petition') return 'A petitioner waits in the throne room';
   if (n.type === 'built') return `${BLD[n.building][0]} is now level ${n.level}`;
   return n.type === 'trained' ? `${n.count} troops finished training` : `${n.count} wounded are ready again`;
 }

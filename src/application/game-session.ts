@@ -2,8 +2,8 @@ import type { FormationId, TroopCounts } from '../content/battle/types';
 import type { ResourceId } from '../content/economy/types';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  NO_BONUSES, cancelUpgrade, fightStage, startTraining, startUpgrade, troopTotal,
-  type BattleReport, type Commander, type Outcome, type Refusal,
+  NO_BONUSES, cancelUpgrade, fightStage, startTraining, startUpgrade, judge, troopTotal,
+  type BattleReport, type Commander, type Outcome, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
 import type { Clock, SaveRepository, SeedSource } from './ports';
@@ -21,13 +21,15 @@ export interface WelcomeBack {
   readonly built: SettleKingdomResult['built'];
   readonly trained: TroopCounts | null;
   readonly healed: number;
+  readonly petitions: number;
 }
 export type SaveStatus =
   | { readonly state: 'saved'; readonly atUtcMs: number } | { readonly state: 'saving' } | { readonly state: 'failed' };
 export type StartStatus =
   | { readonly status: 'ready' } | { readonly status: 'recovery_required' } | { readonly status: 'unsupported_version' };
 export type Notice = { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
-  | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number };
+  | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
+  | { readonly type: 'petition' };
 
 export interface SessionDeps {
   readonly rules: GameRules;
@@ -95,11 +97,13 @@ export class GameSession {
         .map((k) => [k, r.document.economy.resources[k] - before.economy.resources[k]])) as Record<ResourceId, number>;
       this.welcome = {
         awayMs: r.elapsedMs, creditedMs: r.creditedMs, change, built: r.built, trained: r.trained, healed: troopTotal(r.healed),
+        petitions: r.petitions,
       };
       return;
     }
     if (r.built) this.notices.push({ type: 'built', ...r.built });
     if (r.trained) this.notices.push({ type: 'trained', count: troopTotal(r.trained) });
+    if (r.petitions > 0) this.notices.push({ type: 'petition' });
     if (troopTotal(r.healed) > 0) this.notices.push({ type: 'healed', count: troopTotal(r.healed) });
   }
 
@@ -121,10 +125,10 @@ export class GameSession {
 
   /** Call about once a second while visible. */
   tick(): void {
-    const { builder, training, army } = this.document;
+    const { builder, training, army, court } = this.document;
     this.advance();
     const d = this.document;
-    const completed = builder !== d.builder || training !== d.training || army !== d.army;
+    const completed = builder !== d.builder || training !== d.training || army !== d.army || court !== d.court;
     if (completed || this.d.clock.monotonicMs() - this.lastSaveMono >= AUTOSAVE_MS) void this.save();
   }
   /** Call when the app becomes visible again. */
@@ -153,6 +157,9 @@ export class GameSession {
   /** The result, casualties and reward are committed together before the battle is shown. */
   fight(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
     return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation }, this.d.commander, now));
+  }
+  judge(petitionId: string, option: number): Refusal | { ok: true; verdict: Verdict } {
+    return this.commit((s, now) => judge(this.d.rules, s, petitionId, option, now));
   }
 
   exportSave(): Promise<string> { this.advance(); return this.d.saves.exportText(this.document); }

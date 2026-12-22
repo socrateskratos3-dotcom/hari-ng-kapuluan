@@ -5,8 +5,8 @@ import {
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). */
-export const SAVE_SCHEMA_VERSION = 2;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. */
+export const SAVE_SCHEMA_VERSION = 3;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -69,7 +69,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -94,4 +94,8 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
       !stageStars.every((v, i) => isCount(v) && v <= 3 && (v === 0 || i === 0 || (stageStars[i - 1] as number) > 0))) return fail('stageStars');
   if (!isRec(flags) || typeof flags.founderSalvageGranted !== 'boolean' || typeof flags.firstMusterUsed !== 'boolean') return fail('flags');
   if (!isCount(battleSeed) || battleSeed > 0xffffffff) return fail('battleSeed');
+  const { axisLimit, maxWaiting } = rules.court;
+  if (!isRec(court) || !Number.isSafeInteger(court.habag) || Math.abs(court.habag as number) > axisLimit || !isCount(court.judged) ||
+      !isCount(court.waiting) || court.waiting > maxWaiting || (court.nextPetitionUtcMs !== null && !isTime(court.nextPetitionUtcMs)) ||
+      (court.waiting === maxWaiting && court.nextPetitionUtcMs !== null)) return fail('court');
 }

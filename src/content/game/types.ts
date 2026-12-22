@@ -1,4 +1,5 @@
 // Data definitions only (no logic). Values and sources are in ./rules.ts.
+import type { CourtRules } from '../court/types';
 import type { BattleRules, FormationId, TroopType } from '../battle/types';
 import type { BuildingId, EconomyRules, ResourceId } from '../economy/types';
 
@@ -21,6 +22,7 @@ export interface TroopTrainingDef {
 export interface GameRules {
   readonly economy: EconomyRules;
   readonly battle: BattleRules;
+  readonly court: CourtRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;
   readonly maxBuildingLevel: number;
   readonly buildCostFactorL1: number;

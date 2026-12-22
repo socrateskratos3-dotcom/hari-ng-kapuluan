@@ -1,19 +1,22 @@
-import type { KingdomView } from '../../application';
+import type { Cost, JudgmentOption, KingdomView, ResourceId, Verdict } from '../../application';
 import { painting } from '../art';
 import { button, icon, note } from '../components/parts';
+import { PETITION } from '../petition-text';
+import { RES, clock, num } from '../text';
 import { guide } from './screens';
 
 export type PersonId = 'bagwis' | 'lapuLapu' | 'hiyas';
 
 export function courtScreen(v: KingdomView): string {
   const g = guide(v);
+  const c = v.court;
   const door = (act: string, ic: string, name: string, about: string): string =>
     `<button type="button" class="door" data-act="${act}">${icon(ic, 26, 'gold')}<span><b>${name}</b><small>${about}</small></span></button>`;
   const next = v.stages.find((s) => s.stars === 0);
   return `<div class="court">${painting('throneRoom', 'hall')}<div class="throne"><h2>Throne room</h2></div>
     <div class="dock">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
     <div class="doors">${door('tab:kingdom', 't-kingdom', 'Kingdom', 'Build and gather')}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
-    ${door('person:bagwis', 't-heroes', 'Bagwis', 'Your commander')}${door('person:hiyas', 'i-people', 'Hiyas', 'Waits to speak')}
+    ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door('person:hiyas', 'i-people', 'Hiyas', 'Waits to speak')}
     ${door('tab:campaign', 't-campaign', 'Campaign', next ? `Stage ${next.stage} awaits` : 'All stages won')}${door('tab:more', 't-more', 'More', 'Save and settings')}</div></div></div>`;
 }
 
@@ -59,4 +62,34 @@ const TALK: readonly { readonly line: string; readonly choices: readonly (readon
 export function talkSheet(step: number): [string, string] {
   const t = TALK[step] ?? TALK[0]!;
   return ['Hiyas', `${painting('hiyas', 'large')}<blockquote>${t.line}</blockquote>${t.choices.map(([text, next]) => button(text, `say:${next}`, { wide: true })).join('') || button('Farewell for now', 'close', { kind: 'primary', wide: true })}`];
+}
+
+const amounts = (a: Cost | undefined, sign: string): string => (Object.entries(a ?? {}) as [ResourceId, number][]).filter(([, n]) => n > 0)
+  .map(([k, n]) => `<span class="cost">${icon(`r-${k}`, 18)}<b>${sign}${num(n)}</b> ${RES[k][0]}</span>`).join('');
+const lean = (n: number): string => (n === 0 ? '' : `<span class="cost lean"><b>▲ ${n > 0 ? 'Habag' : 'Higpit'} ${Math.abs(n)}</b></span>`);
+const effectsOf = (habag: number, paid?: Cost, gained?: Cost): string =>
+  `<span class="costs">${lean(habag) + amounts(paid, '−') + amounts(gained, '+') || '<span class="cost">No cost</span>'}</span>`;
+
+function reputation(c: KingdomView['court']): string {
+  const name = c.habag >= 20 ? 'Your people call you compassionate.' : c.habag <= -20 ? 'Your people call you strict.' : 'Your people see an even hand.';
+  return `<div class="axis"><small>Higpit <i>strictness</i></small><div class="track" role="img" aria-label="${c.habag === 0 ? 'Balanced' : `${c.habag > 0 ? 'Habag' : 'Higpit'} ${Math.abs(c.habag)} of ${c.limit}`}"><i style="left:${(50 + (c.habag / c.limit) * 50).toFixed(1)}%"></i></div><small>Habag <i>compassion</i></small></div><p class="sub">${name}</p>`;
+}
+
+export function judgeSheet(v: KingdomView, choice: number | null): [string, string] {
+  const c = v.court;
+  if (!c.open) return ['Judgment', `<p>When your kingdom reaches level ${c.unlockKL}, people will come to the throne room for your judgment.</p>${button('See Bahay-Hari', 'building:bahayHari', { kind: 'primary', wide: true })}`];
+  if (!c.petition) return ['Judgment', `<p>The court is quiet.${c.nextSeconds !== null ? ` The next petitioner arrives in ${clock(c.nextSeconds)}.` : ''}</p>${reputation(c)}${button('Close', 'close', { wide: true })}`];
+  const t = PETITION[c.petition.id];
+  const why = (o: JudgmentOption, code: string): string => (code === 'NEEDS_REPUTATION' && o.needs
+    ? `Needs ${o.needs.side === 'habag' ? 'Habag' : 'Higpit'} ${o.needs.at}` : 'You do not have enough');
+  return ['Judgment', `<b class="gold who">${t.who}</b><blockquote>${t.plea}</blockquote>
+    <div class="choices">${c.petition.options.map((o, i) => `<button type="button" class="choice" data-act="choose-verdict:${i}" aria-pressed="${choice === i}"${o.refusal ? ' disabled' : ''}><b>${t.options[i]?.[0] ?? ''}</b>${effectsOf(o.habag, o.cost, o.gain)}${o.refusal ? `<small>${why(o, o.refusal.code)}</small>` : ''}</button>`).join('')}</div>
+    ${button(choice === null ? 'Choose a judgment' : 'Give this judgment', `verdict:${c.petition.id}:${choice ?? ''}`, { kind: 'primary', wide: true, off: choice === null || c.petition.options[choice]?.refusal !== null })}${reputation(c)}`];
+}
+
+export interface Heard { readonly id: keyof typeof PETITION; readonly option: number; readonly verdict: Verdict }
+export function verdictSheet(v: KingdomView, h: Heard): [string, string] {
+  const t = PETITION[h.id].options[h.option];
+  return ['Your word is given', `<b class="gold who">${t?.[0] ?? ''}</b><blockquote>${t?.[1] ?? ''}</blockquote><div class="panel">${effectsOf(h.verdict.habag, h.verdict.paid, h.verdict.gained)}</div>${reputation(v.court)}
+    ${v.court.waiting > 0 ? button(`Hear the next (${v.court.waiting})`, 'judge', { kind: 'primary', wide: true }) : ''}${button('Return to court', 'close', { kind: v.court.waiting > 0 ? 'plain' : 'primary', wide: true })}`];
 }

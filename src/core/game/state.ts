@@ -29,12 +29,23 @@ export interface GameState {
   readonly stageStars: readonly number[];
   readonly flags: { readonly founderSalvageGranted: boolean; readonly firstMusterUsed: boolean };
   readonly battleSeed: number;
+  readonly court: CourtState;
 }
+export interface CourtState {
+  /** Habag (+) / Higpit (-). Never changes stats (SYS §20). */
+  readonly habag: number;
+  readonly judged: number;
+  readonly waiting: number;
+  /** null before petitions unlock and while the hall is full. */
+  readonly nextPetitionUtcMs: number | null;
+}
+export const NEW_COURT: CourtState = { habag: 0, judged: 0, waiting: 0, nextPetitionUtcMs: null };
 
 export type RefusalCode =
   | 'BUILDER_BUSY' | 'NOTHING_TO_CANCEL' | 'MAX_LEVEL' | 'NEEDS_KINGDOM_LEVEL' | 'NEEDS_OTHER_BUILDINGS'
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
-  | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP';
+  | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
+  | 'NO_PETITION' | 'NEEDS_REPUTATION';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -88,5 +99,6 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     stageStars: rules.battle.stages.map(() => 0),
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
+    court: NEW_COURT,
   };
 }

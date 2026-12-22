@@ -1,6 +1,6 @@
 # Decision 24 — Court Redesign
 
-**Status: DIRECTION APPROVED, DETAILS PROPOSED.** The user asked for the redesign, approved the character look ("Use this look"), and with it the planned next step: the throne room, hero and consort screens. Rows marked *Proposed* need approval before implementation. The Game Bible and Systems Specification are not edited yet. Judging, appointments, courtship rules and heirs are not yet authorized.
+**Status: DIRECTION APPROVED, DETAILS PROPOSED.** The user asked for the redesign, approved the character look ("Use this look"), and with it the planned next step: the throne room, hero and consort screens. Rows marked *Proposed* need approval before implementation. The Game Bible and Systems Specification are not edited yet. Royal judging was then approved ("Save, then build judging"). Appointments, courtship rules and heirs are not yet authorized.
 
 ## 1. Direction
 The player is a king who rules from a court: judging petitions, appointing heroes, courting consorts and raising heirs. The genre reference is *Be the King: Judge Destiny*. All art, names, text, screens and numbers must be original.
@@ -48,6 +48,8 @@ Semi-realistic 3D-anime render, warm natural light, waist-up portrait, 2:3. Clot
 
 ## 7. Built so far
 Throne room home, Heroes and Consorts screens, painted Bagwis, Lapu-Lapu and Hiyas (first consort; name and story provisional). Hiyas's first conversation is story only: it changes no numbers and is not saved. Lapu-Lapu can be viewed but cannot lead an army.
+
+Royal judging follows SYS §20: from Kingdom 2, one petition every 8 h, three waiting at most, and a Habag/Higpit axis that never changes stats. Twelve petitions. **PROVISIONAL — NOT CANON:** every amount except the famine example, the ±20 thresholds, the fixed order, and the first petition arriving at once. Ugnayan effects wait for Diplomacy. Save format is now v3; older saves are upgraded.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

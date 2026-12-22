@@ -1,6 +1,6 @@
 import {
   kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type BattleReport, type FormationId, type GameBuildingId, type GameSession, type Refusal, type ResourceId, type TroopCounts,
+  type BattleReport, type PetitionId, type FormationId, type GameBuildingId, type GameSession, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -10,7 +10,9 @@ import { battleFrames, battleScreen } from './screens/battle';
 import {
   armyScreen, campaignScreen, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
 } from './screens/screens';
-import { consortsScreen, courtScreen, heroesScreen, personSheet, talkSheet, type PersonId } from './screens/court';
+import {
+  consortsScreen, courtScreen, heroesScreen, judgeSheet, personSheet, talkSheet, verdictSheet, type Heard, type PersonId,
+} from './screens/court';
 import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
 import { noticeText, refusalText, span } from './text';
 
@@ -21,6 +23,7 @@ type Layer =
   | { readonly kind: 'building'; readonly id: GameBuildingId } | { readonly kind: 'resource'; readonly id: ResourceId }
   | { readonly kind: 'people' } | { readonly kind: 'prep'; readonly stage: number } | { readonly kind: 'welcome'; readonly data: WelcomeBack }
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly step: number }
+  | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
   | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
@@ -33,6 +36,7 @@ export class App {
   private count = 0;
   private army: TroopCounts = { bantay: 0, talim: 0, mamamana: 0, sagwan: 0 };
   private formation: FormationId = 'hanay';
+  private choice: number | null = null;
   private report: BattleReport | null = null;
   private frames: ReturnType<typeof battleFrames> = [];
   private frame = 0;
@@ -115,6 +119,16 @@ export class App {
       case 'building': this.open({ kind: 'building', id: a as GameBuildingId }); break;
       case 'resource': this.open({ kind: 'resource', id: a as ResourceId }); break;
       case 'person': this.open({ kind: 'person', id: a as PersonId }); break;
+      case 'judge': if (this.top()?.kind === 'verdict') this.layers.pop(); this.choice = null; this.open({ kind: 'judge' }); break;
+      case 'choose-verdict': this.choice = Number(a); break;
+      case 'verdict': {
+        const option = Number(b);
+        const r = this.game.judge(a, option);
+        if (!this.did(r) || !r.ok) break;
+        this.layers.pop();
+        this.open({ kind: 'verdict', heard: { id: a as PetitionId, option, verdict: r.verdict } });
+        break;
+      }
       case 'talk': this.layers.pop(); this.open({ kind: 'talk', step: 0 }); break;
       case 'say': this.layers.pop(); this.open({ kind: 'talk', step: Number(a) }); break;
       case 'people': this.open({ kind: 'people' }); break;
@@ -268,6 +282,8 @@ export class App {
     if (top?.kind === 'building') sheet = buildingSheet(v, top.id);
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
     else if (top?.kind === 'person') sheet = personSheet(top.id, { ...game.commander.attributes });
+    else if (top?.kind === 'judge') sheet = judgeSheet(v, this.choice);
+    else if (top?.kind === 'verdict') sheet = verdictSheet(v, top.heard);
     else if (top?.kind === 'talk') sheet = talkSheet(top.step);
     else if (top?.kind === 'people') sheet = peopleSheet(v);
     else if (top?.kind === 'prep') sheet = prepSheet(v, top.stage, this.army, this.formation, this.prep(top.stage));

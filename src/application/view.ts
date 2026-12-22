@@ -1,9 +1,11 @@
 import type { FormationId, TroopCounts, TroopType } from '../content/battle/types';
+import type { PetitionId } from '../content/court/petitions';
+import type { JudgmentOption } from '../content/court/types';
 import type { ResourceId } from '../content/economy/types';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_BONUSES, NO_TROOPS, TROOP_TYPES, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
-  consumptionPerHour, firstClearReward, kingdomLevel, offlineCapMs, populationCap, productionPerHour, shortfall,
+  consumptionPerHour, currentPetition, firstClearReward, kingdomLevel, offlineCapMs, optionRefusal, populationCap, productionPerHour, shortfall,
   simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Commander, type Refusal, type StageReward,
 } from '../core/index';
@@ -41,6 +43,12 @@ export interface KingdomView {
     readonly firstMuster: { readonly troops: TroopCounts; readonly cost: Cost } | null;
   };
   readonly inventory: SaveDocument['inventory'];
+  readonly court: {
+    readonly open: boolean; readonly unlockKL: number; readonly habag: number; readonly limit: number; readonly waiting: number;
+    /** null while locked or full. */
+    readonly nextSeconds: number | null;
+    readonly petition: { readonly id: PetitionId; readonly options: readonly (JudgmentOption & { readonly refusal: Refusal | null })[] } | null;
+  };
   readonly stages: readonly { readonly stage: number; readonly stars: number; readonly unlocked: boolean }[];
   /** UI §22: warn before spending the last Bakal while the Minahan cannot be built yet. */
   readonly bakalReserve: number;
@@ -81,6 +89,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument, commander: Comman
   const eat = consumptionPerHour(rules.economy, d.economy);
   const kl = kingdomLevel(d);
   const muster = { ...NO_TROOPS, ...rules.firstMuster };
+  const petition = currentPetition(rules, d);
   const heals = d.army.wounded.map((w) => w.readyUtcMs);
   return {
     kingdomLevel: kl,
@@ -106,6 +115,13 @@ export function kingdomView(rules: GameRules, d: SaveDocument, commander: Comman
         },
       };
     }),
+    court: {
+      open: kl >= rules.court.unlockKL, unlockKL: rules.court.unlockKL, habag: d.court.habag, limit: rules.court.axisLimit,
+      waiting: d.court.waiting, nextSeconds: d.court.nextPetitionUtcMs === null ? null : secondsLeft(d.court.nextPetitionUtcMs, now),
+      petition: petition && {
+        id: petition.id as PetitionId, options: petition.options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })),
+      },
+    },
     army: {
       available: d.army.available, wounded: woundedTotal(d), cap: armyCap(rules, d, commander),
       nextHealSeconds: heals.length > 0 ? secondsLeft(Math.min(...heals), now) : null,

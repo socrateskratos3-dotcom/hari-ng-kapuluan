@@ -5,6 +5,7 @@ import { GAME_RULES } from '../../content/game/rules';
 import { BAGWIS_ACTIVE, BAGWIS_ATTRIBUTES } from '../../content/heroes/bagwis';
 import type { TroopCounts } from '../../content/battle/types';
 import { migrateV1ToV2 } from '../../infrastructure/migrations/v1-to-v2';
+import { migrateV2ToV3 } from '../../infrastructure/migrations/v2-to-v3';
 import { MemoryBlobStore } from '../../infrastructure/persistence/memory-blob-store';
 import { SaveGenerationStore } from '../../infrastructure/persistence/save-generations';
 import { WebCryptoHasher } from '../../infrastructure/persistence/sha256-hasher';
@@ -27,7 +28,7 @@ export const levels = (d: SaveDocument, b: Partial<SaveDocument['economy']['buil
 export function repo(store: BlobStore = new MemoryBlobStore()): SaveGenerationStore<SaveDocument> {
   return new SaveGenerationStore<SaveDocument>({
     store, hasher: new WebCryptoHasher(), currentSchemaVersion: SAVE_SCHEMA_VERSION,
-    migrations: { 1: migrateV1ToV2(G) }, validate: (r) => parseSaveDocument(r, G),
+    migrations: { 1: migrateV1ToV2(G), 2: migrateV2ToV3 }, validate: (r) => parseSaveDocument(r, G),
   });
 }
 export function harness(store: BlobStore = new MemoryBlobStore()) {

@@ -1,7 +1,7 @@
 import type { TroopCounts } from '../../content/battle/types';
 import type { GameBuildingId, GameRules } from '../../content/game/types';
 import {
-  NO_TROOPS, addTroops, completeTraining, completeUpgrade, offlineCapMs, recoverWounded, resolveElapsed, settle,
+  NO_TROOPS, addTroops, arrivePetitions, completeTraining, completeUpgrade, offlineCapMs, recoverWounded, resolveElapsed, settle,
   type ProductionBonuses,
 } from '../../core/index';
 import type { SaveDocument } from '../save-document';
@@ -14,6 +14,8 @@ export interface SettleKingdomResult {
   readonly built: { readonly building: GameBuildingId; readonly level: number } | null;
   readonly trained: TroopCounts | null;
   readonly healed: TroopCounts;
+  /** Petitioners who arrived. */
+  readonly petitions: number;
 }
 
 /** Next queue completion after `from` and not after `to`; overdue ones count as `from`. */
@@ -35,7 +37,7 @@ export function settleKingdom(
   doc: SaveDocument, nowUtcMs: number, rules: GameRules, bonuses: ProductionBonuses,
 ): SettleKingdomResult {
   const { elapsedMs, clockWentBackwards } = resolveElapsed(doc.lastSavedUtcMs, nowUtcMs);
-  const none = { built: null, trained: null, healed: NO_TROOPS };
+  const none = { built: null, trained: null, healed: NO_TROOPS, petitions: 0 };
   if (clockWentBackwards) {
     return { document: { ...doc, clockChangeFlag: true }, elapsedMs: 0, creditedMs: 0, clockWentBackwards: true, ...none };
   }
@@ -59,7 +61,7 @@ export function settleKingdom(
     passTo(at);
     if (d.builder && d.builder.endUtcMs <= at) {
       built = { building: d.builder.building, level: d.builder.toLevel };
-      d = completeUpgrade(rules, d);
+      d = arrivePetitions(rules, completeUpgrade(rules, d), at);
     }
     if (d.training && d.training.endUtcMs <= at) {
       trained = d.training.troops;
@@ -70,5 +72,9 @@ export function settleKingdom(
     healed = addTroops(healed, r.healed);
   }
   passTo(nowUtcMs);
-  return { document: { ...d, lastSavedUtcMs: nowUtcMs }, elapsedMs, creditedMs, clockWentBackwards: false, built, trained, healed };
+  d = arrivePetitions(rules, d, nowUtcMs);
+  return {
+    document: { ...d, lastSavedUtcMs: nowUtcMs }, elapsedMs, creditedMs, clockWentBackwards: false, built, trained, healed,
+    petitions: d.court.waiting - doc.court.waiting,
+  };
 }
