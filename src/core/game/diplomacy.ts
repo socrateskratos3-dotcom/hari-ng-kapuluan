@@ -5,6 +5,7 @@ import { trySpend } from '../economy/rates';
 import { aptitude } from './heirs';
 import { commanderFor, heroBusy } from './leader';
 import { countMission } from './missions';
+import { countBond } from './week';
 import { heroJoined } from './posts';
 import { buildingLevel, capOf, kingdomLevel, shortfall, type GameState, type Outcome, type Refusal } from './state';
 
@@ -41,7 +42,7 @@ export function tieStatus(rules: GameRules, ugnayan: number): TieStatus {
 export const tieRoom = (rules: GameRules, t: Tie): number => Math.max(0, Math.min(rules.diplomacy.dailyGain - t.gained, rules.diplomacy.limit - t.ugnayan));
 
 const withTie = <S extends GameState>(s: S, f: FactionId, c: Partial<Tie>): S =>
-  ({ ...s, ties: { ...s.ties, [f]: { ...s.ties[f], contactDay: s.sweep.dayIndex, ...c } } });
+  countBond({ ...s, ties: { ...s.ties, [f]: { ...s.ties[f], contactDay: s.sweep.dayIndex, ...c } } }, f, (c.ugnayan ?? s.ties[f].ugnayan) - s.ties[f].ugnayan);
 const LIMIT: Refusal = { ok: false, code: 'DAILY_LIMIT' };
 function closed(rules: GameRules, s: GameState, f: FactionId): Refusal | null {
   if (!Object.hasOwn(rules.diplomacy.specialty, f)) return { ok: false, code: 'NOT_READY' };

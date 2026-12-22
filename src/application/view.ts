@@ -8,12 +8,12 @@ import type { ConsortId, Scene } from '../content/court/consorts';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
-import type { ChestReward, MissionId } from '../content/game/missions';
+import type { ChestReward, MissionId, WeeklyId } from '../content/game/missions';
 import type { FactionId, House, RequestDef, TradeGood, TrialId } from '../content/game/diplomacy';
 import type { DestinationDef, DestinationId, Season, ShipKind } from '../content/game/sea';
 import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
-import {
+import { daysToNewWeek, loginReady, weeklyOpen, weeklyProgress,
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
@@ -135,8 +135,13 @@ export interface KingdomView {
     readonly unlockKL: number; readonly points: number; readonly pointsEach: number; readonly resetSeconds: number;
     readonly list: readonly { readonly id: MissionId; readonly progress: number; readonly target: number; readonly done: boolean; readonly claimed: boolean }[];
     readonly chests: readonly { readonly at: number; readonly reward: ChestReward; readonly state: 'locked' | 'ready' | 'open' }[];
-    /** Things to claim now. */
+    /** Daily things to claim now. */
     readonly ready: number;
+    readonly week: {
+      readonly resetSeconds: number; readonly reward: ChestReward; readonly ready: number;
+      readonly list: readonly { readonly id: WeeklyId; readonly progress: number; readonly target: number; readonly state: 'locked' | 'open' | 'ready' | 'claimed'; readonly needsKL: number; readonly needs: GameBuildingId | null }[];
+    };
+    readonly login: { readonly ready: boolean; readonly days: readonly { readonly reward: ChestReward; readonly state: 'taken' | 'today' | 'later' }[] };
   };
   /** Rewarded repeat wins left, and when more come. */
   readonly repeat: { readonly left: number; readonly perDay: number; readonly max: number; readonly resetSeconds: number };
@@ -259,7 +264,18 @@ function missionsView(rules: GameRules, d: SaveDocument, resetSeconds: number): 
   const points = missionPoints(rules, d);
   const list = d.missions.list.map((m) => ({ ...m, target: pool[m.id].target, done: m.progress >= pool[m.id].target }));
   const boxes = chests.map((c) => ({ ...c, state: d.missions.chests.includes(c.at) ? 'open' as const : points >= c.at ? 'ready' as const : 'locked' as const }));
-  return { unlockKL, points, pointsEach, resetSeconds, list, chests: boxes, ready: list.filter((m) => m.done && !m.claimed).length + boxes.filter((c) => c.state === 'ready').length };
+  const { weekly, login } = rules.missions;
+  const jobs = (Object.keys(weekly.pool) as WeeklyId[]).map((id) => {
+    const { target, needsKL, needs = null } = weekly.pool[id];
+    const progress = Math.min(target, weeklyProgress(d.week, id));
+    const state = d.week.claimed.includes(id) ? 'claimed' as const : !weeklyOpen(rules, d, id) ? 'locked' as const : progress >= target ? 'ready' as const : 'open' as const;
+    return { id, progress, target, state, needsKL, needs };
+  });
+  const ready = loginReady(d);
+  const taken = !ready && d.login.day === 0 ? login.length : d.login.day;
+  const week = { resetSeconds: resetSeconds + daysToNewWeek(d.sweep.dayIndex) * 86_400, reward: weekly.reward, ready: jobs.filter((j) => j.state === 'ready').length, list: jobs };
+  const days = login.map((reward, i) => ({ reward, state: i < taken ? 'taken' as const : ready && i === taken ? 'today' as const : 'later' as const }));
+  return { unlockKL, points, pointsEach, resetSeconds, list, chests: boxes, week, login: { ready, days }, ready: list.filter((m) => m.done && !m.claimed).length + boxes.filter((c) => c.state === 'ready').length };
 }
 
 const refusalOf = (r: Refusal | { ok: true }): Refusal | null => (r.ok ? null : r);

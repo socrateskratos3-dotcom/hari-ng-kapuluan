@@ -7,6 +7,7 @@ import { createPrng } from '../battle/prng';
 import { trySpend } from '../economy/rates';
 import { commanderFor, heroBusy } from './leader';
 import { countMission, type Granted } from './missions';
+import { countVoyage } from './week';
 import { heroJoined } from './posts';
 import { buildingLevel, earn, shortfall, type GameState, type Outcome } from './state';
 
@@ -93,5 +94,5 @@ export function welcomeShip<S extends GameState>(rules: GameRules, s: S, id: num
   const fragments = extra?.fragments ?? 0;
   const durability = ship.durability - rules.sea.wear[success ? 'success' : 'failure'];
   const next = withShip({ ...s, economy, inventory, summon: { ...s.summon, fragments: s.summon.fragments + fragments } }, { ...ship, durability, voyage: null });
-  return { ok: true, state: { ...next, sea: { ...next.sea, fragments: s.sea.fragments + fragments } }, landing: { to, captain, success, granted: { resources: credited, items: got }, fragments, durability } };
+  return { ok: true, state: countVoyage({ ...next, sea: { ...next.sea, fragments: s.sea.fragments + fragments } }), landing: { to, captain, success, granted: { resources: credited, items: got }, fragments, durability } };
 }

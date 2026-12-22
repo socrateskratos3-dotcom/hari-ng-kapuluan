@@ -91,7 +91,7 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - PROVISIONAL deviation: SYS §4 and §22 suggest Fragments belong to one hero each. The game keeps one shared count, so any hero can use any Fragments; otherwise the story heroes, who are never summoned, could not gain stars.
 - Daily missions follow SYS §24 and Decision 15: from Kingdom 2, five missions a day, 20 points each, chests at 20/40/60/80/100, 04:00 reset on the repeat-reward day index, owed rewards given once at the reset.
 - Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other five waited; equipment and expeditions have joined the pool since. Trade, envoys and gifts have now joined too, so all twelve can be drawn.
-- Medium and Large Aral work. Perlas are counted but have no use yet. The 30 Ruler XP per mission waits for Ruler Level. Weekly missions and the login calendar are not built.
+- Medium and Large Aral work. Perlas are counted but have no use yet. The 30 Ruler XP per mission waits for Ruler Level. Weekly missions and the login calendar came later (below).
 - Save version 15.
 
 ### Skill levels and command skills (PROVISIONAL — NOT CANON where marked)
@@ -191,6 +191,14 @@ Approved by the project owner. This opens part of the multiplayer that SYS §29 
 - The server takes both armies from what it has stored, and players send only their choice of troops and formation. The defender wins a tie (Decision 23).
 - PROVISIONAL — NOT CANON: nobody loses troops or resources; only ranked kingdoms take part; a defending army keeps the strength it had when it was chosen; three rulers are offered, at most 3 Kingdom Levels away; 5 battles a day, one against each ruler; a day begins at 04:00 Philippine time; everyone starts each month at 1,000 points; a win gives 5 to 40 points and a defeat costs up to 20, by the difference in points, and the defender gains or loses up to 20; the titles Champion, Master and Veteran of the Arena.
 - A careful forgery within the limits of its Kingdom Level is not caught, so the Arena gives no resources or heroes.
+
+### Weekly missions and the login calendar
+
+Approved by the project owner. Save schema v24. Built from SYS §24: win 15 battles, complete 10 expeditions, raise any Ugnayan by 20, each for 1 Panawagan Token and 100 Dangal; a seven-day calendar that pauses on a missed day, with 1 Panawagan on Day 7. The pages are Daily, Weekly and Login (UI §19).
+
+- PROVISIONAL — NOT CANON, as SYS §24 leaves these open: a week begins on Monday at 04:00 on the daily-mission day index; finished weekly missions are paid when the new week begins if the player forgot to claim; battles open at Kingdom 2, expeditions with Pantalan, Ugnayan at Kingdom 3.
+- PROVISIONAL — NOT CANON: repeat wins count and Arena battles do not; an expedition counts when the ship is welcomed home, even after a failed voyage; Ugnayan is what was gained this week with the best single people, so later losses do not lower it.
+- PROVISIONAL — NOT CANON: the gifts of Days 1 to 6 (200 Ginto, 300 Palay, 1 Medium Aral, 200 Kahoy, 2 Husay, 1 Large Aral), and the calendar begins again after Day 7. They are small because Decision 12 allows no login requirement. Nothing can be had only from the calendar.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

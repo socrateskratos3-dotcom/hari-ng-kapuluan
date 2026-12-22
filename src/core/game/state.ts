@@ -7,6 +7,7 @@ import { newGear, type GearState } from './gear';
 import { newSea, type SeaState } from './sea';
 import { newTies, newTrade, type Ties, type TradeState } from './diplomacy';
 import { newMissions, type MissionsState } from './missions';
+import { NEW_LOGIN, NEW_WEEK, type LoginState, type WeekState } from './week';
 import type { ItemId } from '../../content/game/missions';
 import { FIRST_SKILLS } from './hero-skill';
 import { newSummon, type SummonState } from './summon';
@@ -67,6 +68,8 @@ export interface GameState {
   readonly trade: TradeState;
   readonly summon: SummonState;
   readonly missions: MissionsState;
+  readonly week: WeekState;
+  readonly login: LoginState;
   /** Daily Sweep Allowance, shared by Sweep and manual replays. */
   readonly sweep: SweepState;
 }
@@ -167,7 +170,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     choices: { rations: null, aid: null }, ending: null,
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed), gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
     heroSkills: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])) as GameState['heroSkills'],
     heroStars: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])) as Record<HeroId, number>,
     heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,

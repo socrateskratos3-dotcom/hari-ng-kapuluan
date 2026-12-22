@@ -5,16 +5,16 @@ import type { BuildingId, ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
 import type { Aptitude } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
-import type { MissionId } from '../content/game/missions';
+import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
-import {
+import { weeklyProgress,
   APTITUDES, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
 /** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. */
-export const SAVE_SCHEMA_VERSION = 23;
+export const SAVE_SCHEMA_VERSION = 24;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -78,7 +78,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   const isRanks = (v: unknown, of: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => (v as TroopCounts[])[0]![t] + (v as TroopCounts[])[1]![t] <= (of[t] as number));
@@ -161,6 +161,11 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
         (!m.claimed || m.progress === pool[m.id as MissionId].target)) || new Set(missions.list.map((m) => (m as { id: string }).id)).size !== missions.list.length) return fail('missions');
   const points = missions.list.filter((m) => (m as { claimed: boolean }).claimed).length * pointsEach;
   if (new Set(missions.chests).size !== missions.chests.length || !missions.chests.every((c) => chests.some((x) => x.at === c) && (c as number) <= points)) return fail('missions');
+  const { weekly, login: gifts } = rules.missions;
+  if (!isRec(week) || !isCount(week.wins) || !isCount(week.voyages) || !isRec(week.bonds) || !Array.isArray(week.claimed) || new Set(week.claimed).size !== week.claimed.length ||
+      !Object.entries(week.bonds).every(([f, n]) => factionIds(rules).includes(f as FactionId) && typeof n === 'number' && Number.isFinite(n) && n > 0) ||
+      !week.claimed.every((id) => typeof id === 'string' && Object.hasOwn(weekly.pool, id) && weeklyProgress(g.week, id as WeeklyId) >= weekly.pool[id as WeeklyId].target)) return fail('week');
+  if (!isRec(login) || !isCount(login.day) || login.day >= gifts.length || !(login.last === null ? login.day === 0 : Number.isInteger(login.last) && (login.last as number) <= g.sweep.dayIndex)) return fail('login');
   const captains = g.sea.ships.flatMap((x) => (x.voyage ? [x.voyage.captain] : []));
   if (captains.length > voyageSlots(rules, g) || new Set(captains).size !== captains.length || !captains.every((h) => heroJoined(rules.heroes, g, h))) return fail('sea');
   const envoys = Object.values(g.ties).flatMap((t) => (t.envoy ? [t.envoy.hero] : []));

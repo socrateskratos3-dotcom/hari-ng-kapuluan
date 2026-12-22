@@ -171,7 +171,7 @@ export const rewardText = (r: { readonly resources: Cost; readonly items: Grante
 ].join(', ');
 
 export function noticeText(n: Notice): string {
-  if (n.type === 'chests') return `Yesterday’s mission chests: ${rewardText(n.granted)}`;
+  if (n.type === 'chests') return `Your finished missions gave you: ${rewardText(n.granted)}`;
   if (n.type === 'envoyHome') return `${HERO[n.hero]} is home with news`;
   if (n.type === 'shipReady') return 'Your new ship is ready';
   if (n.type === 'shipHome') return `${HERO[n.captain]} is home from the sea`;

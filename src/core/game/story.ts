@@ -1,3 +1,4 @@
+import { countBond } from './week';
 import type { ChoiceId } from '../../content/game/story';
 import type { GameRules } from '../../content/game/types';
 import { optionRefusal, type Verdict } from './court';
@@ -25,7 +26,7 @@ export function decide<S extends GameState>(rules: GameRules, s: S, id: ChoiceId
   const max = rules.diplomacy.limit;
   const ties = !o.ugnayan ? s.ties : Object.fromEntries(factionIds(rules).map((f) => [f, { ...s.ties[f], contactDay: s.sweep.dayIndex, ugnayan: Math.min(max, Math.max(-max, s.ties[f].ugnayan + o.ugnayan!)) }])) as unknown as Ties;
   return {
-    ok: true, state: { ...s, economy, ties, court: { ...s.court, habag }, choices: { ...s.choices, [id]: option } },
+    ok: true, state: factionIds(rules).reduce((g, f) => countBond(g, f, ties[f].ugnayan - s.ties[f].ugnayan), { ...s, economy, ties, court: { ...s.court, habag }, choices: { ...s.choices, [id]: option } }),
     verdict: { habag: habag - s.court.habag, paid: o.cost ?? {}, gained: credited },
   };
 }

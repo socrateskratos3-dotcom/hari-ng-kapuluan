@@ -3,12 +3,12 @@ import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type ArenaResult, type ArenaRival, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type OnlineProblem, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type ArenaResult, type ArenaRival, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
 import { preloadBattle } from './art';
-import { missionsSheet } from './screens/missions';
+import { missionsSheet, type MissionTab } from './screens/missions';
 import { calledSheet, summonSheet } from './screens/summon';
 import { plain, button, icon, note } from './components/parts';
 import { morph } from './components/morph';
@@ -43,7 +43,7 @@ type Layer =
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
   | { readonly kind: 'sea' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
-  | { readonly kind: 'missions' } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
+  | { readonly kind: 'missions'; readonly tab: MissionTab } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'arena' } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking' } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
@@ -272,7 +272,14 @@ export class App {
       case 'ranking-name': this.ranking = { ...this.ranking, naming: true, problem: null }; break;
       case 'ranking-join': { const n = this.typedName(); void this.askRanking((r) => r.join(n)); break; }
       case 'ranking-leave': void this.askRanking((r) => r.leave()); break;
-      case 'missions': this.open({ kind: 'missions' }); break;
+      case 'missions': this.open({ kind: 'missions', tab: kingdomView(this.game.rules, this.game.document).missions.list.length === 0 ? 'login' : 'daily' }); break;
+      case 'missions-tab': {
+        const l: Layer = { kind: 'missions', tab: a as MissionTab };
+        if (this.top()?.kind === 'missions') this.layers[this.layers.length - 1] = l; else this.open(l);
+        break;
+      }
+      case 'weekly': { const r = this.game.claimWeekly(a as WeeklyId); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'nothing. Your storage is full'}` : undefined); break; }
+      case 'login-gift': { const r = this.game.claimLogin(); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'nothing. Your storage is full'}` : undefined); break; }
       case 'claim': this.did(this.game.claimMission(a as MissionId), '20 points'); break;
       case 'chest': { const r = this.game.claimChest(Number(a)); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'nothing. Your storage is full'}` : undefined); break; }
       case 'claim-all': { const r = this.game.claimAll(); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'mission points'}` : undefined); break; }
@@ -621,7 +628,7 @@ export class App {
       sheet = arenaPrepSheet(v, top.rival, this.army, this.formation, marchView(game.rules, d), arenaRefusal(game.rules, d, { troops: this.army, formation: this.formation }), this.arena);
     }
     else if (top?.kind === 'ranking') sheet = rankingSheet(this.ranking, this.typedName());
-    else if (top?.kind === 'missions') sheet = missionsSheet(v);
+    else if (top?.kind === 'missions') sheet = missionsSheet(v, top.tab);
     else if (top?.kind === 'summon') sheet = summonSheet(v);
     else if (top?.kind === 'called') sheet = calledSheet(v, top.called);
     else if (top?.kind === 'posts') sheet = postsSheet(v);

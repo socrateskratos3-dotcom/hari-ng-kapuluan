@@ -43,6 +43,7 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   if (open) return [DECISION[open.id].title, `decide:${open.id}`, 'Decide'];
   const asks = v.neighbors.list.find((f) => f.request && !f.request.refusal);
   if (v.missions.ready > 0) return ['You finished a daily mission. Your reward is waiting.', 'missions', 'Claim'];
+  if (v.missions.week.ready > 0) return ['You finished a weekly mission. Your reward is waiting.', 'missions-tab:weekly', 'Claim'];
   if (asks) return [`${FOLK[asks.id].name} asks for your help.`, `folk:${asks.id}`, 'Listen'];
   const best = [...v.army.ranks].reverse().find((x) => x.open)!;
   if (best.rank > 1 && !v.army.training && TROOP_TYPES.every((t) => (v.army.byRank[t][best.rank - 1] ?? 0) === 0) && troopTotal(v.army.wounded) === 0) return [`Your Sanayan can train rank ${best.rank} troops now.`, 'army', 'Train'];

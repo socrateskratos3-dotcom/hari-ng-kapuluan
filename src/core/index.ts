@@ -27,3 +27,4 @@ export * from './game/story';
 export * from './game/finale';
 export * from './game/ranks';
 export * from './game/missions';
+export * from './game/week';

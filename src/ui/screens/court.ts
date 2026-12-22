@@ -1,3 +1,4 @@
+import { missionsReady } from './missions';
 import { ENDING } from '../finale-text';
 import type { ChoiceId } from '../../application';
 import { DECISION } from '../story-text';
@@ -28,11 +29,12 @@ export function courtScreen(v: KingdomView, online = false): string {
   const door = (act: string, ic: string, name: string, about: string): string =>
     `<button type="button" class="door" data-act="${act}">${icon(ic, 26, 'gold')}<span><b>${name}</b><small>${about}</small></span></button>`;
   const m = v.missions;
+  const ready = missionsReady(m);
   return `<div class="court">${painting('throneRoom', 'hall')}<div class="throne"><h2>Throne room</h2><small>Early test version</small>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}</div>
     <div class="dock">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
     <div class="doors">${door('posts', 't-heroes', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`)}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
     ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door(`person:${her}`, 'i-people', CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : h.scene && !h.needs ? 'Waits to speak' : trustWord(h))}
-    ${door('missions', 'i-star', m.ready > 0 ? `Missions (${m.ready})` : 'Missions', m.list.length === 0 ? `From Kingdom ${m.unlockKL}` : m.ready > 0 ? 'Claim your reward' : `${m.points} of 100 points`)}${door('neighbors', 'i-people', 'Neighbors', !v.neighbors.open ? `From Kingdom ${v.neighbors.unlockKL}` : v.neighbors.list.some((f) => f.envoy?.secondsLeft === 0) ? 'An envoy has news' : v.neighbors.list.some((f) => f.request) ? 'Someone asks for help' : 'Gifts and envoys')}${door('trade', 't-campaign', 'Trade', v.trade.slots.length === 0 ? 'Needs a Pantalan' : v.trade.slots.some((x) => x.restSeconds === 0 && x.left >= 1) ? 'A trader is ready' : 'Traders are resting')}
+    ${door('missions', 'i-star', ready > 0 ? `Missions (${ready})` : 'Missions', m.ready + m.week.ready > 0 ? 'Claim your reward' : ready > 0 ? 'A gift for today' : m.list.length === 0 ? `From Kingdom ${m.unlockKL}` : `${m.points} of 100 points`)}${door('neighbors', 'i-people', 'Neighbors', !v.neighbors.open ? `From Kingdom ${v.neighbors.unlockKL}` : v.neighbors.list.some((f) => f.envoy?.secondsLeft === 0) ? 'An envoy has news' : v.neighbors.list.some((f) => f.request) ? 'Someone asks for help' : 'Gifts and envoys')}${door('trade', 't-campaign', 'Trade', v.trade.slots.length === 0 ? 'Needs a Pantalan' : v.trade.slots.some((x) => x.restSeconds === 0 && x.left >= 1) ? 'A trader is ready' : 'Traders are resting')}
     ${door('tab:more', 't-more', 'More', online ? 'Ranking and account' : 'Save and settings')}</div></div></div>`;
 }
 

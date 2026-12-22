@@ -15,6 +15,7 @@ import { roleBonus } from './heirs';
 import { addHeroXp, heroLevel } from './hero-level';
 import { commanderFor, heroBusy, lieutenantsReady } from './leader';
 import { countMission } from './missions';
+import { countWin } from './week';
 import { postBonuses } from './posts';
 import {
   NO_TROOPS, addTroops, buildingLevel, earn, kingdomLevel, shortfall, troopTotal,
@@ -218,7 +219,7 @@ export function fightStage<G extends GameState>(
   const drop = r && best === 0 ? dropGear(rules, state) : null;
   if (drop) state = drop.state;
   state = {
-    ...countMission(rules, state, 'win', result.stars > 0 ? 1 : 0),
+    ...(result.stars > 0 ? countWin(countMission(rules, state, 'win', 1)) : state),
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };

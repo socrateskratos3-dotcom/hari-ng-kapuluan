@@ -1235,6 +1235,57 @@ var MISSION_RULES = {
 				}
 			}
 		}
+	],
+	weekly: {
+		pool: {
+			win: {
+				target: 15,
+				needsKL: 2
+			},
+			expedition: {
+				target: 10,
+				needsKL: 2,
+				needs: "pantalan"
+			},
+			bond: {
+				target: 20,
+				needsKL: 3
+			}
+		},
+		reward: {
+			resources: { dangal: 100 },
+			items: { panawagan: 1 }
+		}
+	},
+	login: [
+		{
+			resources: { ginto: 200 },
+			items: {}
+		},
+		{
+			resources: { palay: 300 },
+			items: {}
+		},
+		{
+			resources: {},
+			items: { aralMedium: 1 }
+		},
+		{
+			resources: { kahoy: 200 },
+			items: {}
+		},
+		{
+			resources: {},
+			items: { husay: 2 }
+		},
+		{
+			resources: {},
+			items: { aralLarge: 1 }
+		},
+		{
+			resources: {},
+			items: { panawagan: 1 }
+		}
 	]
 };
 // src/content/game/sea.ts
@@ -2385,6 +2436,18 @@ function commanderFor(rules, s, id) {
 var heroBusy = (s, id) => postOf(s, id) !== null || tutorOf(s, id) !== null || isAway(s, id);
 /** The lieutenants who fight now: SYS §13 keeps those with a court duty away. */
 var lieutenantsReady = (s) => s.lieutenants.filter((id) => !heroBusy(s, id));
+// src/core/game/week.ts
+var NEW_WEEK = {
+	wins: 0,
+	voyages: 0,
+	bonds: {},
+	claimed: []
+};
+var NEW_LOGIN = {
+	day: 0,
+	last: null
+};
+var weeklyProgress = (w, id) => id === "win" ? w.wins : id === "expedition" ? w.voyages : Math.max(0, ...Object.values(w.bonds));
 // src/core/game/diplomacy.ts
 var factionIds = (rules) => Object.keys(rules.diplomacy.specialty);
 var STRANGER_TIE = {
@@ -2565,6 +2628,8 @@ function createInitialGameState(rules, economy, battleSeed) {
 		lieutenants: [],
 		summon: newSummon(battleSeed),
 		missions: newMissions(battleSeed),
+		week: NEW_WEEK,
+		login: NEW_LOGIN,
 		gear: newGear(battleSeed),
 		sea: newSea(battleSeed),
 		ties: newTies(rules),
@@ -2737,7 +2802,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 23) fail("unexpected schemaVersion");
+	if (schemaVersion !== 24) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -2760,7 +2825,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -2832,6 +2897,9 @@ function parseGame(raw, rules, economy, fail) {
 	if (!isRec(missions) || !Array.isArray(missions.list) || !Array.isArray(missions.chests) || !isCount(missions.seed) || missions.seed > 0xffffffff || ![0, perDay].includes(missions.list.length) || !missions.list.every((m) => isRec(m) && typeof m.id === "string" && Object.hasOwn(pool, m.id) && typeof m.progress === "number" && m.progress >= 0 && m.progress <= pool[m.id].target && typeof m.claimed === "boolean" && (!m.claimed || m.progress === pool[m.id].target)) || new Set(missions.list.map((m) => m.id)).size !== missions.list.length) return fail("missions");
 	const points = missions.list.filter((m) => m.claimed).length * pointsEach;
 	if (new Set(missions.chests).size !== missions.chests.length || !missions.chests.every((c) => chests.some((x) => x.at === c) && c <= points)) return fail("missions");
+	const { weekly, login: gifts } = rules.missions;
+	if (!isRec(week) || !isCount(week.wins) || !isCount(week.voyages) || !isRec(week.bonds) || !Array.isArray(week.claimed) || new Set(week.claimed).size !== week.claimed.length || !Object.entries(week.bonds).every(([f, n]) => factionIds(rules).includes(f) && typeof n === "number" && Number.isFinite(n) && n > 0) || !week.claimed.every((id) => typeof id === "string" && Object.hasOwn(weekly.pool, id) && weeklyProgress(g.week, id) >= weekly.pool[id].target)) return fail("week");
+	if (!isRec(login) || !isCount(login.day) || login.day >= gifts.length || !(login.last === null ? login.day === 0 : Number.isInteger(login.last) && login.last <= g.sweep.dayIndex)) return fail("login");
 	const captains = g.sea.ships.flatMap((x) => x.voyage ? [x.voyage.captain] : []);
 	if (captains.length > voyageSlots(rules, g) || new Set(captains).size !== captains.length || !captains.every((h) => heroJoined(rules.heroes, g, h))) return fail("sea");
 	const envoys = Object.values(g.ties).flatMap((t) => t.envoy ? [t.envoy.hero] : []);
@@ -3164,6 +3232,17 @@ var migrateV22ToV23 = (raw) => {
 		ending: d.ending ?? null
 	};
 };
+// src/infrastructure/migrations/v23-to-v24.ts
+/** v24 adds the weekly missions and the login calendar, both at their start. */
+var migrateV23ToV24 = (raw) => {
+	const d = raw;
+	return {
+		...d,
+		schemaVersion: 24,
+		week: d.week ?? NEW_WEEK,
+		login: d.login ?? NEW_LOGIN
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -3187,7 +3266,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	19: migrateV19ToV20(rules),
 	20: migrateV20ToV21,
 	21: migrateV21ToV22,
-	22: migrateV22ToV23
+	22: migrateV22ToV23,
+	23: migrateV23ToV24
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -3364,7 +3444,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 23,
+		currentSchemaVersion: 24,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});
