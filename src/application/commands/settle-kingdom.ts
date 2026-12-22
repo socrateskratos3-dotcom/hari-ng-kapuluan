@@ -1,0 +1,74 @@
+import type { TroopCounts } from '../../content/battle/types';
+import type { GameBuildingId, GameRules } from '../../content/game/types';
+import {
+  NO_TROOPS, addTroops, completeTraining, completeUpgrade, offlineCapMs, recoverWounded, resolveElapsed, settle,
+  type ProductionBonuses,
+} from '../../core/index';
+import type { SaveDocument } from '../save-document';
+
+export interface SettleKingdomResult {
+  readonly document: SaveDocument;
+  readonly elapsedMs: number;
+  readonly creditedMs: number;
+  readonly clockWentBackwards: boolean;
+  readonly built: { readonly building: GameBuildingId; readonly level: number } | null;
+  readonly trained: TroopCounts | null;
+  readonly healed: TroopCounts;
+}
+
+/** Next queue completion after `from` and not after `to`; overdue ones count as `from`. */
+function nextEventAt(d: SaveDocument, from: number, to: number): number | undefined {
+  const times = d.army.wounded.map((w) => w.readyUtcMs);
+  if (d.builder) times.push(d.builder.endUtcMs);
+  if (d.training) times.push(d.training.endUtcMs);
+  const due = times.filter((t) => t <= to);
+  return due.length > 0 ? Math.max(from, Math.min(...due)) : undefined;
+}
+
+/**
+ * Advances the whole kingdom to `nowUtcMs` (Decisions 12, 14; SYS §27). Time is cut at every queue completion, so a
+ * building only produces, and trained troops only eat, from the moment they are ready. The offline credit limit
+ * (Kamalig level at departure) covers the first part of the absence; queues always run in real time.
+ * Backward clock: zero credit, flag set, `lastSavedUtcMs` is never lowered.
+ */
+export function settleKingdom(
+  doc: SaveDocument, nowUtcMs: number, rules: GameRules, bonuses: ProductionBonuses,
+): SettleKingdomResult {
+  const { elapsedMs, clockWentBackwards } = resolveElapsed(doc.lastSavedUtcMs, nowUtcMs);
+  const none = { built: null, trained: null, healed: NO_TROOPS };
+  if (clockWentBackwards) {
+    return { document: { ...doc, clockChangeFlag: true }, elapsedMs: 0, creditedMs: 0, clockWentBackwards: true, ...none };
+  }
+  const creditedMs = Math.min(elapsedMs, Math.floor(offlineCapMs(rules.economy, doc.economy.buildings.kamalig)));
+  let d = doc;
+  let t = doc.lastSavedUtcMs;
+  let credit = creditedMs;
+  let built: SettleKingdomResult['built'] = null;
+  let trained: TroopCounts | null = null;
+  let healed: TroopCounts = NO_TROOPS;
+  const passTo = (end: number): void => {
+    const c = Math.min(credit, end - t);
+    const r = settle({
+      state: d.economy, rules: rules.economy, bonuses, remainderMs: d.settleRemainderMs, elapsedMs: end - t, creditedMs: c,
+    });
+    d = { ...d, economy: r.state, settleRemainderMs: r.remainderMs };
+    credit -= c;
+    t = end;
+  };
+  for (let at = nextEventAt(d, t, nowUtcMs); at !== undefined; at = nextEventAt(d, t, nowUtcMs)) {
+    passTo(at);
+    if (d.builder && d.builder.endUtcMs <= at) {
+      built = { building: d.builder.building, level: d.builder.toLevel };
+      d = completeUpgrade(rules, d);
+    }
+    if (d.training && d.training.endUtcMs <= at) {
+      trained = d.training.troops;
+      d = completeTraining(d);
+    }
+    const r = recoverWounded(d, at);
+    d = r.state;
+    healed = addTroops(healed, r.healed);
+  }
+  passTo(nowUtcMs);
+  return { document: { ...d, lastSavedUtcMs: nowUtcMs }, elapsedMs, creditedMs, clockWentBackwards: false, built, trained, healed };
+}

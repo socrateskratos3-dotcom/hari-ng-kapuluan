@@ -1,0 +1,97 @@
+import type { BuildingId, ResourceId } from '../content/economy/types';
+import type { GameRules } from '../content/game/types';
+import {
+  TROOP_TYPES, assertValidEconomyState, createInitialEconomyState, createInitialGameState, troopTotal, woundedTotal,
+  type EconomyState, type GameState,
+} from '../core/index';
+
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). */
+export const SAVE_SCHEMA_VERSION = 2;
+
+export interface SaveDocument extends GameState {
+  readonly schemaVersion: number;
+  readonly lastSavedUtcMs: number;
+  /** Set on a backward clock; clearing rule is unspecified (see implementation report). */
+  readonly clockChangeFlag: boolean;
+  /** Integer in [0, stepMs) (Decision 14 §13.1 F). */
+  readonly settleRemainderMs: number;
+}
+
+export class SaveValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SaveValidationError';
+  }
+}
+
+export function createNewSaveDocument(nowUtcMs: number, rules: GameRules, battleSeed: number): SaveDocument {
+  return {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    lastSavedUtcMs: nowUtcMs,
+    clockChangeFlag: false,
+    settleRemainderMs: 0,
+    ...createInitialGameState(rules, createInitialEconomyState(rules.economy), battleSeed),
+  };
+}
+
+const RES: readonly ResourceId[] = ['palay', 'kahoy', 'bakal', 'ginto', 'dangal'];
+const BLD: readonly BuildingId[] = [
+  'bahayHari', 'palayan', 'kahuyan', 'minahan', 'pantalan', 'bulwagan', 'tahanan', 'kamalig',
+];
+const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** Strict structural validation of untrusted JSON. Throws SaveValidationError. */
+export function parseSaveDocument(raw: unknown, rules: GameRules): SaveDocument {
+  const fail: (m: string) => never = (m) => { throw new SaveValidationError(m); };
+  if (!isRec(raw)) return fail('document is not an object');
+  const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
+  if (schemaVersion !== SAVE_SCHEMA_VERSION) fail('unexpected schemaVersion');
+  if (!Number.isInteger(lastSavedUtcMs)) fail('lastSavedUtcMs');
+  if (typeof clockChangeFlag !== 'boolean') fail('clockChangeFlag');
+  if (!Number.isInteger(settleRemainderMs) || (settleRemainderMs as number) < 0 ||
+      (settleRemainderMs as number) >= rules.economy.stepMs) fail('settleRemainderMs out of range');
+  if (!isRec(economy) || !isRec(economy.resources) || !isRec(economy.buildings)) fail('economy');
+  const e = economy as Record<string, unknown>;
+  const resources = e.resources as Record<string, unknown>;
+  const buildings = e.buildings as Record<string, unknown>;
+  for (const k of RES) if (typeof resources[k] !== 'number') fail(`resource ${k}`);
+  for (const k of BLD) if (typeof buildings[k] !== 'number') fail(`building ${k}`);
+  if (typeof e.population !== 'number' || typeof e.troops !== 'number' || typeof e.starving !== 'boolean') {
+    fail('economy scalars');
+  }
+  const state = economy as unknown as EconomyState;
+  try { assertValidEconomyState(state); } catch (err) { fail((err as Error).message); }
+  parseGame(raw, rules, state, fail);
+  return raw as unknown as SaveDocument;
+}
+
+const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
+
+function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed } = raw;
+  const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
+  const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
+  if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
+  if (builder !== null) {
+    if (!isRec(builder) || typeof builder.building !== 'string' || !Object.hasOwn(rules.buildings, builder.building) ||
+        !isLevel(builder.toLevel) || !isTime(builder.startUtcMs) || !isTime(builder.endUtcMs) || !isRec(builder.paid)) return fail('builder');
+    const b = builder.building;
+    const level = b === 'sanayan' || b === 'pandayan' ? facilities[b] : economy.buildings[b as BuildingId];
+    if (builder.toLevel !== (level as number) + 1) return fail('builder level');
+    for (const [k, v] of Object.entries(builder.paid)) if (!(RES as readonly string[]).includes(k) || !isCount(v)) return fail('builder cost');
+  }
+  if (training !== null && (!isRec(training) || !isTroops(training.troops) || !isTime(training.startUtcMs) || !isTime(training.endUtcMs))) {
+    return fail('training');
+  }
+  if (!isRec(army) || !isTroops(army.available) || !Array.isArray(army.wounded) ||
+      !army.wounded.every((w) => isRec(w) && isTroops(w.troops) && isTime(w.readyUtcMs))) return fail('army');
+  const g = raw as unknown as GameState;
+  if (troopTotal(g.army.available) + troopTotal(woundedTotal(g)) !== economy.troops) return fail('troop total');
+  if (!isRec(inventory) || !isCount(inventory.panawagan) || !isCount(inventory.aralSmall) ||
+      inventory.panawagan > rules.rewards.panawaganCap) return fail('inventory');
+  if (!Array.isArray(stageStars) || stageStars.length !== rules.battle.stages.length ||
+      !stageStars.every((v, i) => isCount(v) && v <= 3 && (v === 0 || i === 0 || (stageStars[i - 1] as number) > 0))) return fail('stageStars');
+  if (!isRec(flags) || typeof flags.founderSalvageGranted !== 'boolean' || typeof flags.firstMusterUsed !== 'boolean') return fail('flags');
+  if (!isCount(battleSeed) || battleSeed > 0xffffffff) return fail('battleSeed');
+}

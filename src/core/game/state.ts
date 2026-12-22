@@ -1,0 +1,92 @@
+import type { TroopCounts } from '../../content/battle/types';
+import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
+import type { ResourceId } from '../../content/economy/types';
+import type { EconomyState } from '../economy/types';
+import { dangalCap, storageCap } from '../economy/rates';
+
+export interface BuildOrder {
+  readonly building: GameBuildingId;
+  readonly toLevel: number;
+  readonly startUtcMs: number;
+  readonly endUtcMs: number;
+  readonly paid: Cost;
+}
+export interface TrainingOrder { readonly troops: TroopCounts; readonly startUtcMs: number; readonly endUtcMs: number }
+export interface WoundedBatch { readonly troops: TroopCounts; readonly readyUtcMs: number }
+
+/**
+ * Release 1 game state. Invariant: `economy.troops` (food upkeep, wounded included) equals
+ * sum(army.available) + sum(army.wounded). Troops still in training do not eat yet.
+ */
+export interface GameState {
+  readonly economy: EconomyState;
+  readonly facilities: { readonly sanayan: number; readonly pandayan: number };
+  readonly builder: BuildOrder | null;
+  readonly training: TrainingOrder | null;
+  readonly army: { readonly available: TroopCounts; readonly wounded: readonly WoundedBatch[] };
+  readonly inventory: { readonly panawagan: number; readonly aralSmall: number };
+  /** Best star rating per cleared stage; index 0 is Stage 1; 0 = not cleared. */
+  readonly stageStars: readonly number[];
+  readonly flags: { readonly founderSalvageGranted: boolean; readonly firstMusterUsed: boolean };
+  readonly battleSeed: number;
+}
+
+export type RefusalCode =
+  | 'BUILDER_BUSY' | 'NOTHING_TO_CANCEL' | 'MAX_LEVEL' | 'NEEDS_KINGDOM_LEVEL' | 'NEEDS_OTHER_BUILDINGS'
+  | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
+  | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP';
+export interface Refusal {
+  readonly ok: false;
+  readonly code: RefusalCode;
+  readonly building?: GameBuildingId;
+  readonly amount?: number;
+  readonly missing?: Cost;
+}
+export type Outcome<G, X = unknown> = Refusal | ({ readonly ok: true; readonly state: G } & X);
+
+export const NO_TROOPS: TroopCounts = { bantay: 0, talim: 0, mamamana: 0, sagwan: 0 };
+export const troopTotal = (c: TroopCounts): number => c.bantay + c.talim + c.mamamana + c.sagwan;
+export const addTroops = (a: TroopCounts, b: TroopCounts, sign: 1 | -1 = 1): TroopCounts => ({
+  bantay: a.bantay + sign * b.bantay, talim: a.talim + sign * b.talim,
+  mamamana: a.mamamana + sign * b.mamamana, sagwan: a.sagwan + sign * b.sagwan,
+});
+
+export function buildingLevel(s: GameState, id: GameBuildingId): number {
+  return id === 'sanayan' || id === 'pandayan' ? s.facilities[id] : s.economy.buildings[id];
+}
+export const kingdomLevel = (s: GameState): number => s.economy.buildings.bahayHari;
+
+export function capOf(rules: GameRules, e: EconomyState, r: ResourceId): number {
+  return r === 'dangal' ? dangalCap(rules.economy, e.buildings.bulwagan) : storageCap(rules.economy, e.buildings.kamalig);
+}
+
+/** Adds resources up to the storage cap; the overflow is lost (SYS §4) and stock already above the cap is kept. */
+export function earn(rules: GameRules, e: EconomyState, gain: Cost): { economy: EconomyState; credited: Cost } {
+  const resources: Record<ResourceId, number> = { ...e.resources };
+  const credited: Partial<Record<ResourceId, number>> = {};
+  for (const [k, v] of Object.entries(gain) as [ResourceId, number][]) {
+    const before = resources[k];
+    resources[k] = Math.max(before, Math.min(capOf(rules, e, k), before + v));
+    credited[k] = resources[k] - before;
+  }
+  return { economy: { ...e, resources }, credited };
+}
+
+export function shortfall(e: EconomyState, cost: Cost): Cost | undefined {
+  const missing: Partial<Record<ResourceId, number>> = {};
+  for (const [k, v] of Object.entries(cost) as [ResourceId, number][]) {
+    if (e.resources[k] < v) missing[k] = Math.ceil(v - e.resources[k]);
+  }
+  return Object.keys(missing).length > 0 ? missing : undefined;
+}
+
+export function createInitialGameState(rules: GameRules, economy: EconomyState, battleSeed: number): GameState {
+  return {
+    economy, facilities: { sanayan: 0, pandayan: 0 }, builder: null, training: null,
+    army: { available: NO_TROOPS, wounded: [] },
+    inventory: { panawagan: rules.startPanawagan, aralSmall: 0 },
+    stageStars: rules.battle.stages.map(() => 0),
+    flags: { founderSalvageGranted: false, firstMusterUsed: false },
+    battleSeed: battleSeed >>> 0,
+  };
+}

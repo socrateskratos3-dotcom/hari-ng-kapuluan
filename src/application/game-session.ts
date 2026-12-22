@@ -1,0 +1,188 @@
+import type { FormationId, TroopCounts } from '../content/battle/types';
+import type { ResourceId } from '../content/economy/types';
+import type { GameBuildingId, GameRules } from '../content/game/types';
+import {
+  NO_BONUSES, cancelUpgrade, fightStage, startTraining, startUpgrade, troopTotal,
+  type BattleReport, type Commander, type Outcome, type Refusal,
+} from '../core/index';
+import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
+import type { Clock, SaveRepository, SeedSource } from './ports';
+import { createNewSaveDocument, type SaveDocument } from './save-document';
+
+const AUTOSAVE_MS = 30_000; // SYS §27
+const WALL_JUMP_MS = 10 * 60_000; // SYS §27: larger jumps count as offline time
+const WELCOME_BACK_MS = 5 * 60_000; // UI §25
+
+export interface WelcomeBack {
+  readonly awayMs: number;
+  readonly creditedMs: number;
+  /** Net change (harvest and tax minus food). */
+  readonly change: Readonly<Record<ResourceId, number>>;
+  readonly built: SettleKingdomResult['built'];
+  readonly trained: TroopCounts | null;
+  readonly healed: number;
+}
+export type SaveStatus =
+  | { readonly state: 'saved'; readonly atUtcMs: number } | { readonly state: 'saving' } | { readonly state: 'failed' };
+export type StartStatus =
+  | { readonly status: 'ready' } | { readonly status: 'recovery_required' } | { readonly status: 'unsupported_version' };
+export type Notice = { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
+  | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number };
+
+export interface SessionDeps {
+  readonly rules: GameRules;
+  readonly commander: Commander;
+  readonly clock: Clock;
+  readonly saves: SaveRepository<SaveDocument>;
+  readonly seeds: SeedSource;
+}
+
+/** The running game: owns the current document, session time, every player command and saving. */
+export class GameSession {
+  private doc: SaveDocument | undefined;
+  private anchor = { game: 0, mono: 0 };
+  private lastSaveMono = 0;
+  private writing: Promise<void> | undefined;
+  private dirty = false;
+  private status: SaveStatus = { state: 'saving' };
+  private welcome: WelcomeBack | null = null;
+  private clockWarning = false;
+  private notices: Notice[] = [];
+  constructor(private readonly d: SessionDeps) {}
+
+  get rules(): GameRules { return this.d.rules; }
+  get commander(): Commander { return this.d.commander; }
+  get document(): SaveDocument {
+    if (!this.doc) throw new Error('Session is not started');
+    return this.doc;
+  }
+  get saveStatus(): SaveStatus { return this.status; }
+
+  async start(): Promise<StartStatus> {
+    const r = await this.d.saves.load();
+    if (r.status === 'recovery_required' || r.status === 'unsupported_version') return { status: r.status };
+    if (r.status === 'empty') await this.newGame();
+    else this.open(r.document);
+    return { status: 'ready' };
+  }
+
+  /** Starts over. Earlier saves are left to age out of the retained generations; none is deleted here. */
+  async newGame(): Promise<void> {
+    this.open(createNewSaveDocument(this.d.clock.nowUtcMs(), this.d.rules, this.d.seeds.nextSeed()));
+    await this.save();
+  }
+
+  /**
+   * Session time runs on the monotonic clock from the later of the wall clock and the save, so a clock set back
+   * earns nothing but does not freeze the kingdom either.
+   */
+  private open(doc: SaveDocument): void {
+    const wall = this.d.clock.nowUtcMs();
+    this.welcome = null;
+    this.notices = [];
+    this.doc = doc;
+    this.settleTo(wall, true);
+    this.anchor = { game: this.document.lastSavedUtcMs, mono: this.d.clock.monotonicMs() };
+  }
+
+  private settleTo(now: number, offline: boolean): void {
+    const before = this.document;
+    const r = settleKingdom(before, now, this.d.rules, NO_BONUSES);
+    this.doc = r.document;
+    if (r.clockWentBackwards) this.clockWarning = true;
+    if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
+      const change = Object.fromEntries((Object.keys(before.economy.resources) as ResourceId[])
+        .map((k) => [k, r.document.economy.resources[k] - before.economy.resources[k]])) as Record<ResourceId, number>;
+      this.welcome = {
+        awayMs: r.elapsedMs, creditedMs: r.creditedMs, change, built: r.built, trained: r.trained, healed: troopTotal(r.healed),
+      };
+      return;
+    }
+    if (r.built) this.notices.push({ type: 'built', ...r.built });
+    if (r.trained) this.notices.push({ type: 'trained', count: troopTotal(r.trained) });
+    if (troopTotal(r.healed) > 0) this.notices.push({ type: 'healed', count: troopTotal(r.healed) });
+  }
+
+  /** Current game time. A wall clock far ahead of the session means the device slept: treat it as time away. */
+  private advance(resumed = false): number {
+    const mono = this.d.clock.monotonicMs();
+    const wall = this.d.clock.nowUtcMs();
+    const running = Math.round(this.anchor.game + mono - this.anchor.mono);
+    const gap = wall - running;
+    if (gap > (resumed ? 1000 : WALL_JUMP_MS)) {
+      this.settleTo(wall, true);
+      this.anchor = { game: wall, mono };
+      return wall;
+    }
+    const now = Math.max(running, this.document.lastSavedUtcMs);
+    this.settleTo(now, false);
+    return now;
+  }
+
+  /** Call about once a second while visible. */
+  tick(): void {
+    const { builder, training, army } = this.document;
+    this.advance();
+    const d = this.document;
+    const completed = builder !== d.builder || training !== d.training || army !== d.army;
+    if (completed || this.d.clock.monotonicMs() - this.lastSaveMono >= AUTOSAVE_MS) void this.save();
+  }
+  /** Call when the app becomes visible again. */
+  resume(): void { this.advance(true); }
+  /** Call when the app is hidden or closed. */
+  suspend(): Promise<void> { this.advance(); return this.save(); }
+
+  takeNotices(): Notice[] { return this.notices.splice(0); }
+  takeWelcomeBack(): WelcomeBack | null { const w = this.welcome; this.welcome = null; return w; }
+  takeClockWarning(): boolean { const w = this.clockWarning; this.clockWarning = false; return w; }
+
+  private commit<X>(run: (doc: SaveDocument, now: number) => Outcome<SaveDocument, X>): Outcome<SaveDocument, X> {
+    const now = this.advance();
+    const r = run(this.document, now);
+    if (r.ok) {
+      this.doc = r.state;
+      void this.save();
+    }
+    return r;
+  }
+  upgrade(id: GameBuildingId): Refusal | { ok: true } { return this.commit((s, now) => startUpgrade(this.d.rules, s, id, now)); }
+  cancelUpgrade(): Refusal | { ok: true } { return this.commit((s) => cancelUpgrade(this.d.rules, s)); }
+  train(order: TroopCounts | 'firstMuster'): Refusal | { ok: true } {
+    return this.commit((s, now) => startTraining(this.d.rules, s, order, now));
+  }
+  /** The result, casualties and reward are committed together before the battle is shown. */
+  fight(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
+    return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation }, this.d.commander, now));
+  }
+
+  exportSave(): Promise<string> { this.advance(); return this.d.saves.exportText(this.document); }
+  /** Replaces the running game with a verified export; throws (and changes nothing) if the text is not valid. */
+  async importSave(text: string): Promise<void> {
+    this.open(await this.d.saves.importText(text));
+    await this.save();
+  }
+
+  /** Writes the latest document; resolves when it is stored or has failed. Calls during a write share one follow-up. */
+  save(): Promise<void> {
+    if (!this.doc) return Promise.resolve();
+    this.dirty = true;
+    this.writing ??= this.write();
+    return this.writing;
+  }
+
+  private async write(): Promise<void> {
+    this.lastSaveMono = this.d.clock.monotonicMs();
+    try {
+      while (this.dirty) {
+        this.dirty = false;
+        const doc = this.document;
+        await this.d.saves.save(doc);
+        this.status = { state: 'saved', atUtcMs: doc.lastSavedUtcMs };
+      }
+    } catch {
+      this.status = { state: 'failed' }; // the game stays in memory; the next autosave or Retry tries again
+    } finally {
+      this.writing = undefined;
+    }
+  }
+}

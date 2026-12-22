@@ -1,0 +1,45 @@
+import { BATTLE_RULES } from '../battle/rules';
+import { ECONOMY_RULES } from '../economy/rules';
+import type { GameRules } from './types';
+
+const b = (unlockKL: number, palay: number, kahoy: number, bakal: number, ginto: number) =>
+  ({ unlockKL, baseCostL2: { palay, kahoy, bakal, ginto }, costGrowth: 1.45, t0Minutes: 2 });
+
+export const GAME_RULES: GameRules = {
+  economy: ECONOMY_RULES,
+  battle: BATTLE_RULES,
+  buildings: { // SYS §5; Bahay-Hari SYS §2
+    bahayHari: { unlockKL: 1, baseCostL2: { kahoy: 150, bakal: 30, ginto: 100 }, costGrowth: 1.6, t0Minutes: 5 },
+    palayan: b(1, 0, 100, 0, 40),
+    kahuyan: b(1, 80, 50, 0, 40),
+    minahan: b(2, 0, 120, 0, 60),
+    pandayan: b(2, 0, 120, 40, 80),
+    pantalan: b(3, 0, 160, 20, 100),
+    kamalig: b(1, 0, 100, 0, 40),
+    tahanan: b(1, 120, 100, 0, 40),
+    sanayan: b(1, 0, 120, 30, 60),
+    bulwagan: b(2, 0, 100, 0, 150),
+  },
+  maxBuildingLevel: 10,
+  buildCostFactorL1: 0.6,
+  buildTimeFactorL1: 0.5,
+  timeGrowth: 1.9,
+  cancelRefund: 0.8,
+  hariUpgradeOtherBuildings: 2, // SYS §2: ≥ 2 other buildings at level ≥ L−1
+  founderSalvageBakal: 150, // SYS §4
+  firstMuster: { bantay: 40, talim: 40 }, // SYS §5, UI §22 step 5
+  troops: { // SYS §14, Tier 1
+    bantay: { cost: { palay: 6, kahoy: 3, bakal: 2 }, secondsPerUnit: 6, requires: { building: 'sanayan', level: 1 } },
+    talim: { cost: { palay: 6, bakal: 3, ginto: 1 }, secondsPerUnit: 8, requires: { building: 'sanayan', level: 1 } },
+    mamamana: { cost: { palay: 5, kahoy: 4, bakal: 1 }, secondsPerUnit: 7, requires: { building: 'sanayan', level: 1 } },
+    sagwan: { cost: { palay: 6, kahoy: 5, bakal: 1, ginto: 2 }, secondsPerUnit: 10, requires: { building: 'pantalan', level: 1 } },
+  },
+  trainingSpeedPerLevel: 0.04,
+  armyCap: { base: 150, perPamumuno: 5, perSanayanLevel: 50 }, // SYS §15
+  formationUnlockKL: { hanay: 1, pader: 1, sibat: 2 },
+  woundedRecoveryMs: 20 * 60 * 1000,
+  rewards: { // SYS §17 first clear
+    ginto: [80, 30], palayKahoy: [60, 25], aralBase: 2, aralStageDivisor: 3, panawagan: 1, panawaganCap: 999,
+  },
+  startPanawagan: 3, // SYS §4
+};

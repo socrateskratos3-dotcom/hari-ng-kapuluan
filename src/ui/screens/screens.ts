@@ -1,0 +1,140 @@
+import type { BattleReport, FormationId, KingdomView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
+import { TROOP_TYPES, troopTotal } from '../../application';
+import { bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
+import { BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
+import { bakalWarning } from './sheets';
+import { kingdomScene } from './kingdom-scene';
+
+export function topBar(v: KingdomView): string {
+  const chips = v.resources.map((r) => {
+    const full = r.amount >= r.cap;
+    return `<button type="button" class="chip${full ? ' full' : ''}${r.id === 'palay' && v.starving ? ' empty' : ''}" data-act="resource:${r.id}"
+      aria-label="${RES[r.id][0]}: ${num(r.amount)} of ${num(r.cap)}">${icon(`r-${r.id}`, 18)}<b>${compact(r.amount)}</b></button>`;
+  }).join('');
+  return `<header class="top"><div class="title"><h1>Dalisay</h1><button type="button" class="people" data-act="people" aria-label="People: ${num(v.population)} of ${num(v.populationCap)}">
+    ${icon('i-people', 18)} ${num(v.population)}</button><span class="kl">Kingdom ${v.kingdomLevel}</span></div><div class="chips">${chips}</div></header>`;
+}
+export function tabBar(tab: string): string {
+  const tabs = [['court', 'Court', 't-council'], ['kingdom', 'Kingdom', 't-kingdom'], ['heroes', 'Heroes', 't-heroes'], ['consorts', 'Consorts', 'i-people'], ['campaign', 'Campaign', 't-campaign']] as const;
+  return `<nav class="tabs" aria-label="Main">${tabs.map(([id, label, ic]) =>
+    `<button type="button" data-act="tab:${id}"${tab === id ? ' aria-current="page"' : ''}>${icon(ic, 24)}<span>${label}</span></button>`).join('')}</nav>`;
+}
+
+/** The next useful step while the kingdom is new. */
+export function guide(v: KingdomView): [text: string, act: string, label: string] | null {
+  const level = (id: string): number => v.buildings.find((b) => b.id === id)?.level ?? 0;
+  if (level('sanayan') === 0) return ['Raiders are on the river. Build a Sanayan to train defenders.', 'building:sanayan', 'Build'];
+  if (v.army.firstMuster && troopTotal(v.army.available) === 0) return ['Call the first muster: 40 Bantay and 40 Talim.', 'army', 'Train'];
+  if ((v.stages[0]?.stars ?? 0) === 0 && troopTotal(v.army.available) > 0) return ['Your troops are ready. Face the first raiders.', 'tab:campaign', 'March'];
+  if (v.kingdomLevel === 1 && v.buildings.every((b) => b.secondsLeft === null)) return ['Raise Bahay-Hari to level 2 to unlock the Minahan.', 'building:bahayHari', 'View'];
+  return null;
+}
+
+export function kingdomScreen(v: KingdomView): string {
+  const work = v.buildings.find((b) => b.secondsLeft !== null);
+  const g = guide(v);
+  const builder = work && work.secondsLeft !== null
+    ? `<button type="button" class="card" data-act="building:${work.id}">${icon('i-hammer', 24, 'gold')}<span><b>${BLD[work.id][0]} to level ${work.level + 1}</b>${bar(work.progress, 'Building progress')}</span><b class="gold">${clock(work.secondsLeft)}</b></button>`
+    : `<div class="card idle">${icon('i-hammer', 24)}<span>Your builder is free. Tap a building to improve it.</span></div>`;
+  const training = v.army.training ? `<button type="button" class="card" data-act="army">${icon('c-mandirigma', 24, 'gold')}<span><b>Training ${troopTotal(v.army.training.troops)}</b>${bar(v.army.training.progress, 'Training progress')}</span><b class="gold">${clock(v.army.training.secondsLeft)}</b></button>` : '';
+  const wounded = troopTotal(v.army.wounded) > 0 && v.army.nextHealSeconds !== null
+    ? `<button type="button" class="card" data-act="army"><span>${troopTotal(v.army.wounded)} wounded are resting</span><b class="gold">${clock(v.army.nextHealSeconds)}</b></button>` : '';
+  return `${kingdomScene(v)}<div class="dock">${v.starving ? note('warn', 'Palay is 0. People are leaving and troops fight 10% weaker.') : ''}
+    ${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}${builder}${training}${wounded}</div>`;
+}
+
+const header = (title: string, back = true): string =>
+  `<div class="head">${back ? `<button type="button" class="round" data-act="back" aria-label="Back">${icon('i-back', 22)}</button>` : ''}<h2>${title}</h2></div>`;
+const stepper = (value: number, act: string, max: number, label: string): string => `<div class="stepper" role="group" aria-label="${label}">
+  <button type="button" data-act="${act}:-10" aria-label="10 fewer"${value <= 0 ? ' disabled' : ''}>−10</button><button type="button" data-act="${act}:-1" aria-label="1 fewer"${value <= 0 ? ' disabled' : ''}>−</button>
+  <output>${num(value)}</output><button type="button" data-act="${act}:1" aria-label="1 more"${value >= max ? ' disabled' : ''}>+</button>
+  <button type="button" data-act="${act}:10" aria-label="10 more"${value >= max ? ' disabled' : ''}>+10</button><button type="button" data-act="${act}:max"${value >= max ? ' disabled' : ''}>Max</button></div>`;
+
+export function armyScreen(v: KingdomView, pick: TroopType, count: number, q: TrainQuote, each: TrainQuote['cost'], requires: string): string {
+  const a = v.army;
+  const cards = TROOP_TYPES.map((t) => `<button type="button" class="troop${t === pick ? ' on' : ''}" data-act="pick:${t}" aria-pressed="${t === pick}">
+    ${troopArt(t)}<b>${TRP[t][0]}</b><small>${TRP[t][1]}</small><span class="gold">${num(a.available[t])} ready</span>${a.wounded[t] > 0 ? `<small class="bad">${a.wounded[t]} wounded</small>` : ''}</button>`).join('');
+  const canMuster = !a.training && (v.buildings.find((b) => b.id === 'sanayan')?.level ?? 0) > 0;
+  const muster = a.firstMuster && canMuster ? `<div class="panel"><b class="gold">First muster</b><p>Forty Bantay and forty Talim answer at once. This happens only one time.</p>${costRow(a.firstMuster.cost, lacking(v, a.firstMuster.cost))}
+    ${button('Call the first muster', 'muster', { kind: 'primary', wide: true, off: lacking(v, a.firstMuster.cost) !== null })}</div>` : '';
+  const training = a.training ? `<div class="panel"><div class="row"><b>Training ${troopTotal(a.training.troops)} ${TROOP_TYPES.filter((t) => (a.training?.troops[t] ?? 0) > 0).map((t) => TRP[t][0]).join(', ')}</b><b class="gold">${clock(a.training.secondsLeft)}</b></div>${bar(a.training.progress, 'Training progress')}</div>` : '';
+  const blocked = q.refusal?.code === 'NEEDS_BUILDING' ? `${note('warn', refusalText(q.refusal))}${button(`Go to ${requires ? BLD[requires as keyof typeof BLD][0] : ''}`, `building:${requires}`, { wide: true })}` : '';
+  const form = blocked || `<div class="panel"><b>Train ${TRP[pick][0]}</b>${stepper(count, 'count', q.max, 'How many to train')}${count > 0 ? `${costRow(q.cost, q.missing)}<div class="row"><span>Time</span><b>${span(q.timeMs)}</b></div>` : `<div><small>Each one costs</small>${costRow(each, lacking(v, each))}</div>${q.max < 1 ? note('info', `You cannot afford one ${TRP[pick][0]} yet. ${missingText(lacking(v, each) ?? {})}`) : ''}`}</div>${v.bakalReserve > 0 && count > 0 && q.bakalAfter < v.bakalReserve ? bakalWarning(v.bakalReserve) : ''}
+    ${q.refusal && q.refusal.code !== 'INVALID_AMOUNT' ? note('info', refusalText(q.refusal)) : ''}
+    ${button(count > 0 ? `Train ${num(count)}` : 'Choose how many', 'train', { kind: a.firstMuster ? 'plain' : 'primary', wide: true, off: q.refusal !== null || q.missing !== null })}`;
+  return `${header('Army')}<div class="body"><div class="panel three"><div><b>${num(troopTotal(a.available))}</b><small>ready</small></div><div><b>${num(troopTotal(a.wounded))}</b><small>wounded</small></div>
+    <div><b>${num(a.cap)}</b><small>largest army</small></div></div>${a.nextHealSeconds !== null ? `<p class="sub">Next wounded are ready in ${clock(a.nextHealSeconds)}.</p>` : ''}
+    <div class="troops">${cards}</div><p class="sub">Bantay beat Talim, Talim beat Mamamana, Mamamana beat Sagwan, Sagwan beat Bantay.</p>${muster}${training}${form}</div>`;
+}
+function lacking(v: KingdomView, cost: TrainQuote['cost']): TrainQuote['cost'] | null {
+  const out = Object.fromEntries(Object.entries(cost).flatMap(([k, n]) => {
+    const have = v.resources.find((r) => r.id === k)?.amount ?? 0;
+    return have < n ? [[k, Math.ceil(n - have)]] : [];
+  }));
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+export function campaignScreen(v: KingdomView): string {
+  const done = v.stages.every((s) => s.stars > 0);
+  const at = [[74, 330], [236, 262], [110, 176], [270, 96]] as const;
+  const nodes = v.stages.map((s, i) => {
+    const [x, y] = at[i] ?? [0, 0];
+    return `<button type="button" class="stage${s.stars > 0 ? ' won' : s.unlocked ? ' next' : ''}" style="left:${(x / 3.6).toFixed(1)}%;top:${(y / 4).toFixed(1)}%" data-act="${s.unlocked ? `prep:${s.stage}` : 'locked'}"
+      aria-label="Stage ${s.stage}, ${s.unlocked ? (s.stars > 0 ? `won with ${s.stars} stars` : 'ready to fight') : 'locked'}"><i>${s.unlocked ? s.stage : icon('i-lock', 22)}</i>${s.stars > 0 ? stars(s.stars, 16) : `<small>${s.unlocked ? 'Fight' : 'Locked'}</small>`}</button>`;
+  }).join('');
+  return `${header('Campaign', false)}<div class="body"><p class="sub">Chapter 1 · Paglalatag, the founding</p><div class="map"><svg viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="360" height="400" fill="#2f86a6"/><path d="M0 0H360V60Q250 40 200 90T70 130T0 110Z" fill="#6aa04c"/><path d="M0 170Q90 130 180 170T360 150V240Q270 220 190 250T0 260Z" fill="#7cae58"/><path d="M0 310Q80 280 170 310T360 290V400H0Z" fill="#6aa04c"/>
+    <path d="M74 330Q150 340 236 262T110 176T270 96" fill="none" stroke="#f3ead2" stroke-width="4" stroke-dasharray="3 10" stroke-linecap="round"/></svg>${nodes}</div>
+    ${done ? note('good', 'You have won every stage in this release. The river is safe, for now.') : note('info', 'Beat each stage to open the next.')}
+    <p class="sub">The campaign ends at Stage 4 in this release. You can replay any stage for a better star rating, but only the first win gives rewards.</p></div>`;
+}
+
+export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, formation: FormationId, p: PrepView): [string, string] {
+  const total = troopTotal(army);
+  const ready = troopTotal(v.army.available);
+  const enemy = TROOP_TYPES.filter((t) => p.enemy.troops[t] > 0);
+  const tips = enemy.filter((t) => p.trainable.includes(p.counters[t])).map((t) => `Bring ${TRP[p.counters[t]][0]} against ${TRP[t][0]}`);
+  const look = { likely: ['good', 'Likely win'], close: ['info', 'Could go either way'], risky: ['warn', 'Risky: you will probably lose'] } as const;
+  const starsWon = v.stages[stage - 1]?.stars ?? 0;
+  const rows = TROOP_TYPES.filter((t) => v.army.available[t] > 0).map((t) => `<div class="pick"><div>${troopArt(t)}<span><b>${TRP[t][0]}</b><small>${num(v.army.available[t])} ready</small></span></div>
+    ${stepper(army[t], `send:${t}`, Math.min(v.army.available[t], army[t] + p.cap - total), `${TRP[t][0]} to send`)}</div>`).join('');
+  const forms = p.formations.map((f) => {
+    const pct = (n: number, l: string): string => (n === 0 ? '' : `${l} ${n > 0 ? '+' : '−'}${Math.round(Math.abs(n) * 100)}%`);
+    return `<button type="button" class="form${f.id === formation ? ' on' : ''}" data-act="form:${f.id}" aria-pressed="${f.id === formation}"${f.unlocked ? '' : ' disabled'}><b>${FRM[f.id][0]}</b><small>${FRM[f.id][1]}</small>
+      <small>${f.unlocked ? [pct(f.atk, 'Attack'), pct(f.def, 'Defense')].filter(Boolean).join(', ') || 'Balanced' : `Kingdom ${f.unlockKL}`}</small></button>`;
+  }).join('');
+  const reward = p.reward ? `<b>First win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.panawagan} Panawagan Token, ${p.reward.aralSmall} Small Aral</p>`
+    : `<div class="row"><span>Best result</span>${stars(starsWon)}</div><p class="sub">Already won. Replays give stars but no rewards.</p>`;
+  const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
+  return [`Stage ${stage}`, `<section class="panel foe"><div class="row"><b>River bandits</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
+    ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
+    <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}</section>
+    ${troopTotal(v.army.wounded) > 0 ? note('info', `${troopTotal(v.army.wounded)} wounded cannot fight yet${v.army.nextHealSeconds !== null ? `. Next ready in ${clock(v.army.nextHealSeconds)}` : ''}.`) : ''}${p.starving ? note('warn', 'Troops fight 10% weaker because Palay is 0.') : ''}
+    <section><h3>Formation</h3><div class="forms">${forms}</div></section><section class="panel">${reward}</section>
+    <div class="stick">${p.outlook ? note(look[p.outlook][0], look[p.outlook][1]) : ready > 0 && p.refusal ? note('warn', refusalText(p.refusal)) : ''}${act}</div>`];
+}
+
+export function resultsScreen(r: BattleReport, hasNext: boolean): string {
+  const { result: b, reward } = r;
+  const won = b.winner === 'player';
+  const sent = TROOP_TYPES.filter((t) => b.player.startTroops[t] > 0);
+  const row = (label: string, c: TroopCounts, cls = ''): string => `<tr class="${cls}"><th scope="row">${label}</th>${sent.map((t) => `<td>${num(c[t])}</td>`).join('')}<td><b>${num(troopTotal(c))}</b></td></tr>`;
+  const wounded = troopTotal(b.player.wounded);
+  return `<div class="body results ${won ? 'won' : 'lost'}"><h2>${won ? 'Victory' : 'Defeat'}</h2><p>Stage ${b.stage} · ${b.rounds} ${b.rounds === 1 ? 'round' : 'rounds'}${b.reason === 'round_limit' ? ' · time ran out' : ''}</p>${won ? stars(b.stars, 44) : ''}
+    <div class="panel"><div class="row"><span>Your army’s strength left</span><b>${Math.round(b.player.hpPct * 100)}%</b></div>${bar(b.player.hpPct, 'Your strength left')}<div class="row"><span>Enemy strength left</span><b>${Math.round(b.enemy.hpPct * 100)}%</b></div>${bar(b.enemy.hpPct, 'Enemy strength left', 'red')}</div>
+    <div class="panel"><table><thead><tr><th><span class="sr">Group</span></th>${sent.map((t) => `<th scope="col">${TRP[t][0]}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${row('Standing', b.player.remainingTroops)}${row('Wounded', b.player.wounded)}${row('Dead', b.player.dead, 'bad')}</tbody></table>
+    ${wounded > 0 ? `<p class="sub">The ${wounded} wounded can fight again in 20 minutes.</p>` : ''}</div>
+    ${reward ? `<div class="panel"><b class="gold">First win rewards</b>${costRow(reward.resources)}<p class="sub">${reward.panawagan} Panawagan Token, ${reward.aralSmall} Small Aral</p></div>`
+      : won ? '<p class="sub">Replays give no rewards.</p>' : note('info', 'Try troops that beat the enemy’s largest groups, a different formation, or a bigger army.')}
+    ${won ? hasNext ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', 'Stage 4 is the last stage in this release.')
+      : `${button('Improve army', 'army', { kind: 'primary', wide: true })}${button('Try again', `prep:${b.stage}`, { wide: true })}`}
+    <div class="pair">${button('Battle report', 'report')}${button('Kingdom', 'tab:kingdom')}</div></div>`;
+}
+
+export function moreScreen(status: SaveStatus, ago: string): string {
+  const s = status.state === 'failed' ? note('warn', 'Your last change is not saved.') : `<p>${status.state === 'saving' ? 'Saving…' : `Saved ${ago}`}</p>`;
+  return `${header('More', false)}<div class="body"><section class="panel"><h3>Your save</h3>${s}<p class="sub">The game is stored only on this device, in this browser. Clearing the browser’s data deletes it, so export a copy you want to keep.</p>
+    ${button('Save now', 'save', { wide: true })}${button('Export a copy', 'export', { wide: true })}${button('Load a copy', 'ask:import', { wide: true })}</section>
+    <section class="panel"><h3>About this release</h3><p>Release 1 covers the kingdom, training, and campaign Stages 1 to 4, led by Bagwis. The campaign ends at Stage 4.</p><p class="sub">The Liwayway Archipelago and its people are fictional, inspired by the precolonial Philippines and its neighbors.</p></section>
+    <section class="panel"><h3>Start over</h3><p class="sub">This ends your current kingdom.</p>${button('Reset game', 'ask:reset', { kind: 'danger', wide: true })}</section></div>`;
+}

@@ -1,0 +1,47 @@
+// Data definitions only (no logic). Values and sources are in ./rules.ts.
+import type { BattleRules, FormationId, TroopType } from '../battle/types';
+import type { BuildingId, EconomyRules, ResourceId } from '../economy/types';
+
+/** The ten MVP buildings: the economy's eight plus the two that produce nothing per hour. */
+export type GameBuildingId = BuildingId | 'sanayan' | 'pandayan';
+export type Cost = Partial<Readonly<Record<ResourceId, number>>>;
+
+export interface BuildingDef {
+  readonly unlockKL: number;
+  readonly baseCostL2: Cost;
+  readonly costGrowth: number;
+  readonly t0Minutes: number;
+}
+export interface TroopTrainingDef {
+  readonly cost: Cost;
+  readonly secondsPerUnit: number;
+  readonly requires: { readonly building: GameBuildingId; readonly level: number };
+}
+
+export interface GameRules {
+  readonly economy: EconomyRules;
+  readonly battle: BattleRules;
+  readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;
+  readonly maxBuildingLevel: number;
+  readonly buildCostFactorL1: number;
+  readonly buildTimeFactorL1: number;
+  readonly timeGrowth: number;
+  readonly cancelRefund: number;
+  readonly hariUpgradeOtherBuildings: number;
+  readonly founderSalvageBakal: number;
+  readonly firstMuster: Readonly<Partial<Record<TroopType, number>>>;
+  readonly troops: Readonly<Record<TroopType, TroopTrainingDef>>;
+  readonly trainingSpeedPerLevel: number;
+  readonly armyCap: { readonly base: number; readonly perPamumuno: number; readonly perSanayanLevel: number };
+  readonly formationUnlockKL: Readonly<Record<FormationId, number>>;
+  readonly woundedRecoveryMs: number;
+  readonly rewards: {
+    readonly ginto: readonly [base: number, perStage: number];
+    readonly palayKahoy: readonly [base: number, perStage: number];
+    readonly aralBase: number;
+    readonly aralStageDivisor: number;
+    readonly panawagan: number;
+    readonly panawaganCap: number;
+  };
+  readonly startPanawagan: number;
+}

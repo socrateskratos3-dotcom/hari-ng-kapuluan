@@ -1,0 +1,81 @@
+import type { Attributes, FormationId, TroopCounts, TroopType } from '../../content/battle/types';
+import type { ActiveSkillId, PassiveSkillId } from '../../content/battle/types';
+
+export type Side = 'player' | 'enemy';
+
+export interface SkillSetup { readonly level: number; readonly rarityScale: number }
+export interface ActiveSetup extends SkillSetup { readonly id: ActiveSkillId }
+export interface PassiveSetup extends SkillSetup { readonly id: PassiveSkillId; readonly holder: 'commander' | 'lieutenant' }
+
+export interface SideSetup {
+  readonly troops: TroopCounts;
+  readonly commander: Attributes;
+  readonly lieutenants: readonly Attributes[];
+  readonly formation: FormationId;
+  /** Enemy stage strength S(s) multiplying troop ATK/DEF/HP (SYS §18). 1 for the player. */
+  readonly strength: number;
+  readonly starving: boolean;
+  readonly active?: ActiveSetup;
+  readonly passives: readonly PassiveSetup[];
+}
+export const BATTLE_SCHEMA_VERSION = 1 as const;
+
+/**
+ * Public input (Decision 23.1). The enemy is built from the stage table by `simulate`.
+ * `player.troops` is the army deployed at the start of the battle (Decision 23.4): previously wounded troops are not part of it.
+ * ResolverInput's `stage` is only echoed into BattleResult.stage.
+ */
+export interface BattleInput { readonly stage: number; readonly player: SideSetup }
+/** Internal generic resolver input: two independently configured sides (no stage/enemy consistency check). */
+export interface ResolverInput { readonly stage: number; readonly player: SideSetup; readonly enemy: SideSetup }
+
+export type BattleEvent =
+  | { readonly type: 'battle_start'; readonly player: SideSnapshot; readonly enemy: SideSnapshot }
+  /** playerRoll/enemyRoll: PROVISIONAL — NOT CANON (PRNG algorithm and draw/roll order, 18C placeholder #2). */
+  | { readonly type: 'round_start'; readonly round: number; readonly playerRoll: number; readonly enemyRoll: number }
+  | { readonly type: 'skill'; readonly round: number; readonly side: Side; readonly skill: ActiveSkillId; readonly effect: number }
+  | {
+      readonly type: 'attack';
+      readonly round: number;
+      readonly side: Side; // the attacker
+      readonly damage: number;
+      readonly losses: TroopCounts; // suffered by the other side
+      readonly targetRemaining: TroopCounts;
+      readonly targetHpPct: number;
+    }
+  | { readonly type: 'round_end'; readonly round: number; readonly player: SideSnapshot; readonly enemy: SideSnapshot }
+  | { readonly type: 'battle_end'; readonly winner: Side; readonly reason: EndReason; readonly rounds: number; readonly stars: 0 | 1 | 2 | 3 };
+
+export interface SideSnapshot { readonly troops: TroopCounts; readonly hpPct: number }
+export type EndReason = 'elimination' | 'round_limit';
+
+export interface SideResult {
+  readonly startTroops: TroopCounts;
+  readonly remainingTroops: TroopCounts;
+  readonly lost: TroopCounts;
+  /** wounded/dead: Decision 23.3 (total-based largest-remainder allocation). For the enemy, reporting only — PROVISIONAL — NOT CANON. */
+  readonly wounded: TroopCounts;
+  readonly dead: TroopCounts;
+  readonly hpPct: number;
+}
+/**
+ * Public result contract, schemaVersion 1.
+ * PROVISIONAL — NOT CANON fields/rules inside this contract:
+ *  - events[].round_start.playerRoll/enemyRoll (PRNG algorithm and draw/roll behavior);
+ *  - enemy.wounded and .dead (reporting only; the enemy has no wounded system);
+ *
+ * Decision 23 (approved, not provisional): tie/mutual-elimination resolution and the total-based wounded allocation.
+ * Provisional casualty behavior left: none beyond what Decision 23 does not cover (enemy wounded/dead reporting).
+ */
+export interface BattleResult {
+  readonly schemaVersion: typeof BATTLE_SCHEMA_VERSION;
+  readonly stage: number;
+  readonly winner: Side;
+  readonly reason: EndReason;
+  readonly rounds: number;
+  readonly stars: 0 | 1 | 2 | 3;
+  readonly player: SideResult;
+  readonly enemy: SideResult;
+  readonly events: readonly BattleEvent[];
+}
+export type { TroopType };

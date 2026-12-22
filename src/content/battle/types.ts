@@ -1,0 +1,90 @@
+// Data definitions only (no logic). Sources: SYSTEMS_SPECIFICATION §9, §11, §14, §15, §16, §18.
+export type TroopType = 'bantay' | 'talim' | 'mamamana' | 'sagwan';
+export type TroopCounts = Readonly<Record<TroopType, number>>;
+export type FormationId = 'hanay' | 'pader' | 'sibat';
+
+export interface Attributes {
+  readonly lakas: number;
+  readonly tatag: number;
+  readonly liksi: number;
+  readonly talino: number;
+  readonly pamumuno: number;
+}
+export interface TroopStats { readonly atk: number; readonly def: number; readonly hp: number }
+export interface FormationDef { readonly atk: number; readonly def: number } // fractional deltas
+
+export type ActiveSkillId = 'sugod' | 'daluyong' | 'hasik' | 'tuso';
+export type PassiveSkillId = 'tapang' | 'bihasa' | 'panalangin' | 'matibay' | 'mapanuri';
+
+export interface ActiveSkillDef {
+  readonly target: 'self' | 'enemy';
+  readonly stat: 'atk' | 'def';
+  /** Fractional magnitude at skill level 1 and rarity scale 1.00 (a debuff when target is enemy). */
+  readonly base: number;
+  /** Rounds the effect lasts, counting the trigger round (SYS §11 Hasik: r and r+1). */
+  readonly durationRounds: number;
+}
+export interface PassiveSkillDef {
+  readonly troop: TroopType | 'all';
+  readonly stat: 'atk' | 'def' | 'hp';
+  readonly base: number;
+}
+
+export interface StageDef {
+  readonly stage: number;
+  readonly chapter: number;
+  readonly kingdomLevel: number;
+  readonly enemyTroops: number;
+  readonly strength: number;
+  /** Percent mix, sums to 100. */
+  readonly mix: TroopCounts;
+}
+
+/** PROVISIONAL — NOT CANON. Implementation assumptions where the specification is incomplete. */
+export interface ProvisionalAssumptions {
+  /** PROVISIONAL: PRNG algorithm. */
+  readonly prng: 'mulberry32';
+}
+
+export interface BattleRules {
+  /** SYS §15 / Decision 23.3: wounded share of total lost troops, percent. */
+  readonly woundedSharePercent: number;
+  /** SYS §11: skill levels 1–5. */
+  readonly minSkillLevel: number;
+  readonly maxSkillLevel: number;
+  /** SYS §15/§296: commander + 2 lieutenants. */
+  readonly maxLieutenants: number;
+  readonly maxRounds: number;
+  readonly damageRollMin: number;
+  readonly damageRollMax: number;
+  readonly counterAdvantage: number;
+  readonly counterDisadvantage: number;
+  /** counters[g] is the troop type that g beats (SYS §15). */
+  readonly counters: Readonly<Record<TroopType, TroopType>>;
+  readonly commanderCoefficient: number;
+  readonly lieutenantWeight: number;
+  readonly starvationMorale: number;
+  readonly troopStats: Readonly<Record<TroopType, TroopStats>>;
+  readonly formations: Readonly<Record<FormationId, FormationDef>>;
+  readonly activeRounds: readonly number[];
+  readonly skillLevelGrowth: number;
+  readonly lieutenantPassiveWeight: number;
+  readonly activeSkills: Readonly<Record<ActiveSkillId, ActiveSkillDef>>;
+  readonly passiveSkills: Readonly<Record<PassiveSkillId, PassiveSkillDef>>;
+  readonly stars: {
+    readonly twoStarMinHp: number;
+    readonly threeStarMinHp: number;
+    readonly threeStarMaxRounds: number;
+  };
+  readonly enemy: {
+    readonly baseTroops: number;
+    readonly troopGrowth: number;
+    readonly tutorialStage1Factor: number;
+    readonly strengthStep: number;
+    readonly attributeBase: number;
+    readonly attributeStep: number;
+  };
+  /** Release 1 stages (1–4 only, Decision 18C). */
+  readonly stages: readonly StageDef[];
+  readonly provisional: ProvisionalAssumptions;
+}

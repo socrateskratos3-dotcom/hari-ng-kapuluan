@@ -1,0 +1,197 @@
+import type { FormationId, TroopCounts, TroopType } from '../content/battle/types';
+import type { ResourceId } from '../content/economy/types';
+import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
+import {
+  NO_BONUSES, NO_TROOPS, TROOP_TYPES, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
+  consumptionPerHour, firstClearReward, kingdomLevel, offlineCapMs, populationCap, productionPerHour, shortfall,
+  simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  woundedTotal, type BattleOrder, type Commander, type Refusal, type StageReward,
+} from '../core/index';
+import type { SaveDocument } from './save-document';
+
+// Read models for the UI. No rules live here: every value comes from core.
+export const RESOURCE_IDS: readonly ResourceId[] = ['palay', 'kahoy', 'bakal', 'ginto', 'dangal'];
+export { TROOP_TYPES, troopTotal };
+
+export interface ResourceView {
+  readonly id: ResourceId; readonly amount: number; readonly cap: number;
+  readonly perHour: number; readonly gainPerHour: number; readonly usePerHour: number;
+}
+export interface BuildingView {
+  readonly id: GameBuildingId; readonly level: number;
+  /** Seconds left when this building is in the builder queue. */
+  readonly secondsLeft: number | null; readonly progress: number;
+  readonly next: {
+    readonly level: number; readonly cost: Cost; readonly timeMs: number; readonly instant: boolean;
+    readonly refusal: Refusal | null; readonly effect: readonly [name: EffectName, from: number, to: number][];
+  } | null;
+}
+export type EffectName = 'perHour' | 'housing' | 'storage' | 'offlineHours' | 'armyCap' | 'trainingSpeed' | 'dangalCap' | 'kingdomLevel';
+export interface KingdomView {
+  readonly kingdomLevel: number;
+  readonly resources: readonly ResourceView[];
+  readonly nextHarvestSeconds: number;
+  readonly population: number; readonly populationCap: number; readonly starving: boolean;
+  readonly offlineHours: number;
+  readonly buildings: readonly BuildingView[];
+  readonly army: {
+    readonly available: TroopCounts; readonly wounded: TroopCounts; readonly cap: number;
+    readonly nextHealSeconds: number | null;
+    readonly training: { readonly troops: TroopCounts; readonly secondsLeft: number; readonly progress: number } | null;
+    readonly firstMuster: { readonly troops: TroopCounts; readonly cost: Cost } | null;
+  };
+  readonly inventory: SaveDocument['inventory'];
+  readonly stages: readonly { readonly stage: number; readonly stars: number; readonly unlocked: boolean }[];
+  /** UI §22: warn before spending the last Bakal while the Minahan cannot be built yet. */
+  readonly bakalReserve: number;
+}
+
+const secondsLeft = (end: number, now: number): number => Math.max(0, Math.ceil((end - now) / 1000));
+const fraction = (o: { startUtcMs: number; endUtcMs: number }, now: number): number =>
+  o.endUtcMs <= o.startUtcMs ? 1 : Math.min(1, Math.max(0, (now - o.startUtcMs) / (o.endUtcMs - o.startUtcMs)));
+
+function withLevel(d: SaveDocument, id: GameBuildingId, level: number): SaveDocument {
+  return id === 'sanayan' || id === 'pandayan'
+    ? { ...d, facilities: { ...d.facilities, [id]: level } }
+    : { ...d, economy: { ...d.economy, buildings: { ...d.economy.buildings, [id]: level } } };
+}
+
+function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId, commander: Commander): [EffectName, number, number][] {
+  const next = withLevel(d, id, buildingLevel(d, id) + 1);
+  const produce: Partial<Record<GameBuildingId, ResourceId>> = {
+    palayan: 'palay', kahuyan: 'kahoy', minahan: 'bakal', pantalan: 'ginto', bulwagan: 'dangal',
+  };
+  const rows: [EffectName, (s: SaveDocument) => number][] = [
+    ['kingdomLevel', kingdomLevel],
+    ['housing', (s) => populationCap(rules.economy, s.economy)],
+    ['storage', (s) => capOf(rules, s.economy, 'palay')],
+    ['offlineHours', (s) => offlineCapMs(rules.economy, s.economy.buildings.kamalig) / 3_600_000],
+    ['dangalCap', (s) => capOf(rules, s.economy, 'dangal')],
+    ['armyCap', (s) => armyCap(rules, s, commander)],
+    ['trainingSpeed', (s) => Math.round(rules.trainingSpeedPerLevel * 100 * Math.max(0, buildingLevel(s, 'sanayan') - 1))],
+  ];
+  const r = produce[id];
+  if (r) rows.unshift(['perHour', (s) => productionPerHour(rules.economy, s.economy, NO_BONUSES)[r]]);
+  return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
+}
+
+export function kingdomView(rules: GameRules, d: SaveDocument, commander: Commander): KingdomView {
+  const now = d.lastSavedUtcMs;
+  const make = productionPerHour(rules.economy, d.economy, NO_BONUSES);
+  const eat = consumptionPerHour(rules.economy, d.economy);
+  const kl = kingdomLevel(d);
+  const muster = { ...NO_TROOPS, ...rules.firstMuster };
+  const heals = d.army.wounded.map((w) => w.readyUtcMs);
+  return {
+    kingdomLevel: kl,
+    resources: RESOURCE_IDS.map((id) => {
+      const use = id === 'palay' ? eat : 0;
+      return { id, amount: d.economy.resources[id], cap: capOf(rules, d.economy, id), perHour: make[id] - use, gainPerHour: make[id], usePerHour: use };
+    }),
+    nextHarvestSeconds: Math.ceil((rules.economy.stepMs - d.settleRemainderMs) / 1000),
+    population: d.economy.population, populationCap: populationCap(rules.economy, d.economy), starving: d.economy.starving,
+    offlineHours: offlineCapMs(rules.economy, d.economy.buildings.kamalig) / 3_600_000,
+    buildings: (Object.keys(rules.buildings) as GameBuildingId[]).map((id) => {
+      const level = buildingLevel(d, id);
+      const working = d.builder?.building === id ? d.builder : null;
+      const cost = level < rules.maxBuildingLevel ? upgradeCost(rules, id, level + 1) : {};
+      const missing = shortfall(d.economy, cost);
+      const refusal: Refusal | null = upgradeRequirement(rules, d, id) ?? (d.builder ? { ok: false, code: 'BUILDER_BUSY' }
+        : missing ? { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing } : null);
+      return {
+        id, level, secondsLeft: working ? secondsLeft(working.endUtcMs, now) : null, progress: working ? fraction(working, now) : 0,
+        next: level >= rules.maxBuildingLevel ? null : {
+          level: level + 1, cost, timeMs: upgradeTimeMs(rules, id, level + 1), refusal,
+          instant: id === 'sanayan' && level === 0 && !d.flags.founderSalvageGranted, effect: effects(rules, d, id, commander),
+        },
+      };
+    }),
+    army: {
+      available: d.army.available, wounded: woundedTotal(d), cap: armyCap(rules, d, commander),
+      nextHealSeconds: heals.length > 0 ? secondsLeft(Math.min(...heals), now) : null,
+      training: d.training && { troops: d.training.troops, secondsLeft: secondsLeft(d.training.endUtcMs, now), progress: fraction(d.training, now) },
+      firstMuster: d.flags.firstMusterUsed ? null : { troops: muster, cost: trainingCost(rules, muster) },
+    },
+    inventory: d.inventory,
+    stages: d.stageStars.map((stars, i) => ({ stage: i + 1, stars, unlocked: stageUnlocked(d, i + 1) })),
+    bakalReserve: kl === 1 && d.economy.buildings.minahan === 0 && d.builder?.building !== 'bahayHari'
+      ? upgradeCost(rules, 'bahayHari', 2).bakal ?? 0 : 0,
+  };
+}
+
+export interface TrainQuote {
+  readonly cost: Cost; readonly timeMs: number; readonly missing: Cost | null; readonly bakalAfter: number;
+  readonly refusal: Refusal | null; readonly max: number;
+}
+export function trainQuote(rules: GameRules, d: SaveDocument, type: TroopType, count: number): TrainQuote {
+  const troops = { ...NO_TROOPS, [type]: count };
+  const cost = trainingCost(rules, troops);
+  const level = buildingLevel(d, 'sanayan');
+  const { building, level: need } = rules.troops[type].requires;
+  const lacks = level < 1 ? { building: 'sanayan' as const, amount: 1 } : buildingLevel(d, building) < need ? { building, amount: need } : null;
+  const refusal: Refusal | null = lacks ? { ok: false, code: 'NEEDS_BUILDING', ...lacks }
+    : d.training ? { ok: false, code: 'TRAINING_BUSY' } : count < 1 ? { ok: false, code: 'INVALID_AMOUNT' } : null;
+  const max = Math.min(...(Object.entries(rules.troops[type].cost) as [ResourceId, number][])
+    .map(([k, v]) => Math.floor(d.economy.resources[k] / v)));
+  return {
+    cost, timeMs: trainingTimeMs(rules, troops, Math.max(1, level)), missing: shortfall(d.economy, cost) ?? null, refusal, max,
+    bakalAfter: d.economy.resources.bakal - (cost.bakal ?? 0),
+  };
+}
+
+export type Outlook = 'likely' | 'close' | 'risky';
+export interface PrepView {
+  readonly enemy: { readonly troops: TroopCounts; readonly total: number; readonly strength: number };
+  readonly reward: StageReward | null; readonly cap: number; readonly starving: boolean;
+  readonly refusal: Refusal | null; readonly outlook: Outlook | null;
+  readonly formations: readonly { readonly id: FormationId; readonly atk: number; readonly def: number; readonly unlockKL: number; readonly unlocked: boolean }[];
+  /** Troop types the kingdom can train now. */
+  readonly trainable: readonly TroopType[];
+  /** For each enemy troop type, the player troop type that beats it. */
+  readonly counters: Readonly<Record<TroopType, TroopType>>;
+}
+const OUTLOOK_SAMPLES = 24;
+
+/** `outlook` replays sample battles with fixed seeds, never the real one. PROVISIONAL — NOT CANON: its thresholds. */
+export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder, commander: Commander): PrepView {
+  const enemy = buildStageEnemy(rules.battle, order.stage);
+  const refusal = checkBattle(rules, d, order, commander) ?? null;
+  let outlook: Outlook | null = null;
+  if (!refusal) {
+    let wins = 0;
+    for (let i = 1; i <= OUTLOOK_SAMPLES; i++) {
+      const r = simulate(rules.battle, {
+        stage: order.stage,
+        player: {
+          troops: order.troops, commander: commander.attributes, lieutenants: [], formation: order.formation, strength: 1,
+          starving: d.economy.starving, active: commander.active, passives: [],
+        },
+      }, i);
+      if (r.winner === 'player') wins++;
+    }
+    outlook = wins >= OUTLOOK_SAMPLES * 0.9 ? 'likely' : wins >= OUTLOOK_SAMPLES * 0.4 ? 'close' : 'risky';
+  }
+  const beats = {} as Record<TroopType, TroopType>;
+  for (const t of TROOP_TYPES) beats[rules.battle.counters[t]] = t;
+  return {
+    enemy: { troops: enemy.troops, total: troopTotal(enemy.troops), strength: enemy.strength },
+    reward: (d.stageStars[order.stage - 1] ?? 0) > 0 ? null : firstClearReward(rules, order.stage),
+    cap: armyCap(rules, d, commander), starving: d.economy.starving, refusal, outlook, counters: beats,
+    trainable: TROOP_TYPES.filter((t) => buildingLevel(d, 'sanayan') > 0 && buildingLevel(d, rules.troops[t].requires.building) >= rules.troops[t].requires.level),
+    formations: (Object.keys(rules.battle.formations) as FormationId[]).map((id) => ({
+      id, ...rules.battle.formations[id], unlockKL: rules.formationUnlockKL[id], unlocked: kingdomLevel(d) >= rules.formationUnlockKL[id],
+    })),
+  };
+}
+
+/** Largest army within the cap, keeping the proportions of the troops that are ready. */
+export function suggestedArmy(available: TroopCounts, cap: number): TroopCounts {
+  const total = troopTotal(available);
+  if (total <= cap) return available;
+  const out = { ...NO_TROOPS } as Record<TroopType, number>;
+  for (const t of TROOP_TYPES) out[t] = Math.floor((available[t] * cap) / total);
+  let left = cap - troopTotal(out);
+  for (const t of TROOP_TYPES) while (left > 0 && out[t] < available[t]) { out[t]++; left--; }
+  return out;
+}
+export { cancelRefund };

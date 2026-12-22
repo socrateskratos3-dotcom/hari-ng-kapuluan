@@ -1,0 +1,73 @@
+import type { Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+
+export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
+  palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
+};
+export const BLD: Record<GameBuildingId, readonly [name: string, gloss: string, about: string]> = {
+  bahayHari: ['Bahay-Hari', 'the ruler’s house', 'Its level is your Kingdom Level. No other building can rise above it.'],
+  palayan: ['Palayan', 'rice fields', 'Grows the Palay that feeds your people and troops.'],
+  kahuyan: ['Kahuyan', 'woodland', 'Supplies Kahoy for building and training.'],
+  minahan: ['Minahan', 'mine', 'Your only steady source of Bakal.'],
+  pandayan: ['Pandayan', 'smithy', 'Equipment is not part of this release. For now it only counts toward raising Bahay-Hari.'],
+  pantalan: ['Pantalan', 'harbor', 'Earns Ginto and lets you train Sagwan.'],
+  kamalig: ['Kamalig', 'storehouse', 'Stores more, and keeps the kingdom working longer while you are away.'],
+  tahanan: ['Tahanan', 'homes', 'Houses your people. More people pay more Ginto.'],
+  sanayan: ['Sanayan', 'training ground', 'Trains troops and lets you send a larger army.'],
+  bulwagan: ['Bulwagan', 'council hall', 'Earns Dangal and lets you hold more of it. Council petitions are not part of this release.'],
+};
+export const TRP: Record<TroopType, readonly [name: string, gloss: string, art: string]> = {
+  bantay: ['Bantay', 'shield guards', 't-bantay'], talim: ['Talim', 'blade fighters', 't-talim'],
+  mamamana: ['Mamamana', 'archers', 't-mama'], sagwan: ['Sagwan', 'paddle crews', 't-sagwan'],
+};
+export const FRM: Record<FormationId, readonly [name: string, gloss: string]> = {
+  hanay: ['Hanay', 'line'], pader: ['Pader', 'wall'], sibat: ['Sibat', 'spear'],
+};
+
+export const num = (v: number): string => Math.floor(v + 1e-9).toLocaleString('en-US');
+export const compact = (v: number): string => (v >= 100_000 ? `${Math.floor(v / 1000)}k` : v >= 10_000 ? `${(Math.floor(v / 100) / 10).toFixed(1)}k` : num(v));
+export const rate = (v: number): string => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(Math.abs(v) < 10 ? 1 : 0)}/h`;
+export function clock(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+export function span(ms: number): string {
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s} s`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (h > 0) return m > 0 ? `${h} h ${m} min` : `${h} h`;
+  return s % 60 > 0 ? `${m} min ${s % 60} s` : `${m} min`;
+}
+export const missingText = (c: Cost): string =>
+  `You need ${(Object.entries(c) as [ResourceId, number][]).map(([k, v]) => `${num(v)} more ${RES[k][0]}`).join(' and ')}.`;
+
+export function refusalText(r: Refusal): string {
+  switch (r.code) {
+    case 'BUILDER_BUSY': return 'Your builder is busy with another building.';
+    case 'NOTHING_TO_CANCEL': return 'Nothing is being built.';
+    case 'MAX_LEVEL': return 'Already at the highest level.';
+    case 'NEEDS_KINGDOM_LEVEL': return `Raise Bahay-Hari to level ${r.amount} first.`;
+    case 'NEEDS_OTHER_BUILDINGS': return `Two other buildings must reach level ${r.amount} first.`;
+    case 'NOT_ENOUGH_RESOURCES': return missingText(r.missing ?? {});
+    case 'TRAINING_BUSY': return 'Sanayan is already training a group.';
+    case 'NEEDS_BUILDING': return `Build ${BLD[r.building ?? 'sanayan'][0]} to level ${r.amount} first.`;
+    case 'INVALID_AMOUNT': return 'Choose how many to train.';
+    case 'ALREADY_USED': return 'The first muster has already been called.';
+    case 'STAGE_LOCKED': return 'Win the stage before this one first.';
+    case 'FORMATION_LOCKED': return `This formation needs Bahay-Hari level ${r.amount}.`;
+    case 'NOT_ENOUGH_TROOPS': return 'Some of those troops are no longer ready.';
+    case 'EMPTY_ARMY': return 'Choose at least one troop to send.';
+    case 'OVER_ARMY_CAP': return `You can send ${r.amount} troops at most.`;
+  }
+}
+export const EFFECT: Record<EffectName, readonly [label: string, unit: string]> = {
+  perHour: ['Makes per hour', ''], housing: ['Room for people', ''], storage: ['Storage for each resource', ''],
+  offlineHours: ['Works while you are away', ' h'], armyCap: ['Largest army', ''], trainingSpeed: ['Faster training', '%'],
+  dangalCap: ['Dangal you can hold', ''], kingdomLevel: ['Kingdom Level', ''],
+};
+export function noticeText(n: Notice): string {
+  if (n.type === 'built') return `${BLD[n.building][0]} is now level ${n.level}`;
+  return n.type === 'trained' ? `${n.count} troops finished training` : `${n.count} wounded are ready again`;
+}

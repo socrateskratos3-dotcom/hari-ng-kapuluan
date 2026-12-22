@@ -1,0 +1,62 @@
+import type { BattleRules } from './types';
+
+export const BATTLE_RULES: BattleRules = {
+  woundedSharePercent: 75, // SYS §15, Decision 23.3
+  minSkillLevel: 1, // SYS §11 (Lv 1–5)
+  maxSkillLevel: 5,
+  maxLieutenants: 2, // SYS §15 (commander + 2 lieutenants)
+  maxRounds: 10, // SYS §16
+  damageRollMin: 0.95, // SYS §16 step 4: rand[0.95, 1.05]
+  damageRollMax: 1.05,
+  counterAdvantage: 1.25, // SYS §15/§16
+  counterDisadvantage: 0.8,
+  counters: { bantay: 'talim', talim: 'mamamana', mamamana: 'sagwan', sagwan: 'bantay' }, // SYS §15
+  commanderCoefficient: 0.0015, // SYS §16
+  lieutenantWeight: 0.5,
+  starvationMorale: 0.9, // SYS §16 / Decision 14 §13.1 E (same single modifier as economy)
+  troopStats: { // SYS §14, Tier 1
+    bantay: { atk: 8, def: 14, hp: 120 },
+    talim: { atk: 14, def: 8, hp: 90 },
+    mamamana: { atk: 12, def: 5, hp: 70 },
+    sagwan: { atk: 11, def: 9, hp: 100 },
+  },
+  formations: { // SYS §15
+    hanay: { atk: 0, def: 0 },
+    pader: { atk: -0.1, def: 0.15 },
+    sibat: { atk: 0.15, def: -0.1 },
+  },
+  activeRounds: [2, 6], // SYS §11
+  skillLevelGrowth: 0.15, // SYS §11: Effect = Base × RarityScale × (1 + 0.15 × (Lv−1))
+  lieutenantPassiveWeight: 0.5, // SYS §11
+  activeSkills: { // SYS §11 (Gamot is not supported: its restore semantics are unspecified)
+    sugod: { target: 'self', stat: 'atk', base: 0.3, durationRounds: 1 },
+    daluyong: { target: 'enemy', stat: 'def', base: 0.2, durationRounds: 1 },
+    hasik: { target: 'self', stat: 'def', base: 0.3, durationRounds: 2 },
+    tuso: { target: 'enemy', stat: 'atk', base: 0.2, durationRounds: 1 },
+  },
+  passiveSkills: { // SYS §11
+    tapang: { troop: 'talim', stat: 'atk', base: 0.1 },
+    bihasa: { troop: 'sagwan', stat: 'hp', base: 0.1 },
+    panalangin: { troop: 'all', stat: 'def', base: 0.06 },
+    matibay: { troop: 'bantay', stat: 'hp', base: 0.1 },
+    mapanuri: { troop: 'mamamana', stat: 'atk', base: 0.1 },
+  },
+  stars: { twoStarMinHp: 0.6, threeStarMinHp: 0.6, threeStarMaxRounds: 6 }, // SYS §16
+  enemy: { // SYS §18
+    baseTroops: 150,
+    troopGrowth: 1.1,
+    tutorialStage1Factor: 0.5,
+    strengthStep: 0.05,
+    attributeBase: 12,
+    attributeStep: 2.5, // EnemyCmdAttr(s) = 12 + 2.5 × (s − 1)
+  },
+  stages: [ // SYS §18 table, Stages 1–4 (Decision 18C); Stage 5+ are not Release 1 content
+    { stage: 1, chapter: 1, kingdomLevel: 1, enemyTroops: 75, strength: 1.0, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
+    { stage: 2, chapter: 1, kingdomLevel: 1, enemyTroops: 165, strength: 1.05, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
+    { stage: 3, chapter: 1, kingdomLevel: 1, enemyTroops: 182, strength: 1.1, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
+    { stage: 4, chapter: 1, kingdomLevel: 1, enemyTroops: 200, strength: 1.15, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
+  ],
+  provisional: { // PROVISIONAL — NOT CANON
+    prng: 'mulberry32',
+  },
+};

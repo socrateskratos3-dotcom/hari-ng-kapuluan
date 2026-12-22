@@ -1,0 +1,75 @@
+import type { ResourceId } from '../../content/economy/types';
+import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
+import { trySpend } from '../economy/rates';
+import { buildingLevel, earn, kingdomLevel, shortfall, type GameState, type Outcome, type Refusal } from './state';
+
+const MINUTE_MS = 60_000;
+
+/** SYS §2/§5: Base_L2 × g^(L−2); level 1 costs 0.6 × Base_L2. Rounded to the nearest whole unit. */
+export function upgradeCost(rules: GameRules, id: GameBuildingId, toLevel: number): Cost {
+  const d = rules.buildings[id];
+  const f = toLevel === 1 ? rules.buildCostFactorL1 : d.costGrowth ** (toLevel - 2);
+  const out: Partial<Record<ResourceId, number>> = {};
+  for (const [k, v] of Object.entries(d.baseCostL2) as [ResourceId, number][]) if (v > 0) out[k] = Math.round(v * f);
+  return out;
+}
+/** SYS §5: T0 × 1.9^(L−2) minutes; level 1 takes 0.5 × T0. */
+export function upgradeTimeMs(rules: GameRules, id: GameBuildingId, toLevel: number): number {
+  const f = toLevel === 1 ? rules.buildTimeFactorL1 : rules.timeGrowth ** (toLevel - 2);
+  return Math.round(rules.buildings[id].t0Minutes * f * MINUTE_MS);
+}
+
+/** Requirement check only (level, Kingdom Level, other buildings); resources and the queue are separate. */
+export function upgradeRequirement(rules: GameRules, s: GameState, id: GameBuildingId): Refusal | undefined {
+  const to = buildingLevel(s, id) + 1;
+  if (to > rules.maxBuildingLevel) return { ok: false, code: 'MAX_LEVEL' };
+  if (id === 'bahayHari') {
+    const ids = (Object.keys(rules.buildings) as GameBuildingId[]).filter((b) => b !== 'bahayHari');
+    const ready = ids.filter((b) => buildingLevel(s, b) >= to - 1).length;
+    return ready >= rules.hariUpgradeOtherBuildings ? undefined : { ok: false, code: 'NEEDS_OTHER_BUILDINGS', amount: to - 1 };
+  }
+  const need = Math.max(rules.buildings[id].unlockKL, to);
+  return kingdomLevel(s) >= need ? undefined : { ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: need };
+}
+
+export function startUpgrade<G extends GameState>(rules: GameRules, s: G, id: GameBuildingId, nowUtcMs: number): Outcome<G> {
+  if (s.builder) return { ok: false, code: 'BUILDER_BUSY' };
+  const blocked = upgradeRequirement(rules, s, id);
+  if (blocked) return blocked;
+  const toLevel = buildingLevel(s, id) + 1;
+  const paid = upgradeCost(rules, id, toLevel);
+  const economy = trySpend(s.economy, paid);
+  if (!economy) return { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing: shortfall(s.economy, paid) ?? {} };
+  // SYS §5: the first Sanayan build is one of the two instant completions in the MVP.
+  const instant = id === 'sanayan' && toLevel === 1 && !s.flags.founderSalvageGranted;
+  const builder = {
+    building: id, toLevel, paid, startUtcMs: nowUtcMs,
+    endUtcMs: nowUtcMs + (instant ? 0 : upgradeTimeMs(rules, id, toLevel)),
+  };
+  const next = { ...s, economy, builder };
+  return { ok: true, state: instant ? completeUpgrade(rules, next) : next };
+}
+
+/** Applies the finished build order, including the one-time Founders' Salvage (SYS §4). */
+export function completeUpgrade<G extends GameState>(rules: GameRules, s: G): G {
+  const o = s.builder;
+  if (!o) return s;
+  let next: G = o.building === 'sanayan' || o.building === 'pandayan'
+    ? { ...s, builder: null, facilities: { ...s.facilities, [o.building]: o.toLevel } }
+    : { ...s, builder: null, economy: { ...s.economy, buildings: { ...s.economy.buildings, [o.building]: o.toLevel } } };
+  if (o.building === 'sanayan' && !s.flags.founderSalvageGranted) {
+    next = {
+      ...next, economy: earn(rules, next.economy, { bakal: rules.founderSalvageBakal }).economy,
+      flags: { ...next.flags, founderSalvageGranted: true },
+    };
+  }
+  return next;
+}
+
+export function cancelRefund(rules: GameRules, paid: Cost): Cost {
+  return Object.fromEntries(Object.entries(paid).map(([k, v]) => [k, Math.floor(v * rules.cancelRefund)]));
+}
+export function cancelUpgrade<G extends GameState>(rules: GameRules, s: G): Outcome<G> {
+  if (!s.builder) return { ok: false, code: 'NOTHING_TO_CANCEL' };
+  return { ok: true, state: { ...s, builder: null, economy: earn(rules, s.economy, cancelRefund(rules, s.builder.paid)).economy } };
+}

@@ -1,0 +1,314 @@
+import {
+  kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
+  type BattleReport, type FormationId, type GameBuildingId, type GameSession, type Refusal, type ResourceId, type TroopCounts,
+  type TroopType, type WelcomeBack,
+} from '../application';
+import sprite from './assets/sprite.svg?raw';
+import { button, icon, note } from './components/parts';
+import { morph } from './components/morph';
+import { battleFrames, battleScreen } from './screens/battle';
+import {
+  armyScreen, campaignScreen, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
+} from './screens/screens';
+import { consortsScreen, courtScreen, heroesScreen, personSheet, talkSheet, type PersonId } from './screens/court';
+import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
+import { noticeText, refusalText, span } from './text';
+
+type Tab = 'court' | 'kingdom' | 'heroes' | 'consorts' | 'campaign' | 'more';
+type Ask = 'cancel' | 'import' | 'reset' | 'reset2';
+type Layer =
+  | { readonly kind: 'army' } | { readonly kind: 'battle' } | { readonly kind: 'results' }
+  | { readonly kind: 'building'; readonly id: GameBuildingId } | { readonly kind: 'resource'; readonly id: ResourceId }
+  | { readonly kind: 'people' } | { readonly kind: 'prep'; readonly stage: number } | { readonly kind: 'welcome'; readonly data: WelcomeBack }
+  | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly step: number }
+  | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
+const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
+
+export class App {
+  private tab: Tab = 'court';
+  private layers: Layer[] = [];
+  private guard = false; // one browser-history entry stands for "something is open"
+  private toast: { text: string; until: number } | null = null;
+  private pick: TroopType = 'bantay';
+  private count = 0;
+  private army: TroopCounts = { bantay: 0, talim: 0, mamamana: 0, sagwan: 0 };
+  private formation: FormationId = 'hanay';
+  private report: BattleReport | null = null;
+  private frames: ReturnType<typeof battleFrames> = [];
+  private frame = 0;
+  private speed = 1;
+  private timer = 0;
+  private opener: HTMLElement | null = null;
+
+  constructor(private readonly root: HTMLElement, private readonly game: GameSession) {}
+
+  start(): void {
+    document.body.insertAdjacentHTML('afterbegin', sprite);
+    this.root.addEventListener('click', (e) => {
+      const el = (e.target as Element).closest<HTMLElement>('[data-act]');
+      if (el && !(el as HTMLButtonElement).disabled) this.act(el.dataset.act ?? '', el);
+    });
+    this.root.addEventListener('input', () => this.render());
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.layers.length > 0) this.back(); else this.trapFocus(e); });
+    window.addEventListener('popstate', () => {
+      if (!this.guard) return;
+      this.guard = false;
+      this.back();
+    });
+    window.setInterval(() => { if (!document.hidden) this.tick(); }, 1000);
+    this.welcome();
+    this.render();
+  }
+
+  /** The app is visible again after being hidden. */
+  resume(): void { this.game.resume(); this.welcome(); this.render(); }
+
+  private tick(): void {
+    this.game.tick();
+    if (this.top()?.kind !== 'battle') {
+      const n = this.game.takeNotices();
+      if (n.length > 0) this.say(n.map(noticeText).join('. '));
+      this.welcome();
+    }
+    this.render();
+  }
+  private welcome(): void {
+    if (this.game.takeClockWarning()) this.say('Your device clock was moved back, so no time away was counted.');
+    if (this.top()?.kind === 'battle') return;
+    const data = this.game.takeWelcomeBack();
+    if (data) this.open({ kind: 'welcome', data });
+  }
+
+  private top(): Layer | undefined { return this.layers.at(-1); }
+  private say(text: string): void { this.toast = { text, until: performance.now() + 3500 }; }
+  private open(l: Layer): void {
+    if (!SCREENS.includes(l.kind) && !this.sheetOpen()) this.opener = document.activeElement as HTMLElement | null;
+    this.layers.push(l);
+    this.syncHistory();
+    this.root.dataset.fresh = '1';
+  }
+  private sheetOpen(): boolean { const t = this.top(); return t !== undefined && !SCREENS.includes(t.kind); }
+  private back(): void {
+    const t = this.layers.pop();
+    if (t?.kind === 'battle') { this.finishBattle(); return; } // leaving a battle shows its result
+    this.syncHistory();
+    this.render();
+    if (!this.sheetOpen()) this.opener?.focus();
+  }
+  private syncHistory(): void {
+    if (this.layers.length > 0 && !this.guard) { this.guard = true; history.pushState({ open: true }, ''); }
+    else if (this.layers.length === 0 && this.guard) { this.guard = false; history.back(); }
+  }
+  private home(tab: Tab): void { this.tab = tab; this.layers = []; this.syncHistory(); }
+
+  private did(r: Refusal | { ok: true }, done?: string): boolean {
+    if (!r.ok) this.say(refusalText(r)); else if (done) this.say(done);
+    return r.ok;
+  }
+
+  private act(action: string, el: HTMLElement): void {
+    const [name = '', a = '', b = ''] = action.split(':');
+    this.toast = null;
+    switch (name) {
+      case 'tab': this.home(a as Tab); this.root.querySelector('main')?.scrollTo(0, 0); break;
+      case 'back': case 'close': this.back(); return;
+      case 'building': this.open({ kind: 'building', id: a as GameBuildingId }); break;
+      case 'resource': this.open({ kind: 'resource', id: a as ResourceId }); break;
+      case 'person': this.open({ kind: 'person', id: a as PersonId }); break;
+      case 'talk': this.layers.pop(); this.open({ kind: 'talk', step: 0 }); break;
+      case 'say': this.layers.pop(); this.open({ kind: 'talk', step: Number(a) }); break;
+      case 'people': this.open({ kind: 'people' }); break;
+      case 'army': this.layers = this.layers.filter((l) => SCREENS.includes(l.kind) && l.kind !== 'army' && l.kind !== 'results'); this.open({ kind: 'army' }); break;
+      case 'upgrade': if (this.did(this.game.upgrade(a as GameBuildingId), 'Work has begun')) {
+        this.back();
+        if (!this.game.document.builder) this.say('Sanayan is ready, and the founders’ 150 Bakal is yours');
+      } break;
+      case 'ask': this.open({ kind: 'ask', what: a as Ask }); break;
+      case 'cancel': this.layers = this.layers.filter((l) => l.kind !== 'ask' && l.kind !== 'building'); this.did(this.game.cancelUpgrade(), 'Work stopped'); this.syncHistory(); break;
+      case 'pick': this.pick = a as TroopType; this.count = 0; break;
+      case 'count': this.count = this.step(this.count, a, this.quote().max); break;
+      case 'muster': this.did(this.game.train('firstMuster'), '80 troops have joined you'); break;
+      case 'train': if (this.did(this.game.train({ bantay: 0, talim: 0, mamamana: 0, sagwan: 0, [this.pick]: this.count }), 'Training has begun')) this.count = 0; break;
+      case 'locked': this.say('Win the stage before this one first.'); break;
+      case 'prep': this.prepare(Number(a)); break;
+      case 'send': this.send(a as TroopType, b); break;
+      case 'form': this.formation = a as FormationId; break;
+      case 'fight': this.fight(); break;
+      case 'speed': this.speed = Number(a); this.schedule(); break;
+      case 'skip': this.layers.pop(); this.finishBattle(); return;
+      case 'report': this.open({ kind: 'report' }); break;
+      case 'save': void this.game.save().then(() => { this.say(this.game.saveStatus.state === 'saved' ? 'Game saved' : 'Saving failed. Free some storage and try again.'); this.render(); }); break;
+      case 'export': void this.exportCopy(); break;
+      case 'choose': this.root.querySelector<HTMLInputElement>('#file')?.click(); break;
+      case 'import': void this.importCopy(el); break;
+      case 'reset': void this.game.newGame().then(() => { this.home('court'); this.say('A new kingdom begins'); this.render(); }); break;
+    }
+    this.render();
+  }
+
+  private quote() { return trainQuote(this.game.rules, this.game.document, this.pick, this.count); }
+  private step(value: number, by: string, max: number): number { return by === 'max' ? Math.max(0, max) : Math.min(Math.max(0, max), Math.max(0, value + Number(by))); }
+  private prep(stage: number) {
+    return prepView(this.game.rules, this.game.document, { stage, troops: this.army, formation: this.formation }, this.game.commander);
+  }
+  private prepare(stage: number): void {
+    const v = kingdomView(this.game.rules, this.game.document, this.game.commander);
+    this.army = suggestedArmy(v.army.available, v.army.cap);
+    this.tab = 'campaign';
+    this.layers = [];
+    this.open({ kind: 'prep', stage });
+  }
+  private send(t: TroopType, by: string): void {
+    const v = kingdomView(this.game.rules, this.game.document, this.game.commander);
+    const room = this.army[t] + v.army.cap - troopTotal(this.army);
+    this.army = { ...this.army, [t]: this.step(this.army[t], by, Math.min(v.army.available[t], room)) };
+  }
+  private fight(): void {
+    const l = this.top();
+    if (l?.kind !== 'prep') return;
+    const r = this.game.fight(l.stage, this.army, this.formation);
+    if (!this.did(r) || !r.ok) return;
+    this.report = r.report;
+    this.frames = battleFrames(r.report);
+    this.frame = 0;
+    this.layers = [];
+    this.open({ kind: 'battle' });
+    this.schedule();
+  }
+  private schedule(): void {
+    window.clearTimeout(this.timer);
+    const f = this.frames[this.frame];
+    if (!f || this.top()?.kind !== 'battle') return;
+    this.timer = window.setTimeout(() => {
+      if (this.frame < this.frames.length - 1) { this.frame++; this.render(); this.schedule(); }
+      else { this.layers.pop(); this.finishBattle(); }
+    }, f.ms / this.speed);
+  }
+  private finishBattle(): void {
+    window.clearTimeout(this.timer);
+    this.open({ kind: 'results' });
+    this.render();
+    this.root.querySelector('main')?.scrollTo(0, 0);
+  }
+
+  private async exportCopy(): Promise<void> {
+    const url = URL.createObjectURL(new Blob([await this.game.exportSave()], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hari-ng-kapuluan-save.json';
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    this.say('Copy exported');
+    this.render();
+  }
+  private async importCopy(el: HTMLElement): Promise<void> {
+    const file = this.root.querySelector<HTMLInputElement>('#file')?.files?.[0];
+    if (!file) return;
+    el.setAttribute('disabled', '');
+    try {
+      await this.game.importSave(await file.text());
+      this.home('court');
+      this.say('Your copy is loaded');
+      this.welcome();
+    } catch {
+      this.say('That file is damaged or is not a save from this game. Nothing was changed.');
+    }
+    this.render();
+  }
+
+  private askSheet(what: Ask): [string, string] {
+    switch (what) {
+      case 'cancel': {
+        const v = kingdomView(this.game.rules, this.game.document, this.game.commander);
+        const hari = v.buildings.find((b) => b.id === 'bahayHari');
+        const bakal = v.resources.find((r) => r.id === 'bakal')?.amount ?? 0;
+        // Before the Minahan, the lost 20% of Bakal may be impossible to earn back.
+        const stuck = hari?.secondsLeft !== null && hari?.level === 1 && bakal + 24 < 30;
+        return ['Stop work?', `<p>You get back 80% of what you paid. The rest is lost.</p>${stuck ? note('warn', 'You would be left with less than the 30 Bakal that Bahay-Hari level 2 needs, and no way to earn more. Your kingdom could not grow any further.') : ''}
+          ${button('Keep building', 'close', { kind: 'primary', wide: true })}${button('Stop work', 'cancel', { kind: 'danger', wide: true })}`];
+      }
+      case 'import': {
+        const name = this.root.querySelector<HTMLInputElement>('#file')?.files?.[0]?.name;
+        return ['Load a copy', `<p>Choose a file you exported before. It replaces your current kingdom.</p><input type="file" id="file" accept=".json,application/json" class="sr" tabindex="-1" aria-label="Save file">
+          ${button(name ? 'Choose a different file' : 'Choose file', 'choose', { wide: true })}${name ? note('info', 'A file is ready to load.') : ''}${button('Replace my kingdom', 'import', { kind: 'danger', wide: true, off: !name })}`];
+      }
+      case 'reset': {
+        const typed = this.root.querySelector<HTMLInputElement>('#confirm')?.value === 'RESET';
+        return ['Reset game?', `<p>This ends your current kingdom. Export a copy first if you may want it back.</p><label for="confirm">Type RESET to continue</label><input id="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          ${button('Continue', 'ask:reset2', { kind: 'danger', wide: true, off: !typed })}`];
+      }
+      case 'reset2': return ['Are you sure?', `<p>Your buildings, troops and campaign progress will be gone.</p>${button('Keep my kingdom', 'close', { kind: 'primary', wide: true })}${button('Start over', 'reset', { kind: 'danger', wide: true })}`];
+    }
+  }
+
+  private render(): void {
+    const { game } = this;
+    const v = kingdomView(game.rules, game.document, game.commander);
+    const screen = [...this.layers].reverse().find((l) => SCREENS.includes(l.kind))?.kind;
+    const top = this.top();
+    let body: string;
+    if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
+    else if (screen === 'results' && this.report) body = resultsScreen(this.report, this.report.result.stage < v.stages.length);
+    else if (screen === 'army') {
+      const q = this.quote();
+      if (this.count > q.max && !q.refusal) this.count = Math.max(0, q.max);
+      body = armyScreen(v, this.pick, this.count, this.quote(), trainQuote(game.rules, game.document, this.pick, 1).cost, q.refusal?.building ?? '');
+    } else if (this.tab === 'kingdom') body = kingdomScreen(v);
+    else if (this.tab === 'court') body = courtScreen(v);
+    else if (this.tab === 'heroes') body = heroesScreen(v.inventory);
+    else if (this.tab === 'campaign') body = campaignScreen(v);
+    else if (this.tab === 'consorts') body = consortsScreen();
+    else {
+      const s = game.saveStatus;
+      const age = s.state === 'saved' ? Math.max(0, game.document.lastSavedUtcMs - s.atUtcMs) : 0;
+      body = moreScreen(s, age < 5000 ? 'just now' : `${span(age)} ago`);
+    }
+
+    let sheet: [string, string] | null = null;
+    if (top?.kind === 'building') sheet = buildingSheet(v, top.id);
+    else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
+    else if (top?.kind === 'person') sheet = personSheet(top.id, { ...game.commander.attributes });
+    else if (top?.kind === 'talk') sheet = talkSheet(top.step);
+    else if (top?.kind === 'people') sheet = peopleSheet(v);
+    else if (top?.kind === 'prep') sheet = prepSheet(v, top.stage, this.army, this.formation, this.prep(top.stage));
+    else if (top?.kind === 'welcome') sheet = welcomeSheet(top.data);
+    else if (top?.kind === 'report' && this.report) sheet = reportSheet(this.report);
+    else if (top?.kind === 'ask') sheet = this.askSheet(top.what);
+
+    if (this.toast && performance.now() > this.toast.until) this.toast = null;
+    const full = screen === 'battle';
+    const key = screen ?? this.tab;
+    const inert = sheet ? ' inert' : '';
+    morph(this.root, `<div class="shell${full ? ' full' : ''}"${inert}>${full ? '' : topBar(v)}
+      ${game.saveStatus.state === 'failed' ? `<div class="unsaved" role="alert"><span>Not saved. Your progress is at risk.</span>${button('Retry', 'save')}</div>` : ''}
+      <main data-key="${key}">${body}</main>${full ? '' : tabBar(screen ? '' : this.tab)}</div>
+      ${sheet ? `<div class="scrim" data-key="scrim" data-act="close"></div><div class="sheet" data-key="${top?.kind}${top?.kind === 'ask' ? top.what : ''}" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
+        <div class="sheet-head"><h2 id="sheet-title">${sheet[0]}</h2><button type="button" class="round" data-act="close" aria-label="Close">${icon('i-close', 22)}</button></div><div class="sheet-body">${sheet[1]}</div></div>` : ''}
+      <div class="toast${this.toast ? ' on' : ''}" data-key="toast" role="status">${this.toast?.text ?? ''}</div>`);
+    if (this.root.dataset.fresh) {
+      delete this.root.dataset.fresh;
+      if (sheet) this.root.querySelector<HTMLElement>('.sheet')?.focus({ preventScroll: true });
+    }
+  }
+
+  private trapFocus(e: KeyboardEvent): void {
+    if (e.key !== 'Tab' || !this.sheetOpen()) return;
+    const items = [...this.root.querySelectorAll<HTMLElement>('.sheet button:not([disabled]), .sheet input:not([tabindex="-1"])')];
+    const first = items[0];
+    const last = items.at(-1);
+    if (e.shiftKey && (document.activeElement === first || document.activeElement?.classList.contains('sheet'))) { last?.focus(); e.preventDefault(); }
+    else if (!e.shiftKey && document.activeElement === last) { first?.focus(); e.preventDefault(); }
+  }
+}
+
+/** Shown instead of the game when it cannot start safely. Saved data is never touched from here except by `startOver`. */
+export function showProblem(root: HTMLElement, title: string, text: string, startOver?: () => void): void {
+  root.innerHTML = `<div class="problem"><h1>${title}</h1><p>${text}</p>${button('Try again', 'reload', { kind: 'primary', wide: true })}${startOver ? button('Start a new kingdom', 'new', { kind: 'danger', wide: true }) : ''}</div>`;
+  let sure = false;
+  root.onclick = (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-act]');
+    if (b?.dataset.act === 'reload') location.reload();
+    if (b?.dataset.act !== 'new' || !startOver) return;
+    if (sure) { root.onclick = null; root.innerHTML = ''; startOver(); } else { sure = true; b.textContent = 'Tap again to start over'; }
+  };
+}

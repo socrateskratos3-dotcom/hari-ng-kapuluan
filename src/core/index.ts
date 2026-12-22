@@ -1,3 +1,11 @@
 // Pure game-logic core. Must not import ui, application, infrastructure, platform,
 // browser/Node APIs, or read the system clock/randomness directly.
-export {};
+export * from './time/time';
+export * from './economy/types';
+export * from './economy/rates';
+export * from './economy/initial';
+export * from './settlement/settle';
+export * from './battle';
+export * from './game/state';
+export * from './game/buildings';
+export * from './game/army';

@@ -1,0 +1,56 @@
+# Decision 24 — Court Redesign
+
+**Status: DIRECTION APPROVED, DETAILS PROPOSED.** The user asked for the redesign, approved the character look ("Use this look"), and with it the planned next step: the throne room, hero and consort screens. Rows marked *Proposed* need approval before implementation. The Game Bible and Systems Specification are not edited yet. Judging, appointments, courtship rules and heirs are not yet authorized.
+
+## 1. Direction
+The player is a king who rules from a court: judging petitions, appointing heroes, courting consorts and raising heirs. The genre reference is *Be the King: Judge Destiny*. All art, names, text, screens and numbers must be original.
+
+## 2. What this replaces
+| Existing rule | Change | Status |
+|---|---|---|
+| Game Bible §12: no real persons as playable heroes in the MVP | Historical heroes become playable | Requested by user |
+| Flat vector characters | Realistic 3D-anime character art | Requested by user |
+| SYS §23: one optional consort, from a Dynastic Pact | Several consorts, each with her own story | Requested by user; rules proposed below |
+| Kingdom map as the home screen | Throne room as home; the map becomes one of its destinations | Built for review |
+| Bagwis as the fixed commander | Bagwis stays as the starting hero; others join later | Proposed |
+
+Unchanged: economy, buildings, training, battle rules (Decision 23), saves, offline play, no slavery mechanics, no real-money purchases.
+
+## 3. Heroes (Proposed roster)
+| Group | Heroes |
+|---|---|
+| Historical | Lapu-Lapu, Rajah Humabon, Rajah Sulayman, Lakandula, Sultan Kudarat, Diego Silang, Gabriela Silang |
+| Epic and legendary | Lam-ang, Humadapnon, Labaw Donggon, Bernardo Carpio |
+| Later chapter, "Heroes of the Nation" | Rizal, Bonifacio, Luna |
+
+The heroes lived in different centuries. The game presents them as gathered in the fictional Liwayway Archipelago, never as real shared history.
+
+Kept from Game Bible §12 for every historical hero: a "Based on…" panel separating record from invention, the person's own title only, a consultant review, and a community sensitivity check before public release. Portraits without a documented likeness are labeled as an artist's interpretation.
+
+## 4. Consorts (Proposed)
+- Original adult characters, with stated ages of 21 or older. Some may take inspiration from legends such as Princess Urduja, Maria Makiling, Mayari and Tala.
+- No living people, celebrities or real historical women as romances.
+- Each chooses to join, can decline, and holds a court role with her own goals. Consorts are never bought, captured, traded or given as rewards.
+- Romance is told through story and conversation. No sexual content; dress is elegant and dignified.
+- Goddesses and spirits still honored today need cultural review before use.
+
+## 5. Court loop (Proposed)
+1. **Judge:** petitions with two or three options, reusing Hatol (SYS §20) and its compassion–strictness axis.
+2. **Appoint:** heroes take posts in the court and lead armies.
+3. **Court:** conversations and shared events raise a consort's trust and open her story.
+4. **Raise heirs:** reuse SYS §23 stages, education and adult roles.
+5. **Build and campaign:** the existing Release 1 systems pay for and respond to the court.
+
+New numbers (trust, post bonuses, heir limits with several consorts) are **not set** here.
+
+## 6. Art direction
+Semi-realistic 3D-anime render, warm natural light, waist-up portrait, 2:3. Clothing, weapons and buildings draw on Philippine sources; no Chinese, Japanese, Korean or European costume or architecture. Samples: `art-samples/lapu-lapu-v1.jpg`, `art-samples/consort-v2.jpg` (v2 replaces v1's high collar and glass lamps). Both are AI-generated and have had no historical or cultural review.
+
+## 7. Built so far
+Throne room home, Heroes and Consorts screens, painted Bagwis, Lapu-Lapu and Hiyas (first consort; name and story provisional). Hiyas's first conversation is story only: it changes no numbers and is not saved. Lapu-Lapu can be viewed but cannot lead an army.
+
+## 8. Open questions
+1. Are the hero list and the later-chapter split approved?
+2. How many consorts at launch? Proposed: four.
+3. May the player rule as a queen? Proposed: decide before writing any story.
+4. AI-generated art in the final game, or as reference for an artist?

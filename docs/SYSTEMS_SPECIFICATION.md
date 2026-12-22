@@ -107,7 +107,7 @@ Purpose: replay variety and cultural introduction; the bonus is deliberately sma
 | Husay Token | 0 | — | Missions, expeditions, events | Skill upgrades |
 | Alaala Fragments | 0 | per hero | Duplicate heroes, expeditions, guest heroes | Hero star promotion |
 
-**Storage:** `Cap = 1,500 (base, Palay/Kahoy/Bakal/Ginto) + KamaligBonus`, `KamaligBonus = 1,000 × 1.35^(L−1)` (L1 1,000 · L5 3,323 · L10 14,900). Overflow is lost (production stops at cap).
+**Storage:** `Cap = 1,500 (base, Palay/Kahoy/Bakal/Ginto) + KamaligBonus`, `KamaligBonus = 1,000 × 1.35^(L−1)` (L1 1,000 · L5 3,323 · L10 14,900). Overflow is lost (production stops at cap). **With no Kamalig built (level 0), `KamaligBonus = 0` and `Cap = 1,500`** (approved: `DECISION_22_KAMALIG_L0_STORAGE_CAP.md`).
 **Offline cap:** `8 h + 0.5 h × KamaligL` (L10 = 13 h). Offline production = hourly rate × min(elapsed, cap), settled in 5-minute steps (production before consumption; §7).
 **Credited offline duration (Decision 12/13):** `credited = min(elapsed, offlineCap)`. Production of every resource that is produced per hour (Palay, Kahoy, Bakal, Ginto incl. Tahanan tax, Dangal) is credited **only** for the credited duration; time beyond the cap produces nothing. The same credited duration also bounds food consumption and army upkeep (§7, §27); within each 5-minute settlement step production is applied before consumption (net amount; Decision 14 §13). Production formulas and values are unchanged.
 **Trade valuation (Value Units, VU):** Palay 1.0 · Kahoy 1.2 · Bakal 2.5 · Ginto 5.0 · Dangal *not tradeable*. Used for trade (§21) and balancing: *1 VU ≈ 1 Palay of effort.*
@@ -304,7 +304,7 @@ MVP: **1 army** = Commander + 2 Lieutenants + troops (any mix of the 4 types).
 | **Pader** (wall) | −10% | +15% | KL1 |
 | **Sibat** (spearhead) | +15% | −10% | KL2 |
 
-**Wounded:** After battle, **75%** of lost troops become *wounded* and are restored automatically after **20 minutes** (+10 pp wounded share with Pagpapala); the rest are lost. Wounded still consume food. No stamina system.
+**Wounded:** After battle, **75%** of lost troops become *wounded* and are restored automatically after **20 minutes** (+10 pp wounded share with Pagpapala); the rest are lost. Wounded still consume food. No stamina system. **[Decision 23.3, 23.4]** *Wounded count:* `totalWounded = roundHalfUp(totalLost × 0.75)` over the battle's total losses, allocated across troop types by largest-remainder (whole units `⌊lost_t × 0.75⌋` first, then remaining units by largest fractional remainder; ties by larger loss count, then Bantay → Talim → Mamamana → Sagwan); the rest of each type's losses are lost permanently. *Deployment:* wounded troops cannot be deployed until their 20-minute recovery completes. Whether wounded troops count toward ArmyCap remains open.
 
 ## 16. Battle Calculations
 
@@ -324,7 +324,7 @@ Deterministic given inputs + seed (`mulberry32`-style seeded PRNG). Both sides r
 5. Apply to E's HP pool, split by each group's HP-pool share; `Loss_h = ⌊Damage × (n_h×HP_h / ΣnHP) / HP_h⌋` (carry fractions).
 6. Round 1 applies *Hangin* if present; actives at rounds 2 and 6.
 
-**End:** a side at 0 troops loses; after round 10 the side with the higher remaining HP% (of starting pool) wins; tie → defender. Stars: ★ win · ★★ win with ≥ 60% HP remaining · ★★★ **all three in the same battle: victory, ≥ 60% of total army HP remaining, and victory within 6 rounds** (★★★ is the only Sweep-eligible rating, §17).
+**End:** a side at 0 troops loses; after round 10 the side with the higher remaining HP% (of starting pool) wins; tie → defender. **[Decision 23.2]** *Resolution:* at battle end compare each side's remaining HP% (an eliminated side has 0%); the strictly higher percentage wins; an exact tie goes to the defender; the enemy is the defender in all campaign battles. Mutual elimination is therefore an enemy victory, and a tie is a defeat with 0 stars (no draw state). Stars: ★ win · ★★ win with ≥ 60% HP remaining · ★★★ **all three in the same battle: victory, ≥ 60% of total army HP remaining, and victory within 6 rounds** (★★★ is the only Sweep-eligible rating, §17). **[Decision 23.4]** *Remaining HP%* is measured over the army deployed at the start of that battle; previously wounded troops are excluded from both sides of the ratio, and troops wounded during the battle count as lost.
 
 **Worked example (Stage 3, round 1, skills ignored, rand = 1.00):** Player: 150 Bantay, 150 Talim, 100 Mamamana (T1), commander Dakila L30 Mandirigma (Lakas 66.4, Liksi 66.4, Tatag 41, Talino 41, no lieutenants), formation Sibat. Enemy (Stage 3, §18): **182 troops, S = 1.10**, mix 40/40/20/0 → 73 Bantay + 73 Talim + 36 Mamamana; enemy commander attributes `12 + 2.5×2 = 17` each, no lieutenants. *(Decision 3 values; previously 188 troops, S 1.12, 50/50 Bantay/Talim, enemy commander modifiers omitted.)*
 - Player `CmdATK = 1 + 0.0015 × 132.8 = 1.199`; with Sibat `×1.15 = 1.379`. Player `CmdDEF = 1 + 0.0015 × 82 = 1.123`; Sibat `×0.9 = 1.011`.
@@ -343,7 +343,7 @@ Deterministic given inputs + seed (`mulberry32`-style seeded PRNG). Both sides r
 - Any victory on an already-cleared stage is a *repeat clear*. Reward-earning repeat clears — by Sweep **or** manual replay, on any stage — draw from **one shared allowance: 10 per day, bank max 20** (`bank = min(20, bank + 10)` at each reset; start 10). A defeat consumes nothing.
 - With allowance available a repeat clear grants **40%** of first-clear Palay/Kahoy/Ginto, **25% of first-clear hero XP** (`0.25 × (50 + 20×stage)` per army hero) and Ruler XP 10 (§1). With **0 allowance: no repeat rewards**; replays stay possible and still record stars (so ★★★ progress is never blocked).
 - Casualties unchanged (§15); no artificial casualties. Sweep runs the normal simulator with the current army; a defeat grants nothing and consumes nothing.
-- **Open (not decided):** Aral/equipment/token/boss-gear drops on repeat clears; whether wounded troops may fight during recovery.
+- **Open (not decided):** Aral/equipment/token/boss-gear drops on repeat clears; whether wounded troops count toward ArmyCap. *(Wounded deployability resolved: Decision 23.4.)*
 - Reset time and clock rules: §27.
 Recommended commander level `min(50, 2 × stage)`. Chapter story: Bible §19.
 
@@ -553,7 +553,7 @@ Rules: all rates/pity visible; everything purchasable with Perlas is earnable fr
 ## 29. Future Multiplayer Compatibility
 
 Design obligations *now* so MVP code can be promoted later:
-1. **Pure battle function** `simulate(inputs, seed) → result` (no UI/time/RNG globals).
+1. **Pure battle function** `simulate(inputs, seed) → result` (no UI/time/RNG globals). **[Decision 23.1]** Public form: `simulate(rules, { stage, player }, seed)`; the enemy is constructed from the §18 stage table; an internal generic resolver accepts two independently configured sides, and the public API must not allow stage and enemy to disagree.
 2. **Data-driven** numbers (JSON, versioned, content-hash).
 3. **Transaction ledger** for resources; stable string IDs; UTC timestamps; no floating clock reliance.
 4. **Server-authoritative-ready:** client sends intents, not results (post-MVP).
