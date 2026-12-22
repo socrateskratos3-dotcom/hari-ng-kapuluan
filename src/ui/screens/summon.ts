@@ -1,6 +1,7 @@
 import type { Called, HeroId, KingdomView } from '../../application';
 import { button, note } from '../components/parts';
 import { painting } from '../art';
+import { showcase } from './court';
 import { HERO } from '../text';
 import { ANSWER, HISTORICAL, IMAGINED, RARITY } from '../hero-text';
 
@@ -13,7 +14,7 @@ export function summonSheet(v: KingdomView): [string, string] {
   const left = v.heroes.filter((h) => !h.joined && h.joinsAfterStage === null);
   const choice = s.choice.used ? '' : s.choice.left > 0 ? `<p class="sub">After ${s.choice.after} calls you can choose one hero you do not have. ${s.choice.left} to go.</p>`
     : left.length === 0 ? '' : `<section class="panel"><b class="gold">Choose one hero to join you</b><div class="names">${left.map((h) => button(HERO[h.id], `choose-hero:${h.id}`)).join('')}</div></section>`;
-  return ['Call heroes', `<div class="row"><span>Panawagan Tokens</span><b>${have}</b></div>
+  return ['Call heroes', `<div class="heralds" aria-hidden="true">${['lakandula', 'kudarat', 'gabriela'].map((id) => painting(id as HeroId)).join('')}</div><div class="row"><span>Panawagan Tokens</span><b>${have}</b></div>
     ${left.length === 0 ? note('good', 'Every hero who can be called has joined you. More calls give Alaala Fragments only.') : ''}
     <div class="pair">${button('Call 1', 'summon:1', { kind: 'primary', off: have < 1 })}${button(`Call ${s.maxAtOnce}`, `summon:${s.maxAtOnce}`, { off: have < s.maxAtOnce })}</div>
     <p class="sub">One token calls one hero. Tokens come from campaign stages and daily missions. They cannot be bought.</p>
@@ -29,7 +30,7 @@ export function calledSheet(v: KingdomView, called: readonly Called[]): [string,
   const only = called.length === 1 ? called[0] : undefined;
   if (only) {
     const { id } = only;
-    return [HERO[id], `<div class="reveal">${painting(id, 'large', (HISTORICAL[id] ?? IMAGINED[id])?.alt ?? '')}${rarity(id)}</div>${HISTORICAL[id] ? '<p class="sub">This portrait is an artist’s interpretation.</p>' : ''}
+    return [HERO[id], `<div class="reveal">${showcase(id, v.heroes.find((h) => h.id === id)?.rarity ?? 'karaniwan', (HISTORICAL[id] ?? IMAGINED[id])?.alt ?? '')}${rarity(id)}</div>${HISTORICAL[id] ? '<p class="sub">This portrait is an artist’s interpretation.</p>' : ''}
       ${only.isNew ? `<p>${ANSWER[id] ?? ''}</p>${note('good', `${HERO[id]} joins your court.`)}` : note('info', `${HERO[id]} is already with you. You gain ${only.fragments} Alaala Fragments.`)}
       ${button(`See ${HERO[id]}`, `person:${id}`, { wide: true })}${again}`];
   }

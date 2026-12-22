@@ -1,4 +1,5 @@
 import './ui/styles/main.css';
+import './ui/styles/game.css';
 import { GameSession } from './application/game-session';
 import { SAVE_SCHEMA_VERSION, parseSaveDocument, type SaveDocument } from './application/save-document';
 import { GAME_RULES } from './content/game/rules';

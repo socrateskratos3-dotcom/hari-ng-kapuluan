@@ -1,5 +1,6 @@
 import { OnlineError, type Account, type OnlineProblem, type Player } from '../application';
-import { painting } from './art';
+import { keyArt } from './art';
+import { live, syncLive } from './live/live';
 import { button, note } from './components/parts';
 
 export const ONLINE_PROBLEM: Record<OnlineProblem, string> = {
@@ -27,10 +28,12 @@ export const PRIVACY = `<p>To keep your kingdom online, the game stores your ema
   <p>If you join the player ranking, other players see the ruler name you choose, your Kingdom Level, and your campaign stages and stars. In the Arena they also see your defending army, your points and your battles against them. They never see your email address.</p>
   <p>You can delete your account and your kingdom at any time, under More.</p>`;
 const MIN_PASSWORD = 8;
+export const LOGO = '<div class="logo"><h1><small>Hari ng</small> Kapuluan</h1><i class="rule"></i></div>';
 
 /** Shows one page before the game starts, and reports each tap until `done` is called. */
 function page(root: HTMLElement, html: string, tapped: (act: string) => void): void {
-  root.innerHTML = `<div class="problem sign-in">${html}</div>`;
+  root.innerHTML = `<div class="gate-page">${live('title', keyArt, 'hall')}<div class="problem sign-in">${html}</div></div>`;
+  syncLive(root);
   root.onclick = (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-act]');
     if (b && !b.disabled) tapped(b.dataset.act ?? '');
@@ -46,7 +49,7 @@ export function signInPage(root: HTMLElement, account: Account, hasKingdomHere: 
     let email = '';
     let say = why ? note('warn', ONLINE_PROBLEM[why]) : '';
     const draw = (): void => {
-      page(root, `${painting('throneRoom', 'hall')}<h1>Hari ng Kapuluan</h1>${say}<p>${create ? 'Create an account to keep your kingdom online.' : 'Sign in to open your kingdom on any device.'}${hasKingdomHere ? ' The kingdom already on this device moves into your account.' : ''}</p>
+      page(root, `${LOGO}${say}<p>${create ? 'Create an account to keep your kingdom online.' : 'Sign in to open your kingdom on any device.'}${hasKingdomHere ? ' The kingdom already on this device moves into your account.' : ''}</p>
         <form><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254">
         <label for="password">Password</label><input id="password" type="password" autocomplete="${create ? 'new-password' : 'current-password'}" required minlength="${create ? MIN_PASSWORD : 1}" maxlength="72">
         ${create ? `<p class="sub">At least ${MIN_PASSWORD} characters.</p>` : ''}<button type="submit" class="btn primary wide">${create ? 'Create account' : 'Sign in'}</button></form>

@@ -4,7 +4,10 @@ import type { ChoiceId } from '../../application';
 import { DECISION } from '../story-text';
 import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, SkillSlot, SkillView, Verdict } from '../../application';
 import { gearPlaces } from './gear';
-import { painting, petitionerFace } from '../art';
+import { ART, painting, petitionerFace } from '../art';
+import { gameIcon, type GameIcon } from '../live/icons';
+import { live } from '../live/live';
+import { cutout } from '../live/scenes';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
@@ -26,20 +29,32 @@ export function courtScreen(v: KingdomView, online = false): string {
   const free = here.filter((id) => v.consorts[id].waitSeconds === 0);
   const her = free.find((id) => v.consorts[id].scene && !v.consorts[id].needs) ?? free[0] ?? here[0] ?? 'hiyas';
   const h = v.consorts[her];
-  const door = (act: string, ic: string, name: string, about: string): string =>
-    `<button type="button" class="door" data-act="${act}">${icon(ic, 26, 'gold')}<span><b>${name}</b><small>${about}</small></span></button>`;
+  // A painted object to touch. What it says in small print is spoken by screen readers and shown where there is room.
+  const door = (act: string, art: GameIcon, name: string, about: string, count = 0, shut = false): string =>
+    `<button type="button" class="door${shut ? ' shut' : ''}${count > 0 ? ' calls' : ''}" data-act="${act}">${gameIcon(art, 58)}${shut ? gameIcon('lock', 24, 'bolt') : ''}<b>${name}</b><small>${about}</small>${count > 0 ? `<em>${count}</em>` : ''}</button>`;
   const m = v.missions;
   const ready = missionsReady(m);
-  return `<div class="court">${painting('throneRoom', 'hall')}<div class="throne"><h2>Throne room</h2><small>Early test version</small>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}</div>
-    <div class="dock">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
-    <div class="doors">${door('posts', 't-heroes', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`)}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
-    ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door(`person:${her}`, 'i-people', CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : h.scene && !h.needs ? 'Waits to speak' : trustWord(h))}
-    ${door('missions', 'i-star', ready > 0 ? `Missions (${ready})` : 'Missions', m.ready + m.week.ready > 0 ? 'Claim your reward' : ready > 0 ? 'A gift for today' : m.list.length === 0 ? `From Kingdom ${m.unlockKL}` : `${m.points} of 100 points`)}${door('neighbors', 'i-people', 'Neighbors', !v.neighbors.open ? `From Kingdom ${v.neighbors.unlockKL}` : v.neighbors.list.some((f) => f.envoy?.secondsLeft === 0) ? 'An envoy has news' : v.neighbors.list.some((f) => f.request) ? 'Someone asks for help' : 'Gifts and envoys')}${door('trade', 't-campaign', 'Trade', v.trade.slots.length === 0 ? 'Needs a Pantalan' : v.trade.slots.some((x) => x.restSeconds === 0 && x.left >= 1) ? 'A trader is ready' : 'Traders are resting')}
-    ${door('tab:more', 't-more', 'More', online ? 'Ranking and account' : 'Save and settings')}</div></div></div>`;
+  const n = v.neighbors;
+  const news = n.list.filter((f) => f.envoy?.secondsLeft === 0 || f.request).length;
+  const lead = v.heroes.find((x) => x.leads)?.id ?? 'bagwis';
+  const speaks = h.arrived && h.waitSeconds === 0 && h.scene !== null && !h.needs;
+  const asker = c.petition ? `<button type="button" class="asker-call" data-act="judge"><span>${petitionerFace(c.petition.id, 'big')}</span><b>Someone asks for justice</b></button>` : '';
+  const person = (id: PersonId, name: string, about: string, side: string, bubble = ''): string =>
+    `<button type="button" class="stand ${side}" data-act="person:${id}">${cutout(id)}${bubble ? `<span class="bubble">${bubble}</span>` : ''}<span class="plate"><b>${name}</b><small>${about}</small></span></button>`;
+  return `<div class="court${g ? ' led' : ''}">${live(h.arrived ? `court|${lead}|${her}` : `court|${lead}`, ART.throneRoom, 'hall')}
+    <div class="throne"><h2 class="sr">Throne room</h2>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}${asker}</div>
+    <div class="stands${h.arrived ? '' : ' one'}">${person(lead, HERO[lead], 'Leads your army', 'left')}${h.arrived ? person(her, CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : trustWord(h), 'right', speaks ? 'May I speak with you?' : '') : ''}</div>
+    <div class="altar">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
+    <div class="doors">${door('judge', 'judge', 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet', c.waiting, !c.open)}${door('army', 'army', 'Army', 'Train troops')}${door('missions', 'chest', 'Missions', m.ready + m.week.ready > 0 ? 'Claim your reward' : ready > 0 ? 'A gift for today' : m.list.length === 0 ? `From Kingdom ${m.unlockKL}` : `${m.points} of 100 points`, ready)}${door('summons', 'horn', 'Summon', 'Call heroes', v.inventory.panawagan)}
+    ${door('posts', 'sash', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`, 0, v.posts.seats === 0)}${door('neighbors', 'boat', 'Neighbors', !n.open ? `From Kingdom ${n.unlockKL}` : n.list.some((f) => f.envoy?.secondsLeft === 0) ? 'An envoy has news' : n.list.some((f) => f.request) ? 'Someone asks for help' : 'Gifts and envoys', news, !n.open)}${door('trade', 'trade', 'Trade', v.trade.slots.length === 0 ? 'Needs a Pantalan' : v.trade.slots.some((x) => x.restSeconds === 0 && x.left >= 1) ? 'A trader is ready' : 'Traders are resting', 0, v.trade.slots.length === 0)}${online ? door('arena', 'cup', 'Arena', 'Fight other rulers') : door('smithy', 'swords', 'Smithy', 'Equipment')}</div></div></div>`;
 }
 
-const card = (id: PersonId, name: string, role: string): string =>
-  `<button type="button" class="person" data-act="person:${id}">${painting(id)}<span><b>${name}</b><small>${role}</small></span></button>`;
+/** The person alive on a stage of their own, in the light of their rarity. */
+const LIGHT: Readonly<Record<string, string>> = { love: 'love', karaniwan: 'common', bihira: 'rare' };
+export const showcase = (id: PersonId, grade: string, label = ''): string => live(`person|${id}|${LIGHT[grade] ?? 'epic'}`, ART[id], 'showcase', label);
+
+const card = (id: PersonId, name: string, role: string, grade: string, away: boolean): string =>
+  `<button type="button" class="person ${grade}${away ? ' away' : ''}" data-act="person:${id}">${painting(id)}<span><b>${name}</b><small>${role}</small></span></button>`;
 
 export function heroesScreen(v: KingdomView): string {
   const inv = v.inventory;
@@ -47,13 +62,13 @@ export function heroesScreen(v: KingdomView): string {
     const h = v.heroes.find((x) => x.id === id);
     return !h?.joined ? h?.joinsAfterStage === null ? `${RARITY[h.rarity][0]} · can be called` : `Joins after Stage ${h?.joinsAfterStage}` : h.sails ? 'At sea' : h.envoyTo ? 'On an envoy journey' : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.lieutenant ? 'Lieutenant' : 'Free for a post';
   };
-  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div>${button('Call heroes', 'summons', { kind: inv.panawagan > 0 ? 'primary' : 'plain', wide: true })}</div><div class="people-grid">${[...v.heroes].sort((a, b) => Number(b.joined) - Number(a.joined)).map((h) => card(h.id, HERO[h.id], h.joined ? `Lv ${h.level} · ${'★'.repeat(h.star)} · ${role(h.id)}` : role(h.id))).join('')}</div>
+  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div>${button('Call heroes', 'summons', { kind: inv.panawagan > 0 ? 'primary' : 'plain', wide: true })}</div><div class="people-grid">${[...v.heroes].sort((a, b) => Number(b.joined) - Number(a.joined)).map((h) => card(h.id, HERO[h.id], h.joined ? `Lv ${h.level} · ${'★'.repeat(h.star)} · ${role(h.id)}` : role(h.id), h.rarity, !h.joined)).join('')}</div>
     <div class="panel"><b class="gold">Heroes still to be painted</b><p>Rajah Humabon, Diego Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio.</p></div>
     <div class="panel"><div class="row"><span>Aral: Small, Medium, Large</span><b>${inv.aralSmall}, ${inv.aralMedium}, ${inv.aralLarge}</b></div><div class="row"><span>Alaala Fragments</span><b>${v.summon.fragments}</b></div><p class="sub">Tap a hero to use Aral for XP, or Fragments for stars.</p></div>
     ${button('Court posts', 'posts', { wide: true })}<p class="sub">Some of these heroes lived in different ages, some only in epics, and some were imagined for this game. The game gathers them in a fictional archipelago.</p></div>`;
 }
 
-export const familyScreen = (v: KingdomView): string => `<div class="head"><h2>Family</h2></div><div class="body"><h3>Consorts</h3><div class="people-grid">${CONSORTS.map((id) => { const c = v.consorts[id]; return card(id, CONSORT[id].name, c.arrived ? trustWord(c) : `Comes after Stage ${c.arrivesAfterStage}`); }).join('')}
+export const familyScreen = (v: KingdomView): string => `<div class="head"><h2>Family</h2></div><div class="body"><h3>Consorts</h3><div class="people-grid">${CONSORTS.map((id) => { const c = v.consorts[id]; return card(id, CONSORT[id].name, c.arrived ? trustWord(c) : `Comes after Stage ${c.arrivesAfterStage}`, 'love', !c.arrived); }).join('')}
   <div class="person empty"><span><b>Others will come</b><small>Each with her own story</small></span></div></div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p>${heirsSection(v)}</div>`;
 
 export function personSheet(v: KingdomView, id: PersonId): [string, string] {
@@ -88,16 +103,16 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
   const atCourt = `<div class="panel"><b class="gold">At court</b><p>Best posted at ${best}.${h.subject ? ` Can teach an heir ${APT[h.subject][0]} (${APT[h.subject][1]}).` : ''}</p></div>`;
   const real = HISTORICAL[id];
   if (real) {
-    return [HERO[id], `${painting(id, 'large', real.alt)}<p class="sub">${real.title} · ${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}</p>
+    return [HERO[id], `${showcase(id, h.rarity, real.alt)}<p class="sub">${real.title} · ${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}</p>
       <div class="panel"><b class="gold">Based on history</b><p>${real.record}</p></div>
       <div class="panel"><b class="gold">Imagined for this game</b><p>${real.imagined} This portrait is an artist’s interpretation.</p></div>${atCourt}${war}${button('Court posts', 'posts', { wide: true })}`];
   }
   const t = IMAGINED[id];
   if (t) {
-    return [HERO[id], `${painting(id, 'large', t.alt)}<p class="sub">${t.role}</p><p>${t.about}</p>
+    return [HERO[id], `${showcase(id, h.rarity, t.alt)}<p class="sub">${t.role}</p><p>${t.about}</p>
       ${atCourt}${war}<p class="sub">An original character, imagined for this game.</p>${button('Court posts', 'posts', { wide: true })}`];
   }
-  return ['Bagwis', `${painting('bagwis', 'large', 'Bagwis, a young captain in blue with a spear and shield')}<p class="sub">River-guard captain · Mandirigma · Ilaya</p>
+  return ['Bagwis', `${showcase('bagwis', h.rarity, 'Bagwis, a young captain in blue with a spear and shield')}<p class="sub">River-guard captain · Mandirigma · Ilaya</p>
     ${war}${button('Open army', 'army', { wide: true })}`];
 }
 
@@ -108,13 +123,13 @@ const trustBar = (c: Bond): string => `<div class="panel"><div class="row"><b cl
 function consortSheet(v: KingdomView, id: ConsortId): [string, string] {
   const c = v.consorts[id];
   const t = CONSORT[id];
-  if (!c.arrived) return [t.name, `${painting(id, 'large', t.alt)}<p class="sub">Age ${c.age} · ${t.role.toLowerCase()}</p><p>${t.about}</p>${note('info', `The road to your court is not safe yet. Win Stage ${c.arrivesAfterStage}, and she will come.`)}`];
+  if (!c.arrived) return [t.name, `${showcase(id, 'love', t.alt)}<p class="sub">Age ${c.age} · ${t.role.toLowerCase()}</p><p>${t.about}</p>${note('info', `The road to your court is not safe yet. Win Stage ${c.arrivesAfterStage}, and she will come.`)}`];
   const n = c.needs;
   const need = !n ? '' : n.stage !== undefined ? `Win Stage ${n.stage}, and she will want to talk about it.`
     : n.judged !== undefined ? `Give ${n.judged} judgments in the throne room. She is watching how you rule.` : 'She would like to know you better first. Share a meal with her.';
   const busy = c.waitSeconds > 0;
   const talk = c.scene && !n && !busy ? button(c.status === 'friend' ? 'Talk about the future' : 'Speak with her', `talk:${id}`, { kind: 'primary', wide: true }) : '';
-  return [t.name, `${painting(id, 'large', t.alt)}<p class="sub">Age ${c.age} · ${t.role.toLowerCase()}</p><p>${t.about}</p>${trustBar(c)}
+  return [t.name, `${showcase(id, 'love', t.alt)}<p class="sub">Age ${c.age} · ${t.role.toLowerCase()}</p><p>${t.about}</p>${trustBar(c)}
     ${c.status === 'consort' ? note('good', t.work(Math.round(c.bonus * 100))) : ''}
     ${busy ? note('info', `She has her own work to do. You can meet again in ${clock(c.waitSeconds)}.`) : need ? note('info', need) : ''}
     ${talk}${busy ? '' : button(`Share a meal (${c.meal.palay} Palay)`, `meal:${id}`, { wide: true, kind: talk ? 'plain' : 'primary', off: !c.meal.affordable })}
@@ -128,7 +143,7 @@ export const exchangeAt = (scene: Scene, path: readonly number[]): number | null
 export function talkSheet(v: KingdomView, id: ConsortId, scene: Scene, path: readonly number[]): [string, string] {
   const x = CONSORT[id].scenes[scene.id]?.[exchangeAt(scene, path) ?? 0];
   const another = CONSORTS.some((o) => o !== id && v.consorts[o].status === 'consort');
-  return [CONSORT[id].name, `${painting(id, 'large')}<blockquote>${(another && x?.withAnother) || (x?.line ?? '')}</blockquote>${(x?.says ?? []).map(([king], i) => button(king, `say:${i}`, { wide: true })).join('')}`];
+  return [CONSORT[id].name, `${showcase(id, 'love')}<blockquote>${(another && x?.withAnother) || (x?.line ?? '')}</blockquote>${(x?.says ?? []).map(([king], i) => button(king, `say:${i}`, { wide: true })).join('')}`];
 }
 
 export interface Farewell { readonly id: ConsortId; readonly words: string; readonly spoken: boolean; readonly trust: number; readonly parting: Parting | 'meal' }
@@ -142,7 +157,7 @@ export const mealWords = (id: ConsortId, count: number): string => CONSORT[id].m
 
 export function farewellSheet(v: KingdomView, f: Farewell): [string, string] {
   const feeling = f.parting === 'consort' ? `${CONSORT[f.id].name} is now your consort.` : f.trust > 0 ? `Her trust in you grew by ${f.trust}.` : f.trust < 0 ? `Her trust in you fell by ${-f.trust}.` : '';
-  return [f.parting === 'meal' ? 'An evening together' : CONSORT[f.id].name, `${painting(f.id, 'large')}${f.spoken ? `<blockquote>${f.words}</blockquote>` : `<p>${f.words}</p>`}
+  return [f.parting === 'meal' ? 'An evening together' : CONSORT[f.id].name, `${showcase(f.id, 'love')}${f.spoken ? `<blockquote>${f.words}</blockquote>` : `<p>${f.words}</p>`}
     ${feeling ? note(f.trust < 0 ? 'warn' : 'good', feeling) : ''}${trustBar(v.consorts[f.id])}${button('Farewell for now', 'close', { kind: 'primary', wide: true })}`];
 }
 

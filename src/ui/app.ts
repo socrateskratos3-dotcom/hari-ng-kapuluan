@@ -1,3 +1,10 @@
+import { RARITY } from './hero-text';
+import { LOGO } from './gate';
+import { clash, endClash } from './live/clash';
+import { celebrate, fly, reveal } from './live/juice';
+import { syncLive } from './live/live';
+import { play, setSound, soundOn, wake } from './live/sound';
+import { openTitle } from './live/title';
 import { arenaPrepSheet, arenaResultScreen, arenaSheet, type ArenaState } from './screens/arena';
 import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
@@ -86,7 +93,8 @@ export class App {
     this.root.addEventListener('click', (e) => {
       const el = (e.target as Element).closest<HTMLElement>('[data-act]');
       if (this.stopped) return;
-      if (el && !(el as HTMLButtonElement).disabled) this.act(el.dataset.act ?? '', el);
+      wake();
+      if (el && !(el as HTMLButtonElement).disabled) this.felt(el.dataset.act ?? '', el);
     });
     this.root.addEventListener('input', () => this.render());
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.layers.length > 0) this.back(); else this.trapFocus(e); });
@@ -98,6 +106,7 @@ export class App {
     this.clock = window.setInterval(() => { if (!document.hidden) this.tick(); }, 1000);
     this.welcome();
     this.render();
+    openTitle(this.root, LOGO);
   }
 
   /** The app is visible again after being hidden. */
@@ -152,7 +161,36 @@ export class App {
 
   private did(r: Refusal | { ok: true }, done?: string): boolean {
     if (!r.ok) this.say(refusalText(r)); else if (done) this.say(done);
+    this.outcome = r.ok;
     return r.ok;
+  }
+
+  /** Whether the last thing the player did was allowed; null = it asked the game for nothing. */
+  private outcome: boolean | null = null;
+  /** Does what was tapped, then lets the player hear and see what came of it. */
+  private felt(action: string, el: HTMLElement): void {
+    const from = el.getBoundingClientRect();
+    const before = this.game.document;
+    const depth = this.layers.length;
+    this.outcome = null;
+    this.act(action, el);
+    if (this.stopped) return;
+    const [name = ''] = action.split(':');
+    const now = this.game.document;
+    const gained = (Object.keys(now.economy.resources) as ResourceId[]).map((id) => [id, now.economy.resources[id] - before.economy.resources[id]] as const).filter(([, n]) => n >= 5);
+    if (this.outcome === false) { play('no'); el.isConnected && el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 180); return; }
+    if (this.outcome) {
+      if (gained.length > 0 && name !== 'fight') fly(this.root, from, gained);
+      if (now.inventory.panawagan > before.inventory.panawagan && name !== 'fight') celebrate(this.root, 'horn', 'Panawagan Token');
+      else if (name === 'star') celebrate(this.root, 'star', 'A new star');
+      else if (name === 'choose-hero' || name === 'guest') celebrate(this.root, 'hero', 'A hero joins you');
+      else if (name === 'pact') celebrate(this.root, 'boat', 'Allies');
+      else if (name === 'login-gift' || name === 'chest' || name === 'claim-all' || name === 'weekly') celebrate(this.root, 'chest', 'Reward');
+      else if (name === 'aral' || name === 'skill') play('rise');
+      else if (name === 'upgrade' || name === 'ship' || name === 'train') play('build');
+      else if (name === 'sweep') play('gong');
+      else if (gained.length === 0) play('coins');
+    } else play(this.layers.length > depth ? 'open' : this.layers.length < depth ? 'close' : 'tap');
   }
 
   private act(action: string, el: HTMLElement): void {
@@ -231,6 +269,7 @@ export class App {
         this.did(r, r.ok ? `You received ${num(r.received)} ${RES[l.take][0]}` : undefined);
         break;
       }
+      case 'sound': setSound(!soundOn()); break;
       case 'sea': this.open({ kind: 'sea' }); break;
       case 'ship': this.did(this.game.buildShip(a as ShipKind), 'Your harbor begins to build'); break;
       case 'repair': this.did(this.game.repairShip(Number(a)), 'The ship is as good as new'); break;
@@ -286,7 +325,14 @@ export class App {
       case 'summons': if (this.top()?.kind === 'called') this.layers.pop(); if (this.top()?.kind !== 'summon') this.open({ kind: 'summon' }); break;
       case 'summon': {
         const r = this.game.summon(Number(a));
-        if (this.did(r) && r.ok) this.open({ kind: 'called', called: r.called });
+        if (this.did(r) && r.ok) {
+          this.open({ kind: 'called', called: r.called });
+          const rank = ['karaniwan', 'bihira', 'dakila', 'alamat'] as const;
+          const all = kingdomView(this.game.rules, this.game.document).heroes;
+          const of = (id: HeroId): number => rank.indexOf(all.find((h) => h.id === id)?.rarity ?? 'karaniwan');
+          const best = [...r.called].sort((x, y) => of(y.id) - of(x.id))[0];
+          if (best) { const g = rank[of(best.id)] ?? 'karaniwan'; reveal(this.root, g, HERO[best.id], RARITY[g][0]); }
+        }
         break;
       }
       case 'choose-hero': this.did(this.game.chooseHero(a as HeroId), `${HERO[a as HeroId]} joins your court`); break;
@@ -444,18 +490,27 @@ export class App {
     this.layers = [];
     this.open({ kind: 'battle' });
     this.schedule();
+    requestAnimationFrame(() => clash(this.root.querySelector('.field'), 'march', 'player', this.speed));
   }
   private schedule(): void {
     window.clearTimeout(this.timer);
     const f = this.frames[this.frame];
     if (!f || this.top()?.kind !== 'battle') return;
     this.timer = window.setTimeout(() => {
-      if (this.frame < this.frames.length - 1) { this.frame++; this.render(); this.schedule(); }
+      if (this.frame < this.frames.length - 1) { this.frame++; this.render(); this.strike(); this.schedule(); }
       else { this.layers.pop(); this.finishBattle(); }
     }, f.ms / this.speed);
   }
+  /** Shows the weight of the step now on screen. */
+  private strike(): void {
+    const f = this.frames[this.frame];
+    const kind = !f ? null : f.winner ? 'end' as const : f.skill ? 'skill' as const : f.hit ? 'strike' as const : null;
+    if (f && kind) clash(this.root.querySelector('.field'), kind, f.hit === 'player' || (f.skill && f.by === 'enemy') ? 'enemy' : 'player', this.speed);
+  }
   private finishBattle(): void {
+    endClash();
     window.clearTimeout(this.timer);
+    play(this.report?.result.winner === 'player' ? 'win' : 'lose');
     this.open({ kind: 'results' });
     this.render();
     this.root.querySelector('main')?.scrollTo(0, 0);
@@ -649,13 +704,14 @@ export class App {
     const full = screen === 'battle';
     const key = screen ?? this.tab;
     const inert = sheet ? ' inert' : '';
-    morph(this.root, `<div class="shell${full ? ' full' : ''}"${inert}>${full ? '' : topBar(v)}
+    morph(this.root, `<div class="shell${full ? ' full' : ''}${key === 'court' ? ' open-air' : ''}"${inert}>${full ? '' : topBar(v)}
       ${game.saveStatus.state === 'failed' ? `<div class="unsaved" role="alert"><span>Not saved. Your progress is at risk.</span>${button('Retry', 'save')}</div>` : ''}
       ${!full && this.online?.sync() === 'offline' ? '<div class="unsaved calm" role="status"><span>No connection. Your progress is kept here and will be sent.</span></div>' : ''}
       <main data-key="${key}">${body}</main>${full ? '' : tabBar(screen ? '' : this.tab)}</div>
       ${sheet ? `<div class="scrim" data-key="scrim" data-act="close"></div><div class="sheet" data-key="${top?.kind}${top?.kind === 'ask' ? top.what : ''}" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
         <div class="sheet-head"><h2 id="sheet-title">${sheet[0]}</h2><button type="button" class="round" data-act="close" aria-label="Close">${icon('i-close', 22)}</button></div><div class="sheet-body">${sheet[1]}</div></div>` : ''}
       <div class="toast${this.toast ? ' on' : ''}" data-key="toast" role="status">${this.toast?.text ?? ''}</div>`);
+    syncLive(this.root);
     if (this.root.dataset.fresh) {
       delete this.root.dataset.fresh;
       if (sheet) this.root.querySelector<HTMLElement>('.sheet')?.focus({ preventScroll: true });

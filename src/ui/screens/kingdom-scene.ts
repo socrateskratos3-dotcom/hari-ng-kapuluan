@@ -1,6 +1,7 @@
 import type { GameBuildingId, KingdomView } from '../../application';
 import { BUILDING_ART, townArt } from '../art';
-import { icon } from '../components/parts';
+import { live } from '../live/live';
+import { gameIcon } from '../live/icons';
 import { BLD, clock } from '../text';
 
 /** Where each building stands on the painted valley: centre, foot and width, in percent of the picture. Nearer is larger. */
@@ -22,6 +23,6 @@ export function kingdomScene(v: KingdomView): string {
     return `<button type="button" data-key="${b.id}" class="plot${can ? ' can' : ''}${busy ? ' busy' : ''}${b.level === 0 ? ' ghost' : ''}" data-act="building:${b.id}"
       style="left:${x - width / 2}%;bottom:${100 - foot}%;width:${width}%" aria-label="${name}, ${gloss}, ${spoken}${can ? ', ready to improve' : ''}">${art}<span>${name}${state}</span></button>`;
   }).join('');
-  return `<div class="scene" data-key="scene"><img class="land" src="${townArt}" alt="">${plots}
-    <button type="button" class="gate" data-act="tab:campaign"><span>${icon('t-campaign', 18)}Campaign</span></button></div>`;
+  return `<div class="scene" data-key="scene">${live('town', townArt, 'land')}${plots}
+    <button type="button" class="gate" data-act="tab:campaign"><span>${gameIcon('swords', 26)}Campaign</span></button></div>`;
 }

@@ -27,6 +27,7 @@ function patch(a: Node, b: Node): void {
   if (!(a instanceof Element) || !(b instanceof Element)) return;
   for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
   for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  if (a.hasAttribute('data-live') && b.hasAttribute('data-live')) return; // holds its own canvas
   // Input values belong to the player: attributes are patched, the typed value is left alone.
   children(a, b);
 }

@@ -200,6 +200,11 @@ Approved by the project owner. Save schema v24. Built from SYS §24: win 15 batt
 - PROVISIONAL — NOT CANON: repeat wins count and Arena battles do not; an expedition counts when the ship is welcomed home, even after a failed voyage; Ugnayan is what was gained this week with the best single people, so later losses do not lower it.
 - PROVISIONAL — NOT CANON: the gifts of Days 1 to 6 (200 Ginto, 300 Palay, 1 Medium Aral, 200 Kahoy, 2 Husay, 1 Large Aral), and the calendar begins again after Day 7. They are small because Decision 12 allows no login requirement. Nothing can be had only from the calendar.
 
+### Living scenes and game look (PROVISIONAL — NOT CANON)
+Presentation only; no rule, price, reward or save changed. `src/ui/live/` draws the paintings with depth, breathing, firelight and particles in its own small WebGL code (no new dependency). Without WebGL the still paintings show; with reduced motion nothing moves.
+- Chosen here, to be confirmed: the opening scene (a ruler, a fleet and a moon serpent; the serpent is not named), the painted icons and gold frames, the title typeface Cinzel (SIL Open Font License, a Roman-style face), the army leader and one consort standing before the throne, hero light colours by rarity, and all effects in battle and when calling heroes.
+- Sound is synthesised in the browser: bronze gongs, drums, a fire and random five-note phrases. It copies no real ensemble or piece and needs a cultural review. The on/off setting is kept in the browser, not in the save.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.

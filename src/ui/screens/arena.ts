@@ -1,4 +1,5 @@
 import type { ArenaArmy, ArenaResult, ArenaRival, ArenaView, FormationId, KingdomView, MarchView, OnlineProblem, Refusal, TroopCounts } from '../../application';
+import { showcase } from './court';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { painting } from '../art';
 import { bar, button, note, plain, troopArt } from '../components/parts';
@@ -47,7 +48,7 @@ export function arenaPrepSheet(v: KingdomView, rival: ArenaRival | null, army: T
 export function arenaResultScreen(r: ArenaResult): string {
   const { result: b, rival, own } = r.report;
   const won = b.winner === 'player';
-  return `<div class="body results ${won ? 'won' : 'lost'}"><h2>${won ? 'Victory' : 'Defeat'}</h2><p>Against ${plain(rival?.name ?? '')} · ${b.rounds} ${b.rounds === 1 ? 'round' : 'rounds'}${b.reason === 'round_limit' ? ' · time ran out' : ''}</p>
+  return `<div class="body results ${won ? 'won' : 'lost'}">${showcase(r.report.leader, won ? 'dakila' : 'karaniwan')}<h2>${won ? 'Victory' : 'Defeat'}</h2><p>Against ${plain(rival?.name ?? '')} · ${b.rounds} ${b.rounds === 1 ? 'round' : 'rounds'}${b.reason === 'round_limit' ? ' · time ran out' : ''}</p>
     <div class="panel"><div class="row"><b class="gold">${signed(r.change)} Arena points</b><b>${points(r.points)}</b></div></div>
     <div class="panel"><div class="row"><span>Your army’s strength left</span><b>${Math.round(b.player.hpPct * 100)}%</b></div>${bar(b.player.hpPct, 'Your strength left')}<div class="row"><span>Enemy strength left</span><b>${Math.round(b.enemy.hpPct * 100)}%</b></div>${bar(b.enemy.hpPct, 'Enemy strength left', 'red')}
     <p class="sub">${num(troopTotal(own.standing))} of ${num(troopTotal(own.sent))} troops were still standing. All of them go home unhurt.</p></div>${button('Back to the Arena', 'arena-back', { kind: 'primary', wide: true })}</div>`;

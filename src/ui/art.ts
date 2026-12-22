@@ -1,3 +1,4 @@
+import keyArt from './assets/art/key.webp';
 import tuklaw from './assets/art/tuklaw.webp';
 import delta from './assets/art/delta.webp';
 import consensus from './assets/art/end-consensus.webp';
@@ -58,7 +59,7 @@ export const preloadBattle = (): void => { for (const src of [battlefield, fight
 
 /** The painted map of each chapter. */
 export const MAPS = [riverArt, strait, dilim, delta] as const;
-export { townArt };
+export { keyArt, townArt };
 export const BUILDING_ART: Record<GameBuildingId, string> = {
   bahayHari, bulwagan, kahuyan, kamalig, minahan, palayan, pandayan, pantalan, sanayan, tahanan,
 };
