@@ -27,7 +27,7 @@ export function courtScreen(v: KingdomView): string {
   const door = (act: string, ic: string, name: string, about: string): string =>
     `<button type="button" class="door" data-act="${act}">${icon(ic, 26, 'gold')}<span><b>${name}</b><small>${about}</small></span></button>`;
   const next = v.stages.find((s) => s.stars === 0);
-  return `<div class="court">${painting('throneRoom', 'hall')}<div class="throne"><h2>Throne room</h2></div>
+  return `<div class="court">${painting('throneRoom', 'hall')}<div class="throne"><h2>Throne room</h2><small>Early test version</small></div>
     <div class="dock">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
     <div class="doors">${door('posts', 't-heroes', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`)}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
     ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door('person:hiyas', 'i-people', 'Hiyas', h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : h.scene && !h.needs ? 'Waits to speak' : trustWord(h))}
