@@ -9,7 +9,7 @@ import { G, T0, fresh, harness, rich, upgrade } from '../fixtures/game';
 const H = 3_600_000;
 const HIYAS = G.consorts.people.hiyas;
 const TIDE = HIYAS.scenes.length - 1;
-const at = (b: Partial<Bond>, over: Partial<SaveDocument> = {}): SaveDocument => { const d = rich(fresh()); return { ...d, ...over, consorts: { hiyas: { ...d.consorts.hiyas, ...b } } }; };
+const at = (b: Partial<Bond>, over: Partial<SaveDocument> = {}): SaveDocument => { const d = rich(fresh()); return { ...d, ...over, consorts: { ...d.consorts, hiyas: { ...d.consorts.hiyas, ...b } } }; };
 const code = (r: Outcome<SaveDocument>): string => (r.ok ? 'ok' : r.code);
 /** Every way through a scene, as lists of choices. */
 const paths = (s: Scene, n = 0): number[][] => (s.exchanges[n] ?? []).flatMap((c, i) => (c.next === null ? [[i]] : paths(s, c.next).map((p) => [i, ...p])));
@@ -100,5 +100,45 @@ describe('content and saves', () => {
     const again = h.make();
     await again.start();
     expect(again.document.consorts.hiyas).toMatchObject({ trust: 8, scenes: 1 });
+  });
+});
+
+describe('Ligaya', () => {
+  const come = (b: Partial<Bond> = {}): SaveDocument => {
+    const d = rich(fresh());
+    return { ...d, stageStars: [1, 1, 0, 0], court: { ...d.court, judged: 5 }, consorts: { ...d.consorts, ligaya: { ...d.consorts.ligaya, ...b } } };
+  };
+  it('comes to court after Stage 2, and cannot be met before', () => {
+    const early = { ...come(), stageStars: [3, 0, 0, 0] };
+    expect(kingdomView(G, early).consorts.ligaya).toMatchObject({ arrived: false, arrivesAfterStage: 2 });
+    expect(code(meet(G, early, 'ligaya', 'shade', [0, 0, 0], T0))).toBe('STORY_LOCKED');
+    expect(code(shareMeal(G, early, 'ligaya', T0))).toBe('STORY_LOCKED');
+    expect(kingdomView(G, come()).consorts.ligaya.arrived).toBe(true);
+    expect(() => parseSaveDocument({ ...come({ trust: 5 }), stageStars: [3, 0, 0, 0] }, G)).toThrow();
+  });
+  it('has a story that can be played to its end, apart from the one with Hiyas', () => {
+    let d = come();
+    let now = T0;
+    for (const s of G.consorts.people.ligaya.scenes) {
+      for (; d.consorts.ligaya.trust < (s.needs?.trust ?? (s.id === 'gate' ? 50 : 0)) || (s.id === 'gate' && d.consorts.ligaya.trust < 50); now += 12 * H) {
+        const m = shareMeal(G, d, 'ligaya', now);
+        if (!m.ok) throw new Error(m.code);
+        d = m.state;
+      }
+      const path = [...paths(s)].at(0)!;
+      const r = meet(G, d, 'ligaya', s.id, path, now);
+      if (!r.ok) throw new Error(`${s.id} ${r.code}`);
+      d = r.state;
+      now += 12 * H;
+    }
+    expect(d.consorts.ligaya.status).toBe('consort');
+    expect(d.consorts.hiyas).toEqual(fresh().consorts.hiyas);
+    expect(productionBonuses(G, d, now)).toMatchObject({ palay: 0.05, ginto: 0 });
+    expect(parseSaveDocument(d, G)).toEqual(d);
+  });
+  it('older saves gain her and keep Hiyas', () => {
+    const d = come();
+    const { ligaya: _l, ...consorts } = { ...d.consorts, hiyas: { trust: 9, scenes: 1, meals: 0, lastMetUtcMs: T0, status: 'guest' as const } };
+    expect(parseSaveDocument(upgrade({ ...d, consorts }, 10), G).consorts).toEqual({ ...consorts, ligaya: d.consorts.ligaya });
   });
 });

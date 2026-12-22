@@ -4,12 +4,12 @@ import type { Aptitude } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  APTITUDES, TROOP_TYPES, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, TROOP_TYPES, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. */
-export const SAVE_SCHEMA_VERSION = 10;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. */
+export const SAVE_SCHEMA_VERSION = 11;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -121,7 +121,8 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
     const total = rules.consorts.people[id].scenes.length;
     if (!isRec(b) || !isCount(b.trust) || b.trust > rules.consorts.maxTrust || !isCount(b.scenes) || b.scenes > total || !isCount(b.meals) ||
         (b.lastMetUtcMs !== null && !isTime(b.lastMetUtcMs)) || !['guest', 'friend', 'consort'].includes(b.status as string) ||
-        (b.status === 'consort') !== (b.scenes === total)) return fail('consorts');
+        (b.status === 'consort') !== (b.scenes === total) ||
+        (!arrived(rules, g, id) && (b.trust !== 0 || b.scenes !== 0 || b.meals !== 0 || b.lastMetUtcMs !== null || b.status !== 'guest'))) return fail('consorts');
   }
   const r = rules.heirs;
   const points = (v: unknown, max: number): boolean => isRec(v) && APTITUDES.every((a: Aptitude) => isCount(v[a]) && v[a] <= max);

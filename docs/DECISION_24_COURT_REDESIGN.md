@@ -71,6 +71,8 @@ Passive skills (the user answered "yes"), as in SYS §11: from hero level 10 the
 
 Lieutenants (the user answered "yes"), after SYS §10, §11, §15 and §16: up to two heroes beside the leader, adding half of their attributes and half of their passive skill, and earning the same battle XP. Only the leader's Pamumuno raises the army limit. **PROVISIONAL — NOT CANON:** both places are open from the start; a lieutenant with a court duty stays chosen but does not fight; a lieutenant who takes command changes places with the leader. Save format v10.
 
+Second consort (the user answered "yes"): Ligaya, 28, water-keeper from the Hagdanan Highlands, whose specialty is Palay (Bible §6), so +5% Palay (SYS §23). She has her own six scenes. The player may have more than one consort; each woman's last scene says that the two have talked and agree. **PROVISIONAL — NOT CANON:** her name, age, look and story; arrival after Stage 2; her aptitudes (70/45/50); with several consorts, each new heir is the child of the one with the fewest children. The Hagdanan culture is inspired by the Cordillera, so she needs cultural review. Save format v11.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.

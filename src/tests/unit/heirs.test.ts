@@ -28,13 +28,16 @@ describe('heirs arrive and grow (SYS §23)', () => {
     const seen = { alone: new Set<number>(), wed: new Set<number>() };
     for (let battleSeed = 0; battleSeed < 400; battleSeed++) {
       const d = { ...kl(4), battleSeed };
-      const wed = { ...d, consorts: { hiyas: { ...d.consorts.hiyas, scenes: 6, trust: 50, status: 'consort' as const } } };
+      const wed = { ...d, consorts: { ...d.consorts, hiyas: { ...d.consorts.hiyas, scenes: 6, trust: 50, status: 'consort' as const } } };
       seen.alone.add(welcomeHeirs(G, d, T0).heirs[0]!.born.kalakalan);
       seen.wed.add(welcomeHeirs(G, wed, T0).heirs[0]!.born.kalakalan);
       expect(welcomeHeirs(G, wed, T0).heirs[0]!.parent).toBe('hiyas');
     }
     expect([Math.min(...seen.alone), Math.max(...seen.alone)]).toEqual([40, 60]);
     expect([Math.min(...seen.wed), Math.max(...seen.wed)]).toEqual([50, 70]);
+    // With two consorts, the heirs are shared between them.
+    const both = { ...kl(9), consorts: { hiyas: { ...fresh().consorts.hiyas, status: 'consort' as const }, ligaya: { ...fresh().consorts.ligaya, status: 'consort' as const } } };
+    expect(welcomeHeirs(G, both, T0).heirs.map((h) => h.parent)).toEqual(['hiyas', 'ligaya', 'hiyas']);
   });
   it('the birth is dated to the moment Bahay-Hari finished, even while away', () => {
     const d = { ...kl(3), builder: { building: 'bahayHari' as const, toLevel: 4, startUtcMs: T0, endUtcMs: T0 + D, paid: {} } };

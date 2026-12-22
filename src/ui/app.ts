@@ -1,3 +1,4 @@
+import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
   type BattleReport, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
@@ -331,7 +332,8 @@ export class App {
     let body: string;
     if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
     else if (screen === 'results' && this.report) body = resultsScreen(this.report, this.report.result.stage < v.stages.length,
-      this.report.reward && !this.report.repeat ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => HERO[h.id]) : [], v.repeat);
+      this.report.reward && !this.report.repeat ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => `${HERO[h.id]} has heard of your victory and joins your court.`).concat((Object.keys(CONSORT) as ConsortId[])
+        .filter((id) => v.consorts[id].arrivesAfterStage === this.report?.result.stage).map((id) => `The road is safe again, and ${CONSORT[id].name} has come to your court.`)) : [], v.repeat);
     else if (screen === 'army') {
       const q = this.quote();
       if (this.count > q.max && !q.refusal) this.count = Math.max(0, q.max);
@@ -356,7 +358,7 @@ export class App {
     else if (top?.kind === 'post') sheet = postSheet(v, top.id);
     else if (top?.kind === 'judge') sheet = judgeSheet(v, this.choice);
     else if (top?.kind === 'verdict') sheet = verdictSheet(v, top.heard);
-    else if (top?.kind === 'talk') sheet = talkSheet(top.id, top.scene, top.path);
+    else if (top?.kind === 'talk') sheet = talkSheet(v, top.id, top.scene, top.path);
     else if (top?.kind === 'farewell') sheet = farewellSheet(v, top.said);
     else if (top?.kind === 'people') sheet = peopleSheet(v);
     else if (top?.kind === 'prep') sheet = prepSheet(v, top.stage, this.army, this.formation, this.prep(top.stage));

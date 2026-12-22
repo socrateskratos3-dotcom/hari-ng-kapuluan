@@ -26,9 +26,12 @@ export function welcomeHeirs<S extends GameState>(rules: GameRules, s: S, now: n
   const r = rules.heirs;
   const due = r.birthKL.filter((kl) => kingdomLevel(s) >= kl).length;
   if (s.heirs.length >= due) return s;
-  const parent = (Object.keys(s.consorts) as ConsortId[]).find((id) => s.consorts[id].status === 'consort') ?? null;
+  const consorts = (Object.keys(s.consorts) as ConsortId[]).filter((id) => s.consorts[id].status === 'consort');
   const heirs = [...s.heirs];
   while (heirs.length < due) {
+    // With several consorts, the one with the fewest children so far. PROVISIONAL - NOT CANON.
+    const children = (id: ConsortId): number => heirs.filter((h) => h.parent === id).length;
+    const parent = consorts.reduce<ConsortId | null>((a, id) => (a === null || children(id) < children(a) ? id : a), null);
     const prng = createPrng((s.battleSeed ^ Math.imul(heirs.length + 1, 0x9e3779b1)) >>> 0);
     const born = Object.fromEntries(APTITUDES.map((a) => {
       const other = parent ? r.consortAptitude[parent][a] : r.noConsortAptitude;

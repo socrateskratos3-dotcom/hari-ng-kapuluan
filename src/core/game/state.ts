@@ -65,7 +65,8 @@ export interface Bond {
   readonly lastMetUtcMs: number | null;
   readonly status: 'guest' | 'friend' | 'consort';
 }
-export const NEW_CONSORTS: GameState['consorts'] = { hiyas: { trust: 0, scenes: 0, meals: 0, lastMetUtcMs: null, status: 'guest' } };
+const STRANGER: Bond = { trust: 0, scenes: 0, meals: 0, lastMetUtcMs: null, status: 'guest' };
+export const NEW_CONSORTS: GameState['consorts'] = { hiyas: STRANGER, ligaya: STRANGER };
 export interface PostsState {
   readonly seats: Readonly<Partial<Record<GameBuildingId, HeroId>>>;
   /** When the last free appointment was used. */

@@ -9,7 +9,7 @@ import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -68,8 +68,9 @@ export interface KingdomView {
     readonly waitSeconds: number; readonly meetEveryHours: number;
     readonly scene: Scene | null; readonly needs: NonNullable<Scene['needs']> | null;
     readonly meal: { readonly palay: number; readonly affordable: boolean; readonly count: number };
-    /** Added to Ginto income while she is consort, as a fraction. */
-    readonly gintoBonus: number;
+    readonly arrived: boolean; readonly arrivesAfterStage: number;
+    /** What she adds to her specialty while she is consort, as a fraction. */
+    readonly bonus: number;
   }>>;
   readonly heirs: readonly {
     readonly name: string | null; readonly parent: ConsortId | null; readonly stage: HeirStage;
@@ -207,7 +208,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         waitSeconds: Math.ceil(meetIn(rules, d, id, now) / 1000), meetEveryHours: rules.consorts.meetEveryMs / 3_600_000,
         scene, needs: (scene && sceneNeeds(d, id, scene)) ?? null,
         meal: { palay: rules.consorts.meal.palay, affordable: d.economy.resources.palay >= rules.consorts.meal.palay, count: b.meals },
-        gintoBonus: def.bonus.ginto ?? 0,
+        arrived: arrived(rules, d, id), arrivesAfterStage: def.arrivesAfterStage, bonus: Math.max(...Object.values(def.bonus)),
       }];
     })) as unknown as KingdomView['consorts'],
     heirs: d.heirs.map((h) => {

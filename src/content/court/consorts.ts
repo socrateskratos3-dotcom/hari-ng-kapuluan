@@ -15,12 +15,14 @@ export interface Scene {
 }
 export interface ConsortDef {
   readonly age: number;
+  /** Comes to court on the first win of this stage; 0 = from the start. */
+  readonly arrivesAfterStage: number;
   readonly scenes: readonly Scene[];
   /** She accepts the proposal only at this trust. */
   readonly acceptsAt: number;
   readonly bonus: Partial<ProductionBonuses>;
 }
-export type ConsortId = 'hiyas';
+export type ConsortId = 'hiyas' | 'ligaya';
 export interface ConsortRules {
   readonly people: Readonly<Record<ConsortId, ConsortDef>>;
   readonly meetEveryMs: number;
@@ -35,7 +37,7 @@ export const CONSORT_RULES: ConsortRules = {
   meetEveryMs: 12 * 3_600_000, maxTrust: 100, meal: { palay: 40, trust: 4 },
   people: {
     hiyas: {
-      age: 30, acceptsAt: 50, bonus: { ginto: 0.05, tahananTax: 0.05 },
+      age: 30, arrivesAfterStage: 0, acceptsAt: 50, bonus: { ginto: 0.05, tahananTax: 0.05 },
       scenes: [
         { id: 'arrival', exchanges: [[c(2, 1), c(4, 2)], [c(2, 3), c(3, 4)], [c(3, 5), c(3, 4)], [c(2)], [c(3)], [c(2)]] },
         { id: 'river', needs: { stage: 2 }, exchanges: [[c(4, 1), c(1, 1)], [c(4), c(1), c(3)]] },
@@ -43,6 +45,18 @@ export const CONSORT_RULES: ConsortRules = {
         { id: 'pearl', needs: { trust: 12 }, exchanges: [[c(4, 1), c(2, 1)], [c(3), c(3), c(-1)]] },
         { id: 'brothers', needs: { trust: 20 }, exchanges: [[c(5, 1), c(0, 2)], [c(4), c(2)], [c(4, 1), c(1)]] },
         { id: 'tide', needs: { trust: 35 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
+      ],
+    },
+    // Hagdanan Highlands, whose specialty is Palay (Bible §6).
+    ligaya: {
+      age: 28, arrivesAfterStage: 2, acceptsAt: 50, bonus: { palay: 0.05 },
+      scenes: [
+        { id: 'shade', exchanges: [[c(4, 1), c(2, 2)], [c(2, 3), c(3, 4)], [c(2, 3), c(3, 5)], [c(3)], [c(2)], [c(3)]] },
+        { id: 'mud', exchanges: [[c(2, 1), c(4, 1)], [c(4), c(3), c(1)]] },
+        { id: 'quarrel', needs: { judged: 5 }, exchanges: [[c(4, 1), c(3, 1)], [c(4), c(-2), c(4)]] },
+        { id: 'song', needs: { trust: 14 }, exchanges: [[c(4, 1), c(3, 1)], [c(3), c(3), c(-1)]] },
+        { id: 'runner', needs: { trust: 22 }, exchanges: [[c(5, 1), c(0, 2)], [c(4), c(3)], [c(4), c(1)]] },
+        { id: 'gate', needs: { trust: 36 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
       ],
     },
   },

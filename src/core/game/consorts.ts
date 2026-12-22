@@ -24,7 +24,12 @@ export const meetIn = (rules: GameRules, s: GameState, id: ConsortId, now: numbe
 };
 
 export type Parting = 'talked' | 'consort' | 'friend' | 'leave' | 'notYet';
-const known = (rules: GameRules, id: ConsortId): boolean => Object.hasOwn(rules.consorts.people, id);
+/** Whether she has come to court. */
+export function arrived(rules: GameRules, s: GameState, id: ConsortId): boolean {
+  const after = rules.consorts.people[id].arrivesAfterStage;
+  return after === 0 || (s.stageStars[after - 1] ?? 0) > 0;
+}
+const known = (rules: GameRules, s: GameState, id: ConsortId): boolean => Object.hasOwn(rules.consorts.people, id) && arrived(rules, s, id);
 const NOT_NOW: Refusal = { ok: false, code: 'NOT_FREE_TO_MEET' };
 
 function met<S extends GameState>(rules: GameRules, s: S, id: ConsortId, trust: number, now: number, change: Partial<Bond>): { state: S; trust: number } {
@@ -37,7 +42,7 @@ function met<S extends GameState>(rules: GameRules, s: S, id: ConsortId, trust: 
 export function meet<S extends GameState>(
   rules: GameRules, s: S, id: ConsortId, sceneId: string, path: readonly number[], now: number,
 ): Outcome<S, { trust: number; parting: Parting }> {
-  const scene = known(rules, id) ? nextScene(rules, s, id) : null;
+  const scene = known(rules, s, id) ? nextScene(rules, s, id) : null;
   if (!scene || scene.id !== sceneId || sceneNeeds(s, id, scene)) return { ok: false, code: 'STORY_LOCKED' };
   if (meetIn(rules, s, id, now) > 0) return NOT_NOW;
   let at: number | null = 0;
@@ -60,7 +65,7 @@ export function meet<S extends GameState>(
 
 /** A quiet evening: always possible between scenes, so trust can never get stuck. */
 export function shareMeal<S extends GameState>(rules: GameRules, s: S, id: ConsortId, now: number): Outcome<S, { trust: number }> {
-  if (!known(rules, id)) return { ok: false, code: 'STORY_LOCKED' };
+  if (!known(rules, s, id)) return { ok: false, code: 'STORY_LOCKED' };
   if (meetIn(rules, s, id, now) > 0) return NOT_NOW;
   const { palay, trust } = rules.consorts.meal;
   const economy = trySpend(s.economy, { palay });
