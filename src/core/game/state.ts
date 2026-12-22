@@ -1,3 +1,5 @@
+import type { TroopRank } from '../../content/game/types';
+import { NO_RANKS, type Ranks } from './ranks';
 import type { Choices } from './story';
 import type { SweepState } from './sweep';
 import { newGear, type GearState } from './gear';
@@ -23,8 +25,9 @@ export interface BuildOrder {
   readonly endUtcMs: number;
   readonly paid: Cost;
 }
-export interface TrainingOrder { readonly troops: TroopCounts; readonly startUtcMs: number; readonly endUtcMs: number }
-export interface WoundedBatch { readonly troops: TroopCounts; readonly readyUtcMs: number }
+/** `from` is the rank that is trained again; 0 = new troops. */
+export interface TrainingOrder { readonly troops: TroopCounts; readonly rank: TroopRank; readonly from: 0 | TroopRank; readonly startUtcMs: number; readonly endUtcMs: number }
+export interface WoundedBatch { readonly troops: TroopCounts; readonly ranks: Ranks; readonly readyUtcMs: number }
 
 /**
  * Release 1 game state. Invariant: `economy.troops` (food upkeep, wounded included) equals
@@ -35,7 +38,7 @@ export interface GameState {
   readonly facilities: { readonly sanayan: number; readonly pandayan: number };
   readonly builder: BuildOrder | null;
   readonly training: TrainingOrder | null;
-  readonly army: { readonly available: TroopCounts; readonly wounded: readonly WoundedBatch[] };
+  readonly army: { readonly available: TroopCounts; readonly ranks: Ranks; readonly wounded: readonly WoundedBatch[] };
   readonly inventory: Readonly<Record<ItemId, number>>;
   /** Best star rating per cleared stage; index 0 is Stage 1; 0 = not cleared. */
   readonly stageStars: readonly number[];
@@ -155,7 +158,7 @@ export function shortfall(e: EconomyState, cost: Cost): Cost | undefined {
 export function createInitialGameState(rules: GameRules, economy: EconomyState, battleSeed: number): Omit<GameState, 'sweep'> {
   return {
     economy, facilities: { sanayan: 0, pandayan: 0 }, builder: null, training: null,
-    army: { available: NO_TROOPS, wounded: [] },
+    army: { available: NO_TROOPS, ranks: NO_RANKS, wounded: [] },
     inventory: { panawagan: rules.startPanawagan, aralSmall: 0, aralMedium: 0, aralLarge: 0, husay: 0, perlas: 0 },
     stageStars: rules.battle.stages.map(() => 0),
     choices: { rations: null, aid: null },

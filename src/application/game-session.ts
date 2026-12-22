@@ -1,3 +1,4 @@
+import type { TroopRank } from '../content/game/types';
 import type { ChoiceId } from '../content/game/story';
 import type { FormationId, TroopCounts } from '../content/battle/types';
 import type { ResourceId } from '../content/economy/types';
@@ -183,8 +184,8 @@ export class GameSession {
   }
   upgrade(id: GameBuildingId): Refusal | { ok: true } { return this.commit((s, now) => startUpgrade(this.d.rules, s, id, now)); }
   cancelUpgrade(): Refusal | { ok: true } { return this.commit((s) => cancelUpgrade(this.d.rules, s)); }
-  train(order: TroopCounts | 'firstMuster'): Refusal | { ok: true } {
-    return this.commit((s, now) => startTraining(this.d.rules, s, order, now));
+  train(order: TroopCounts | 'firstMuster', rank: TroopRank = 1, from: 0 | TroopRank = 0): Refusal | { ok: true } {
+    return this.commit((s, now) => startTraining(this.d.rules, s, order, now, rank, from));
   }
   /** The result, casualties and reward are committed together before the battle is shown. */
   fight(stage: number, troops: TroopCounts, formation: FormationId, ally: FactionId | null = null): Refusal | { ok: true; report: BattleReport } {

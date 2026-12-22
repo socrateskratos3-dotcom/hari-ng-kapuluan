@@ -27,7 +27,7 @@ describe('settling with queues (SYS §27)', () => {
   it('split sessions equal one session across completions', () => {
     const d = {
       ...withTroops(levels(rich(fresh()), {}, 1), army(20)),
-      training: { troops: army(30, 5), startUtcMs: T0, endUtcMs: T0 + 47 * MIN + 13 },
+      training: { troops: army(30, 5), rank: 1 as const, from: 0 as const, startUtcMs: T0, endUtcMs: T0 + 47 * MIN + 13 },
       builder: { building: 'kamalig' as const, toLevel: 1, startUtcMs: T0, endUtcMs: T0 + 33 * MIN + 7, paid: {} },
     };
     const whole = settleKingdom(d, T0 + 3 * H, G, NO_BONUSES).document;
@@ -194,7 +194,7 @@ describe('views', () => {
     const p = prepView(G, d, { stage: 1, troops: army(150, 90), formation: 'hanay' });
     expect(p).toMatchObject({ enemy: { total: 75, strength: 1 }, cap: 240, outlook: 'likely', refusal: null });
     expect(p.counters.talim).toBe('bantay');
-    const s = suggestedArmy(d.army.available, 240);
+    const s = suggestedArmy(kingdomView(G, d).army.byRank, 240);
     expect(s).toEqual(army(160, 80));
   });
 });

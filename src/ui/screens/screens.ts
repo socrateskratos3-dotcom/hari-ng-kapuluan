@@ -1,3 +1,4 @@
+import type { TroopRank } from '../../application';
 import { DECISION } from '../story-text';
 import type { FactionId, BattleReport, FormationId, KingdomView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
 import { neighborArt, seaArt, gearArt, MAPS, painting } from '../art';
@@ -41,6 +42,8 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   const asks = v.neighbors.list.find((f) => f.request && !f.request.refusal);
   if (v.missions.ready > 0) return ['You finished a daily mission. Your reward is waiting.', 'missions', 'Claim'];
   if (asks) return [`${FOLK[asks.id].name} asks for your help.`, `folk:${asks.id}`, 'Listen'];
+  const best = [...v.army.ranks].reverse().find((x) => x.open)!;
+  if (best.rank > 1 && !v.army.training && TROOP_TYPES.every((t) => (v.army.byRank[t][best.rank - 1] ?? 0) === 0) && troopTotal(v.army.wounded) === 0) return [`Your Sanayan can train rank ${best.rank} troops now.`, 'army', 'Train'];
   return null;
 }
 
@@ -70,18 +73,27 @@ const stepper = (value: number, act: string, max: number, label: string): string
   <output>${num(value)}</output><button type="button" data-act="${act}:1" aria-label="1 more"${value >= max ? ' disabled' : ''}>+</button>
   <button type="button" data-act="${act}:10" aria-label="10 more"${value >= max ? ' disabled' : ''}>+10</button><button type="button" data-act="${act}:max"${value >= max ? ' disabled' : ''}>Max</button></div>`;
 
-export function armyScreen(v: KingdomView, pick: TroopType, count: number, q: TrainQuote, each: TrainQuote['cost'], requires: string): string {
+/** "Rank 2: 40 · Rank 3: 12", or nothing while every troop is of rank 1. */
+const higher = (v: KingdomView, t: TroopType): string => [2, 3].map((r) => [r, v.army.byRank[t][r - 1] ?? 0] as const).filter(([, n]) => n > 0).map(([r, n]) => `Rank ${r}: ${num(n)}`).join(' · ');
+
+export function armyScreen(v: KingdomView, pick: TroopType, count: number, q: TrainQuote, each: TrainQuote['cost'], rank: TroopRank, from: 0 | TroopRank, requires: string): string {
   const a = v.army;
   const cards = TROOP_TYPES.map((t) => `<button type="button" class="troop${t === pick ? ' on' : ''}" data-act="pick:${t}" aria-pressed="${t === pick}">
-    ${troopArt(t)}<b>${TRP[t][0]}</b><small>${TRP[t][1]}</small><span class="gold">${num(a.available[t])} ready</span>${a.wounded[t] > 0 ? `<small class="bad">${a.wounded[t]} wounded</small>` : ''}</button>`).join('');
+    ${troopArt(t)}<b>${TRP[t][0]}</b><small>${TRP[t][1]}</small><span class="gold">${num(a.available[t])} ready</span>${higher(v, t) ? `<small>${higher(v, t).replace(' · ', '<br>')}</small>` : ''}${a.wounded[t] > 0 ? `<small class="bad">${a.wounded[t]} wounded</small>` : ''}</button>`).join('');
   const canMuster = !a.training && (v.buildings.find((b) => b.id === 'sanayan')?.level ?? 0) > 0;
   const muster = a.firstMuster && canMuster ? `<div class="panel"><b class="gold">First muster</b><p>Forty Bantay and forty Talim answer at once. This happens only one time.</p>${costRow(a.firstMuster.cost, lacking(v, a.firstMuster.cost))}
     ${button('Call the first muster', 'muster', { kind: 'primary', wide: true, off: lacking(v, a.firstMuster.cost) !== null })}</div>` : '';
-  const training = a.training ? `<div class="panel"><div class="row"><b>Training ${troopTotal(a.training.troops)} ${TROOP_TYPES.filter((t) => (a.training?.troops[t] ?? 0) > 0).map((t) => TRP[t][0]).join(', ')}</b><b class="gold">${clock(a.training.secondsLeft)}</b></div>${bar(a.training.progress, 'Training progress')}</div>` : '';
+  const training = a.training ? `<div class="panel"><div class="row"><b>Training ${troopTotal(a.training.troops)} ${TROOP_TYPES.filter((t) => (a.training?.troops[t] ?? 0) > 0).map((t) => TRP[t][0]).join(', ')}${a.training.rank > 1 ? `, rank ${a.training.rank}` : ''}</b><b class="gold">${clock(a.training.secondsLeft)}</b></div>${bar(a.training.progress, 'Training progress')}</div>` : '';
   const blocked = q.refusal?.code === 'NEEDS_BUILDING' ? `${note('warn', refusalText(q.refusal))}${button(`Go to ${requires ? BLD[requires as keyof typeof BLD][0] : ''}`, `building:${requires}`, { wide: true })}` : '';
-  const form = blocked || `<div class="panel"><b>Train ${TRP[pick][0]}</b>${stepper(count, 'count', q.max, 'How many to train')}${count > 0 ? `${costRow(q.cost, q.missing)}<div class="row"><span>Time</span><b>${span(q.timeMs)}</b></div>` : `<div><small>Each one costs</small>${costRow(each, lacking(v, each))}</div>${q.max < 1 ? note('info', `You cannot afford one ${TRP[pick][0]} yet. ${missingText(lacking(v, each) ?? {})}`) : ''}`}</div>${v.bakalReserve > 0 && count > 0 && q.bakalAfter < v.bakalReserve ? bakalWarning(v.bakalReserve) : ''}
+  const level = a.ranks[rank - 1]!;
+  const st = a.stats[pick];
+  const lower = a.ranks.filter((x) => x.rank < rank && (a.byRank[pick][x.rank - 1] ?? 0) > 0);
+  const option = (act: string, on: boolean, name: string, about: string, off = false): string => `<button type="button" class="form${on ? ' on' : ''}" data-act="${act}" aria-pressed="${on}"${off ? ' disabled' : ''}><b>${name}</b><small>${about}</small></button>`;
+  const ranks = `<div class="forms" role="group" aria-label="Rank">${a.ranks.map((x) => option(`rank:${x.rank}`, x.rank === rank, `Rank ${x.rank}`, x.open ? x.rank === 1 ? 'Basic' : `×${x.stats} strength` : `Needs Sanayan ${x.sanayan}`, !x.open)).join('')}</div>
+    <p class="sub">Attack ${num(st.atk * level.stats)} · Defense ${num(st.def * level.stats)} · Health ${num(st.hp * level.stats)}</p>${lower.length === 0 ? '' : `<div class="forms" role="group" aria-label="Who trains">${option('from:0', from === 0, 'New', 'New troops join')}${lower.map((x) => option(`from:${x.rank}`, from === x.rank, `Rank ${x.rank}`, `${num(a.byRank[pick][x.rank - 1] ?? 0)} can train again`)).join('')}</div>${from > 0 ? '<p class="sub">They pay only the difference, and cannot fight until they are done.</p>' : ''}`}`;
+  const form = blocked || `<div class="panel"><b>Train ${TRP[pick][0]}</b>${ranks}${stepper(count, 'count', q.max, 'How many to train')}${count > 0 ? `${costRow(q.cost, q.missing)}<div class="row"><span>Time</span><b>${span(q.timeMs)}</b></div>` : `<div><small>Each one costs</small>${costRow(each, lacking(v, each))}</div>${q.max < 1 ? note('info', `You cannot afford one ${TRP[pick][0]} yet. ${missingText(lacking(v, each) ?? {})}`) : ''}`}</div>${v.bakalReserve > 0 && count > 0 && q.bakalAfter < v.bakalReserve ? bakalWarning(v.bakalReserve) : ''}
     ${q.refusal && q.refusal.code !== 'INVALID_AMOUNT' ? note('info', refusalText(q.refusal)) : ''}
-    ${button(count > 0 ? `Train ${num(count)}` : 'Choose how many', 'train', { kind: a.firstMuster ? 'plain' : 'primary', wide: true, off: q.refusal !== null || q.missing !== null })}`;
+    ${button(count > 0 ? `Train ${num(count)}${rank > 1 ? ` to rank ${rank}` : ''}` : 'Choose how many', 'train', { kind: a.firstMuster ? 'plain' : 'primary', wide: true, off: q.refusal !== null || q.missing !== null })}`;
   return `${header('Army')}<div class="body"><div class="panel three"><div><b>${num(troopTotal(a.available))}</b><small>ready</small></div><div><b>${num(troopTotal(a.wounded))}</b><small>wounded</small></div>
     <div><b>${num(a.cap)}</b><small>largest army</small></div></div>${a.nextHealSeconds !== null ? `<p class="sub">Next wounded are ready in ${clock(a.nextHealSeconds)}.</p>` : ''}
     <div class="troops">${cards}</div><p class="sub">Bantay beat Talim, Talim beat Mamamana, Mamamana beat Sagwan, Sagwan beat Bantay.</p>${muster}${training}${form}</div>`;
@@ -147,7 +159,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   const tips = enemy.filter((t) => p.trainable.includes(p.counters[t])).map((t) => `Bring ${TRP[p.counters[t]][0]} against ${TRP[t][0]}`);
   const look = { likely: ['good', 'Likely win'], close: ['info', 'Could go either way'], risky: ['warn', 'Risky: you will probably lose'] } as const;
   const starsWon = v.stages[stage - 1]?.stars ?? 0;
-  const rows = TROOP_TYPES.filter((t) => v.army.available[t] > 0).map((t) => `<div class="pick"><div>${troopArt(t)}<span><b>${TRP[t][0]}</b><small>${num(v.army.available[t])} ready</small></span></div>
+  const rows = TROOP_TYPES.filter((t) => v.army.available[t] > 0).map((t) => `<div class="pick"><div>${troopArt(t)}<span><b>${TRP[t][0]}</b><small>${num(v.army.available[t])} ready${higher(v, t) ? ` · ${higher(v, t)}` : ''}</small></span></div>
     ${stepper(army[t], `send:${t}`, Math.min(v.army.available[t], army[t] + p.cap - total), `${TRP[t][0]} to send`)}</div>`).join('');
   const forms = p.formations.map((f) => {
     const pct = (n: number, l: string): string => (n === 0 ? '' : `${l} ${n > 0 ? '+' : '−'}${Math.round(Math.abs(n) * 100)}%`);
@@ -190,7 +202,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   return [`Stage ${stage}`, `${story}${chief}<section class="panel foe"><div class="row"><b>${boss ? `${boss.name}’s ${chapterOf(stage).they}` : chapterOf(stage).foe}</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
     ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}${tough ? `<div class="row"><span>Extra health</span><b>+${Math.round(tough.health * 100)}%</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
     <section><h3>Leader</h3><div class="leaders">${leaders}</div><p class="sub">${skill}</p>${passive}${command}</section>${team}
-    <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}</section>${help}
+    <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}${TROOP_TYPES.some((t) => higher(v, t)) ? '<p class="sub">Your highest ranks march first.</p>' : ''}</section>${help}
     ${troopTotal(v.army.wounded) > 0 ? note('info', `${troopTotal(v.army.wounded)} wounded cannot fight yet${v.army.nextHealSeconds !== null ? `. Next ready in ${clock(v.army.nextHealSeconds)}` : ''}.`) : ''}${p.starving ? note('warn', 'Troops fight 10% weaker because Palay is 0.') : ''}
     <section><h3>Formation</h3><div class="forms">${forms}</div></section><section class="panel">${reward}</section>
     <div class="stick">${p.outlook ? note(look[p.outlook][0], look[p.outlook][1]) : ready > 0 && p.refusal ? note('warn', refusalText(p.refusal)) : ''}${act}</div>`];

@@ -61,7 +61,7 @@ function formation(rules: BattleRules, s: SideSetup, stat: 'atk' | 'def'): numbe
 
 interface Active { atkBuff: number; defBuff: number; atkDebuff: number; defDebuff: number }
 function hpUnit(rules: BattleRules, s: SideSetup, t: TroopType): number {
-  return rules.troopStats[t].hp * s.strength * (1 + (s.hpBonus ?? 0)) * (1 + passiveSum(rules, s, t, 'hp'));
+  return rules.troopStats[t].hp * (s.quality?.[t] ?? 1) * s.strength * (1 + (s.hpBonus ?? 0)) * (1 + passiveSum(rules, s, t, 'hp'));
 }
 function poolOf(rules: BattleRules, s: SideSetup, n: Counts): number {
   let p = 0;
@@ -92,7 +92,7 @@ function baseDamage(
     if (atkN[g] === 0) continue;
     const st = rules.troopStats[g];
     const mod = cmdAtk * form * lead * (1 + passiveSum(rules, atk, g, 'atk')) * (1 + atkFx.atkBuff) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
-    const raw = atkN[g] * st.atk * atk.strength * mod;
+    const raw = atkN[g] * st.atk * (atk.quality?.[g] ?? 1) * atk.strength * mod;
     let adv = 0;
     for (const h of TROOP_TYPES) adv += (defN[h] / defTotal) * matchup(rules, g, h);
     sum += raw * adv;
@@ -105,7 +105,7 @@ function baseDamage(
   for (const h of TROOP_TYPES) {
     if (defN[h] === 0) continue;
     const dmod = cmdDef * dform * (1 + passiveSum(rules, def, h, 'def')) * (1 + defFx.defBuff) * (1 - atkFx.defDebuff) * dmor;
-    dsum += defN[h] * rules.troopStats[h].def * def.strength * dmod;
+    dsum += defN[h] * rules.troopStats[h].def * (def.quality?.[h] ?? 1) * def.strength * dmod;
   }
   const defAvg = dsum / defTotal;
   return sum * (100 / (100 + defAvg));

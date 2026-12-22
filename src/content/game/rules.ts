@@ -47,6 +47,7 @@ export const GAME_RULES: GameRules = {
     mamamana: { cost: { palay: 5, kahoy: 4, bakal: 1 }, secondsPerUnit: 7, requires: { building: 'sanayan', level: 1 } },
     sagwan: { cost: { palay: 6, kahoy: 5, bakal: 1, ginto: 2 }, secondsPerUnit: 10, requires: { building: 'pantalan', level: 1 } },
   },
+  ranks: { 1: { stats: 1, cost: 1, time: 1, sanayan: 1 }, 2: { stats: 1.6, cost: 2, time: 1.5, sanayan: 4 }, 3: { stats: 2.5, cost: 3.5, time: 2, sanayan: 7 } }, // SYS §14
   trainingSpeedPerLevel: 0.04,
   armyCap: { base: 150, perPamumuno: 5, perSanayanLevel: 50 }, // SYS §15
   formationUnlockKL: { hanay: 1, pader: 1, sibat: 2 },

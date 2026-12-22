@@ -1,7 +1,8 @@
 import type { FactionId } from '../../content/game/diplomacy';
 import type { FormationId, TroopCounts, TroopType } from '../../content/battle/types';
 import type { ResourceId } from '../../content/economy/types';
-import type { Cost, GameRules } from '../../content/game/types';
+import { addRanks, allOfRank, quality, rankCount, rankShare, strongest } from './ranks';
+import type { Cost, GameRules, TroopRank } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
 import { simulate } from '../battle/api';
 import { splitCasualties } from '../battle/casualties';
@@ -22,46 +23,56 @@ import {
 
 const validCounts = (c: TroopCounts): boolean => TROOP_TYPES.every((t) => Number.isSafeInteger(c[t]) && c[t] >= 0);
 
-export function trainingCost(rules: GameRules, troops: TroopCounts): Cost {
+/** Training a rank 1 troop into rank 2 pays only the difference, in resources and time. PROVISIONAL - NOT CANON: SYS §14 has no such path. */
+const step = (rules: GameRules, of: 'cost' | 'time', rank: TroopRank, from: 0 | TroopRank): number => rules.ranks[rank][of] - (from === 0 ? 0 : rules.ranks[from][of]);
+
+/** Whole resources, rounded up. */
+export function trainingCost(rules: GameRules, troops: TroopCounts, rank: TroopRank = 1, from: 0 | TroopRank = 0): Cost {
   const out: Partial<Record<ResourceId, number>> = {};
   for (const t of TROOP_TYPES) {
     for (const [k, v] of Object.entries(rules.troops[t].cost) as [ResourceId, number][]) {
-      if (troops[t] > 0) out[k] = (out[k] ?? 0) + v * troops[t];
+      if (troops[t] > 0) out[k] = (out[k] ?? 0) + v * troops[t] * step(rules, 'cost', rank, from);
     }
   }
-  return out;
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.ceil(v)]));
 }
-/** SYS §14: n × t × (1 − 0.04 × (SanayanL − 1)) × (1 − AdvisorTime). */
-export function trainingTimeMs(rules: GameRules, troops: TroopCounts, sanayanLevel: number, advisorTime = 0): number {
+/** SYS §14: n × t × rank × (1 − 0.04 × (SanayanL − 1)) × (1 − AdvisorTime). */
+export function trainingTimeMs(rules: GameRules, troops: TroopCounts, sanayanLevel: number, advisorTime = 0, rank: TroopRank = 1, from: 0 | TroopRank = 0): number {
   const seconds = TROOP_TYPES.reduce((n, t) => n + troops[t] * rules.troops[t].secondsPerUnit, 0);
-  return Math.round(seconds * (1 - rules.trainingSpeedPerLevel * (sanayanLevel - 1)) * (1 - advisorTime) * 1000);
+  return Math.round(seconds * step(rules, 'time', rank, from) * (1 - rules.trainingSpeedPerLevel * (sanayanLevel - 1)) * (1 - advisorTime) * 1000);
 }
 
 /** `firstMuster` is the one-time instant tutorial batch (SYS §5); its composition is fixed by the rules. */
 export function startTraining<G extends GameState>(
-  rules: GameRules, s: G, order: TroopCounts | 'firstMuster', nowUtcMs: number,
+  rules: GameRules, s: G, order: TroopCounts | 'firstMuster', nowUtcMs: number, rank: TroopRank = 1, from: 0 | TroopRank = 0,
 ): Outcome<G> {
   const muster = order === 'firstMuster';
   if (muster && s.flags.firstMusterUsed) return { ok: false, code: 'ALREADY_USED' };
   const troops = muster ? { ...NO_TROOPS, ...rules.firstMuster } : order;
   if (!validCounts(troops) || troopTotal(troops) === 0) return { ok: false, code: 'INVALID_AMOUNT' };
   if (buildingLevel(s, 'sanayan') < 1) return { ok: false, code: 'NEEDS_BUILDING', building: 'sanayan', amount: 1 };
+  if (!Object.hasOwn(rules.ranks, rank) || (muster && rank !== 1) || ![0, 1, 2].includes(from) || from >= rank) return { ok: false, code: 'INVALID_AMOUNT' };
+  if (buildingLevel(s, 'sanayan') < rules.ranks[rank].sanayan) return { ok: false, code: 'NEEDS_BUILDING', building: 'sanayan', amount: rules.ranks[rank].sanayan };
   if (s.training) return { ok: false, code: 'TRAINING_BUSY' };
+  if (from > 0 && TROOP_TYPES.some((t) => troops[t] > rankCount(s.army.available, s.army.ranks, t)[from - 1]!)) return { ok: false, code: 'NOT_ENOUGH_TROOPS' };
   for (const t of TROOP_TYPES) {
     const { building, level } = rules.troops[t].requires;
     if (troops[t] > 0 && buildingLevel(s, building) < level) return { ok: false, code: 'NEEDS_BUILDING', building, amount: level };
   }
-  const cost = trainingCost(rules, troops);
+  const cost = trainingCost(rules, troops, rank, from);
   const economy = trySpend(s.economy, cost);
   if (!economy) return { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing: shortfall(s.economy, cost) ?? {} };
-  const endUtcMs = nowUtcMs + (muster ? 0 : trainingTimeMs(rules, troops, buildingLevel(s, 'sanayan'), postBonuses(rules, s).trainingTime));
-  const next = { ...countMission(rules, s, 'train', troopTotal(troops)), economy, training: { troops, startUtcMs: nowUtcMs, endUtcMs } };
+  const endUtcMs = nowUtcMs + (muster ? 0 : trainingTimeMs(rules, troops, buildingLevel(s, 'sanayan'), postBonuses(rules, s).trainingTime, rank, from));
+  // Troops who train again leave the army until they are done.
+  const left = from === 0 ? { ...s, economy } : withArmy({ ...s, economy }, { ...s.army, available: addTroops(s.army.available, troops, -1), ranks: addRanks(s.army.ranks, allOfRank(troops, from), -1) });
+  const next = { ...countMission(rules, left, 'train', troopTotal(troops)), training: { troops, rank, from, startUtcMs: nowUtcMs, endUtcMs } };
   return { ok: true, state: muster ? completeTraining({ ...next, flags: { ...s.flags, firstMusterUsed: true } }) : next };
 }
 
 export function completeTraining<G extends GameState>(s: G): G {
   if (!s.training) return s;
-  return withArmy({ ...s, training: null }, { ...s.army, available: addTroops(s.army.available, s.training.troops) });
+  const { troops, rank } = s.training;
+  return withArmy({ ...s, training: null }, { ...s.army, available: addTroops(s.army.available, troops), ranks: addRanks(s.army.ranks, allOfRank(troops, rank)) });
 }
 
 /** Returns every wounded batch whose 20-minute recovery is over (Decision 23.4). */
@@ -71,7 +82,7 @@ export function recoverWounded<G extends GameState>(s: G, nowUtcMs: number): { s
   const healed = ready.reduce((a, w) => addTroops(a, w.troops), NO_TROOPS);
   return {
     healed,
-    state: withArmy(s, { available: addTroops(s.army.available, healed), wounded: s.army.wounded.filter((w) => w.readyUtcMs > nowUtcMs) }),
+    state: withArmy(s, { available: addTroops(s.army.available, healed), ranks: ready.reduce((a, w) => addRanks(a, w.ranks), s.army.ranks), wounded: s.army.wounded.filter((w) => w.readyUtcMs > nowUtcMs) }),
   };
 }
 
@@ -159,8 +170,9 @@ function ownPart(rules: GameRules, sent: TroopCounts, aid: TroopCounts, result: 
 export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUtcMs: number): SideSetup {
   const { attributes, active, command, passives } = commanderFor(rules, s, s.leader);
   const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
+  const troops = addTroops(o.troops, aidTroops(rules, o.ally)); // an ally's troops are rank 1
   return {
-    troops: addTroops(o.troops, aidTroops(rules, o.ally)), commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
+    troops, quality: quality(rules, troops, strongest(s.army.ranks, o.troops)), commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
     strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}), ...(command ? { command } : {}),
     passives: [...passives, ...aides.flatMap((a) => a.passives.map((p) => ({ ...p, holder: 'lieutenant' as const })))],
   };
@@ -176,10 +188,12 @@ export function fightStage<G extends GameState>(
   const aid = aidTroops(rules, o.ally);
   const { own, lost } = ownPart(rules, o.troops, aid, result);
   const { wounded } = own;
+  const sent = strongest(s.army.ranks, o.troops);
+  const fallen = rankShare(lost, o.troops, sent);
   let state = withArmy(s, {
-    available: addTroops(s.army.available, lost, -1),
+    available: addTroops(s.army.available, lost, -1), ranks: addRanks(s.army.ranks, fallen, -1),
     wounded: troopTotal(wounded) > 0
-      ? [...s.army.wounded, { troops: wounded, readyUtcMs: nowUtcMs + rules.woundedRecoveryMs }] : s.army.wounded,
+      ? [...s.army.wounded, { troops: wounded, ranks: rankShare(wounded, lost, fallen), readyUtcMs: nowUtcMs + rules.woundedRecoveryMs }] : s.army.wounded,
   });
   const best = s.stageStars[o.stage - 1] ?? 0;
   const party = [s.leader, ...lieutenantsReady(s)];

@@ -27,6 +27,7 @@ export interface TroopTrainingDef {
   readonly requires: { readonly building: GameBuildingId; readonly level: number };
 }
 
+export type TroopRank = 1 | 2 | 3;
 export interface GameRules {
   readonly economy: EconomyRules;
   readonly battle: BattleRules;
@@ -44,6 +45,8 @@ export interface GameRules {
   readonly founderSalvageBakal: number;
   readonly firstMuster: Readonly<Partial<Record<TroopType, number>>>;
   readonly troops: Readonly<Record<TroopType, TroopTrainingDef>>;
+  /** SYS §14 tiers: multiples of the rank 1 stats, cost and time, and the Sanayan level that opens each. */
+  readonly ranks: Readonly<Record<TroopRank, { readonly stats: number; readonly cost: number; readonly time: number; readonly sanayan: number }>>;
   readonly trainingSpeedPerLevel: number;
   readonly armyCap: { readonly base: number; readonly perPamumuno: number; readonly perSanayanLevel: number };
   readonly formationUnlockKL: Readonly<Record<FormationId, number>>;

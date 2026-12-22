@@ -20,6 +20,8 @@ export interface SideSetup {
   readonly attackBonus?: number;
   /** Extra HP of every troop as a fraction (boss stages, SYS §18). Enemy only. */
   readonly hpBonus?: number;
+  /** ATK, DEF and HP of each troop type as a multiple of rank 1 (SYS §14). Player only. */
+  readonly quality?: TroopCounts;
   readonly active?: ActiveSetup;
   readonly command?: CommandSetup;
   readonly passives: readonly PassiveSetup[];

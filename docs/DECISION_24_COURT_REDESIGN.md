@@ -147,8 +147,16 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - From SYS §17–18 and Bible §19: Stages 11–15, the Kingdom Level 5 gate, troops, strength, mix 25/25/25/25, boss multipliers, 10 tokens; famine, fear of an omen, two choices on rationing and aid, sabotage traced to the coalition, and an admiral as the boss.
 - PROVISIONAL: the five scenes; the admiral's name Laho, his look and words; his skill (Hasik, level 1, scale 1); both choices, their options and every amount. A choice comes after Stage 11 and after Stage 14, is made once, and never blocks the next stage. Its Ugnayan does not count toward the daily limit.
 - The eclipse scene treats the elders' customs with respect: the danger is the people paid to spread fear, not the belief. It needs the cultural review.
-- Measured with rank 1 troops, no gear and first-level skills: Stages 11–14 need about Kingdom Level 5–7; Laho needs about Kingdom Level 8 with level 40 heroes, or Level 10 with level 30 heroes. With one ally, two-star heroes and level 4 skills he falls at Kingdom Level 6–7. The automatic test player, who uses none of these, wins Stage 14 on day 14 and Stage 15 on day 97. His choice of skill hardly matters. Troop ranks 2 and 3 (SYS §14) are not built. Stage 20 will need them.
+- Measured with rank 1 troops, no gear and first-level skills: Stages 11–14 need about Kingdom Level 5–7; Laho needs about Kingdom Level 8 with level 40 heroes, or Level 10 with level 30 heroes. With one ally, two-star heroes and level 4 skills he falls at Kingdom Level 6–7. The automatic test player, who uses none of these, wins Stage 14 on day 14 and Stage 15 on day 97. His choice of skill hardly matters. Troop ranks came later; see below.
 - Save version 21.
+
+### Troop ranks (PROVISIONAL — NOT CANON where marked)
+
+- From SYS §14 (tiers) and Decision 4: rank 2 at Sanayan 4 (stats ×1.6, cost ×2, time ×1.5), rank 3 at Sanayan 7 (×2.5, ×3.5, ×2). Upkeep is the same for every rank. The game calls a tier a "rank".
+- PROVISIONAL: troops can be trained again into a higher rank for the difference in cost and time (SYS has no such path; Decision 9 lists it as undefined). They leave the army until they are done. Costs are whole numbers, rounded up.
+- PROVISIONAL: the player chooses numbers by troop type and the highest ranks march first; a group of mixed ranks fights at its average strength; losses and wounded fall on every rank by its numbers. Troops from an ally are rank 1 (SYS §19), and the enemy has no ranks: its strength comes from SYS §18.
+- Measured: the automatic test player now wins Stage 15 on day 16 instead of day 97.
+- Save version 22.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

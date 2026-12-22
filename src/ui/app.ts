@@ -1,7 +1,7 @@
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type BattleReport, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -51,6 +51,9 @@ export class App {
   private toast: { text: string; until: number } | null = null;
   private pick: TroopType = 'bantay';
   private count = 0;
+  /** The rank to train, and the rank to train again (0 = new troops). */
+  private rank: TroopRank = 1;
+  private from: 0 | TroopRank = 0;
   private army: TroopCounts = { bantay: 0, talim: 0, mamamana: 0, sagwan: 0 };
   private formation: FormationId = 'hanay';
   private choice: number | null = null;
@@ -301,10 +304,12 @@ export class App {
       } break;
       case 'ask': this.open({ kind: 'ask', what: a as Ask }); break;
       case 'cancel': this.layers = this.layers.filter((l) => l.kind !== 'ask' && l.kind !== 'building'); this.did(this.game.cancelUpgrade(), 'Work stopped'); this.syncHistory(); break;
-      case 'pick': this.pick = a as TroopType; this.count = 0; break;
+      case 'pick': this.pick = a as TroopType; this.count = 0; this.from = 0; break;
+      case 'rank': this.rank = Number(a) as TroopRank; this.count = 0; this.from = 0; break;
+      case 'from': this.from = Number(a) as 0 | TroopRank; this.count = 0; break;
       case 'count': this.count = this.step(this.count, a, this.quote().max); break;
       case 'muster': this.did(this.game.train('firstMuster'), '80 troops have joined you'); break;
-      case 'train': if (this.did(this.game.train({ bantay: 0, talim: 0, mamamana: 0, sagwan: 0, [this.pick]: this.count }), 'Training has begun')) this.count = 0; break;
+      case 'train': if (this.did(this.game.train({ bantay: 0, talim: 0, mamamana: 0, sagwan: 0, [this.pick]: this.count }, this.rank, this.from), 'Training has begun')) { this.count = 0; this.from = 0; } break;
       case 'locked': {
         const needs = kingdomView(this.game.rules, this.game.document).stages[Number(a) - 1]?.needsKL;
         this.say(needs ? `Raise Bahay-Hari to level ${needs} to open this chapter` : 'Win the stage before this one first.');
@@ -347,7 +352,7 @@ export class App {
     if (!this.did(r) || !r.ok) { this.syncHistory(); return; }
     this.open({ kind: 'farewell', said: { id: l.id, words: closingWords(l.id, l.scene, path, r.parting), spoken: true, trust: r.trust, parting: r.parting } });
   }
-  private quote() { return trainQuote(this.game.rules, this.game.document, this.pick, this.count); }
+  private quote() { return trainQuote(this.game.rules, this.game.document, this.pick, this.count, this.rank, this.from); }
   private step(value: number, by: string, max: number): number { return by === 'max' ? Math.max(0, max) : Math.min(Math.max(0, max), Math.max(0, value + Number(by))); }
   private prep(stage: number) {
     return prepView(this.game.rules, this.game.document, { stage, troops: this.army, formation: this.formation, ally: this.ally });
@@ -356,7 +361,7 @@ export class App {
   private ally: FactionId | null = null;
   private prepare(stage: number): void {
     const v = kingdomView(this.game.rules, this.game.document);
-    this.army = suggestedArmy(v.army.available, v.army.cap);
+    this.army = suggestedArmy(v.army.byRank, v.army.cap);
     const allies = v.neighbors.list.filter((f) => f.allied);
     if (!allies.some((f) => f.id === this.ally)) this.ally = allies[0]?.id ?? null;
     this.tab = 'campaign';
@@ -367,11 +372,11 @@ export class App {
   }
   private lead(id: HeroId): void {
     const before = kingdomView(this.game.rules, this.game.document).army;
-    const untouched = TROOP_TYPES.every((t) => this.army[t] === suggestedArmy(before.available, before.cap)[t]);
+    const untouched = TROOP_TYPES.every((t) => this.army[t] === suggestedArmy(before.byRank, before.cap)[t]);
     if (!this.did(this.game.setLeader(id), `${HERO[id]} now leads your army`)) return;
-    const { available, cap } = kingdomView(this.game.rules, this.game.document).army;
+    const { byRank, cap } = kingdomView(this.game.rules, this.game.document).army;
     // Another leader can command a different number of troops.
-    if (untouched || troopTotal(this.army) > cap) this.army = suggestedArmy(available, cap);
+    if (untouched || troopTotal(this.army) > cap) this.army = suggestedArmy(byRank, cap);
   }
   private send(t: TroopType, by: string): void {
     const v = kingdomView(this.game.rules, this.game.document);
@@ -472,7 +477,7 @@ export class App {
     else if (screen === 'army') {
       const q = this.quote();
       if (this.count > q.max && !q.refusal) this.count = Math.max(0, q.max);
-      body = armyScreen(v, this.pick, this.count, this.quote(), trainQuote(game.rules, game.document, this.pick, 1).cost, q.refusal?.building ?? '');
+      body = armyScreen(v, this.pick, this.count, this.quote(), trainQuote(game.rules, game.document, this.pick, 1, this.rank, this.from).cost, this.rank, this.from, q.refusal?.building ?? '');
     } else if (this.tab === 'kingdom') body = kingdomScreen(v);
     else if (this.tab === 'court') body = courtScreen(v);
     else if (this.tab === 'heroes') body = heroesScreen(v);

@@ -32,10 +32,16 @@ describe('Release 1 playthrough using only player commands', () => {
         s.setLeader('marikit');
         for (const id of ['lapuLapu', 'habagat'] as const) if (!s.document.lieutenants.includes(id)) s.toggleLieutenant(id);
       }
+      // Trains again in the highest open rank before new troops join.
+      const rank = v.army.ranks.filter((x) => x.open).at(-1)?.rank ?? 1;
+      for (const from of rank === 3 ? [2, 1] as const : rank === 2 ? [1] as const : []) {
+        const again = Math.min(60, trainQuote(G, s.document, 'talim', 0, rank, from).max);
+        if (again >= 10 && fed(v)) s.train(army(0, again), rank, from);
+      }
       if (v.kingdomLevel >= 5) for (const id of ['marikit', 'lapuLapu', 'habagat'] as const) s.useAral(id, 1, 'medium');
       const stage = s.document.stageStars.indexOf(0) + 1;
       const formation = v.kingdomLevel >= 2 ? 'sibat' : 'hanay';
-      const troops = suggestedArmy(s.document.army.available, kingdomView(G, s.document).army.cap);
+      const troops = suggestedArmy(kingdomView(G, s.document).army.byRank, kingdomView(G, s.document).army.cap);
       if (prepView(G, s.document, { stage, troops, formation }).outlook === 'likely') s.fight(stage, troops, formation);
       else if (hours % (v.kingdomLevel >= 7 ? 24 : 4) === 0) for (const old of [stage - 1, stage - 2]) if (old > 0 && prepView(G, s.document, { stage: old, troops, formation }).outlook === 'likely' && s.document.sweep.bank > 0) { s.fight(old, troops, formation); break; }
       s.document.stageStars.forEach((x, k) => { if (x > 0) wonAt[k] ??= hours; });

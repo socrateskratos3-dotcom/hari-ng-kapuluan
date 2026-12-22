@@ -1,3 +1,4 @@
+export type { TroopRank } from '../content/game/types';
 // The application's public surface: the UI imports only from here.
 export * from './game-session';
 export * from './view';

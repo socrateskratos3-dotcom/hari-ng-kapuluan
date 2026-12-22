@@ -1,3 +1,4 @@
+import { NO_RANKS } from '../../core/index';
 import { GameSession } from '../../application/game-session';
 import { createNewSaveDocument, parseSaveDocument, SAVE_SCHEMA_VERSION, type SaveDocument } from '../../application/save-document';
 import type { BlobStore } from '../../application/ports';
@@ -16,7 +17,7 @@ export const TZ = -480;
 export const army = (bantay = 0, talim = 0, mamamana = 0, sagwan = 0): TroopCounts => ({ bantay, talim, mamamana, sagwan });
 export const fresh = (over: Partial<SaveDocument> = {}): SaveDocument => ({ ...createNewSaveDocument(T0, G, 42, TZ), ...over });
 export const withTroops = (d: SaveDocument, a: TroopCounts): SaveDocument => ({
-  ...d, army: { available: a, wounded: [] }, economy: { ...d.economy, troops: a.bantay + a.talim + a.mamamana + a.sagwan },
+  ...d, army: { available: a, ranks: NO_RANKS, wounded: [] }, economy: { ...d.economy, troops: a.bantay + a.talim + a.mamamana + a.sagwan },
 });
 export const rich = (d: SaveDocument): SaveDocument => ({
   ...d, economy: { ...d.economy, resources: { palay: 1500, kahoy: 1500, bakal: 1500, ginto: 1500, dangal: 100 } },

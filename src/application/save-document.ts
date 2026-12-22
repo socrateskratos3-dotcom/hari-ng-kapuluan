@@ -1,3 +1,4 @@
+import type { TroopCounts } from '../content/battle/types';
 import type { ChoiceId } from '../content/game/story';
 import type { BuildingId, ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
@@ -11,8 +12,8 @@ import {
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. */
-export const SAVE_SCHEMA_VERSION = 21;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. */
+export const SAVE_SCHEMA_VERSION = 22;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -79,6 +80,7 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   const { facilities, builder, training, army, inventory, stageStars, choices, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, gear, sea, ties, trade, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
+  const isRanks = (v: unknown, of: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => (v as TroopCounts[])[0]![t] + (v as TroopCounts[])[1]![t] <= (of[t] as number));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
   if (builder !== null) {
     if (!isRec(builder) || typeof builder.building !== 'string' || !Object.hasOwn(rules.buildings, builder.building) ||
@@ -88,11 +90,11 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
     if (builder.toLevel !== (level as number) + 1) return fail('builder level');
     for (const [k, v] of Object.entries(builder.paid)) if (!(RES as readonly string[]).includes(k) || !isCount(v)) return fail('builder cost');
   }
-  if (training !== null && (!isRec(training) || !isTroops(training.troops) || !isTime(training.startUtcMs) || !isTime(training.endUtcMs))) {
+  if (training !== null && (!isRec(training) || !isTroops(training.troops) || ![1, 2, 3].includes(training.rank as number) || ![0, 1, 2].includes(training.from as number) || (training.from as number) >= (training.rank as number) || !isTime(training.startUtcMs) || !isTime(training.endUtcMs))) {
     return fail('training');
   }
-  if (!isRec(army) || !isTroops(army.available) || !Array.isArray(army.wounded) ||
-      !army.wounded.every((w) => isRec(w) && isTroops(w.troops) && isTime(w.readyUtcMs))) return fail('army');
+  if (!isRec(army) || !isTroops(army.available) || !isRanks(army.ranks, army.available) || !Array.isArray(army.wounded) ||
+      !army.wounded.every((w) => isRec(w) && isTroops(w.troops) && isRanks(w.ranks, w.troops) && isTime(w.readyUtcMs))) return fail('army');
   const g = raw as unknown as GameState;
   if (troopTotal(g.army.available) + troopTotal(woundedTotal(g)) !== economy.troops) return fail('troop total');
   if (!isRec(inventory) || !(['panawagan', 'aralSmall', 'aralMedium', 'aralLarge', 'husay', 'perlas'] as const).every((k) => isCount(inventory[k])) ||

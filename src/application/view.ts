@@ -1,3 +1,4 @@
+import type { TroopRank } from '../content/game/types';
 import type { ActiveSkillId, CommandSkillId, PassiveSkillId, Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
 import type { ChoiceId, StoryOption } from '../content/game/story';
 import type { PetitionId } from '../content/court/petitions';
@@ -12,7 +13,7 @@ import type { DestinationDef, DestinationId, Season, ShipKind } from '../content
 import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
-  NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
+  NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
@@ -170,7 +171,11 @@ export interface KingdomView {
   readonly army: {
     readonly available: TroopCounts; readonly wounded: TroopCounts; readonly cap: number;
     readonly nextHealSeconds: number | null;
-    readonly training: { readonly troops: TroopCounts; readonly secondsLeft: number; readonly progress: number } | null;
+    /** Ready troops of rank 1, 2 and 3. */
+    readonly byRank: Readonly<Record<TroopType, readonly number[]>>;
+    readonly stats: GameRules['battle']['troopStats'];
+    readonly ranks: readonly { readonly rank: TroopRank; readonly stats: number; readonly sanayan: number; readonly open: boolean }[];
+    readonly training: { readonly troops: TroopCounts; readonly rank: TroopRank; readonly from: 0 | TroopRank; readonly secondsLeft: number; readonly progress: number } | null;
     readonly firstMuster: { readonly troops: TroopCounts; readonly cost: Cost } | null;
   };
   readonly inventory: SaveDocument['inventory'];
@@ -191,6 +196,7 @@ export interface KingdomView {
   readonly bakalReserve: number;
 }
 
+const RANKS = [1, 2, 3] as const;
 const secondsLeft = (end: number, now: number): number => Math.max(0, Math.ceil((end - now) / 1000));
 const fraction = (o: { startUtcMs: number; endUtcMs: number }, now: number): number =>
   o.endUtcMs <= o.startUtcMs ? 1 : Math.min(1, Math.max(0, (now - o.startUtcMs) / (o.endUtcMs - o.startUtcMs)));
@@ -428,9 +434,11 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     heirNames: rules.heirs.names.filter((n) => !d.heirs.some((h) => h.name === n)),
     nextHeirKL: rules.heirs.birthKL[d.heirs.length] ?? null, maxTaught: rules.heirs.maxTaught,
     army: {
+      byRank: Object.fromEntries(TROOP_TYPES.map((t) => [t, rankCount(d.army.available, d.army.ranks, t)])) as unknown as Record<TroopType, readonly number[]>,
+      stats: rules.battle.troopStats, ranks: RANKS.map((rank) => ({ rank, stats: rules.ranks[rank].stats, sanayan: rules.ranks[rank].sanayan, open: buildingLevel(d, 'sanayan') >= rules.ranks[rank].sanayan })),
       available: d.army.available, wounded: woundedTotal(d), cap: armyCap(rules, d),
       nextHealSeconds: heals.length > 0 ? secondsLeft(Math.min(...heals), now) : null,
-      training: d.training && { troops: d.training.troops, secondsLeft: secondsLeft(d.training.endUtcMs, now), progress: fraction(d.training, now) },
+      training: d.training && { troops: d.training.troops, rank: d.training.rank, from: d.training.from, secondsLeft: secondsLeft(d.training.endUtcMs, now), progress: fraction(d.training, now) },
       firstMuster: d.flags.firstMusterUsed ? null : { troops: muster, cost: trainingCost(rules, muster) },
     },
     inventory: d.inventory,
@@ -446,18 +454,20 @@ export interface TrainQuote {
   readonly cost: Cost; readonly timeMs: number; readonly missing: Cost | null; readonly bakalAfter: number;
   readonly refusal: Refusal | null; readonly max: number;
 }
-export function trainQuote(rules: GameRules, d: SaveDocument, type: TroopType, count: number): TrainQuote {
+export function trainQuote(rules: GameRules, d: SaveDocument, type: TroopType, count: number, rank: TroopRank = 1, from: 0 | TroopRank = 0): TrainQuote {
   const troops = { ...NO_TROOPS, [type]: count };
-  const cost = trainingCost(rules, troops);
+  const cost = trainingCost(rules, troops, rank, from);
   const level = buildingLevel(d, 'sanayan');
   const { building, level: need } = rules.troops[type].requires;
-  const lacks = level < 1 ? { building: 'sanayan' as const, amount: 1 } : buildingLevel(d, building) < need ? { building, amount: need } : null;
+  const drill = rules.ranks[rank].sanayan;
+  const lacks = level < 1 ? { building: 'sanayan' as const, amount: 1 } : buildingLevel(d, building) < need ? { building, amount: need } : level < drill ? { building: 'sanayan' as const, amount: drill } : null;
   const refusal: Refusal | null = lacks ? { ok: false, code: 'NEEDS_BUILDING', ...lacks }
     : d.training ? { ok: false, code: 'TRAINING_BUSY' } : count < 1 ? { ok: false, code: 'INVALID_AMOUNT' } : null;
-  const max = Math.min(...(Object.entries(rules.troops[type].cost) as [ResourceId, number][])
-    .map(([k, v]) => Math.floor(d.economy.resources[k] / v)));
+  const times = rules.ranks[rank].cost - (from === 0 ? 0 : rules.ranks[from].cost);
+  const max = Math.min(from === 0 ? Infinity : rankCount(d.army.available, d.army.ranks, type)[from - 1]!, ...(Object.entries(rules.troops[type].cost) as [ResourceId, number][])
+    .map(([k, v]) => Math.floor(Math.floor(d.economy.resources[k]) / (v * times) + 1e-9)));
   return {
-    cost, timeMs: trainingTimeMs(rules, troops, Math.max(1, level), postBonuses(rules, d).trainingTime), missing: shortfall(d.economy, cost) ?? null, refusal, max,
+    cost, timeMs: trainingTimeMs(rules, troops, Math.max(1, level), postBonuses(rules, d).trainingTime, rank, from), missing: shortfall(d.economy, cost) ?? null, refusal, max,
     bakalAfter: d.economy.resources.bakal - (cost.bakal ?? 0),
   };
 }
@@ -509,13 +519,19 @@ export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder):
 }
 
 /** Largest army within the cap, keeping the proportions of the troops that are ready. */
-export function suggestedArmy(available: TroopCounts, cap: number): TroopCounts {
+function fill(available: TroopCounts, cap: number): TroopCounts {
   const total = troopTotal(available);
   if (total <= cap) return available;
   const out = { ...NO_TROOPS } as Record<TroopType, number>;
   for (const t of TROOP_TYPES) out[t] = Math.floor((available[t] * cap) / total);
   let left = cap - troopTotal(out);
   for (const t of TROOP_TYPES) while (left > 0 && out[t] < available[t]) { out[t]++; left--; }
+  return out;
+}
+/** As many as the limit allows, the higher ranks first, each rank in its own mix. */
+export function suggestedArmy(byRank: Readonly<Record<TroopType, readonly number[]>>, cap: number): TroopCounts {
+  let out = NO_TROOPS;
+  for (const i of [2, 1, 0]) out = addTroops(out, fill(Object.fromEntries(TROOP_TYPES.map((t) => [t, byRank[t][i] ?? 0])) as unknown as TroopCounts, cap - troopTotal(out)));
   return out;
 }
 export { cancelRefund };
