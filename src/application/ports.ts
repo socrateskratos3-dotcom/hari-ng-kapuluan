@@ -44,3 +44,44 @@ export interface SaveRepository<T> {
 
 /** Source of the first battle seed of a new game (unsigned 32-bit). */
 export interface SeedSource { nextSeed(): number }
+
+/** Why something online did not work. `offline` covers no connection and a server that does not answer. */
+export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'refused';
+export class OnlineError extends Error {
+  constructor(readonly problem: OnlineProblem) { super(problem); this.name = 'OnlineError'; }
+}
+
+export interface Player { readonly id: string; readonly email: string }
+/** The player's account. Every call may throw an OnlineError. */
+export interface Account {
+  /** The player signed in on this device, if any. */
+  current(): Player | null;
+  signIn(email: string, password: string): Promise<Player>;
+  /** Null when the player must first open the link in an email. */
+  signUp(email: string, password: string): Promise<Player | null>;
+  signOut(): Promise<void>;
+  /** Deletes the account and its kingdom for good. */
+  deleteAccount(): Promise<void>;
+}
+
+export interface OnlineKingdom { readonly save: string | null; readonly revision: number; readonly savedBy: string | null; readonly nowUtcMs: number }
+/** One kingdom for each account. Every call may throw an OnlineError. */
+export interface KingdomServer {
+  /** Opens the kingdom on this device; any other device can no longer save it. */
+  open(device: string): Promise<OnlineKingdom>;
+  /** `leaving`: the page may be closing. */
+  save(device: string, revision: number, text: string, leaving: boolean): Promise<{ readonly nowUtcMs: number }>;
+}
+
+/** Small values that must be readable at once. */
+export interface Notes { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
+
+export type SyncState = 'synced' | 'pending' | 'offline';
+/** What the screens may know and do about the account. */
+export interface OnlinePlay {
+  readonly email: string;
+  sync(): SyncState;
+  /** Resolves false if the last progress could not be sent. */
+  signOut(evenIfUnsent: boolean): Promise<boolean>;
+  deleteAccount(): Promise<void>;
+}

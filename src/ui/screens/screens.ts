@@ -1,3 +1,4 @@
+import type { OnlinePlay } from '../../application';
 import type { TroopRank } from '../../application';
 import { DECISION } from '../story-text';
 import type { FactionId, BattleReport, FormationId, KingdomView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
@@ -5,7 +6,7 @@ import { ENDING, AT_COUNCIL, JUDGED } from '../finale-text';
 import { ART, neighborArt, seaArt, gearArt, MAPS, painting } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { gearName } from './gear';
-import { bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
+import { plain, bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
 import { FOLK, BOSS, BOSS_SKILL, CHAPTER, COMMAND, STORY, chapterOf, HERO, PASSIVE, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
 import { bakalWarning } from './sheets';
 import { kingdomScene } from './kingdom-scene';
@@ -251,10 +252,12 @@ export function resultsScreen(r: BattleReport, next: KingdomView['stages'][numbe
     <div class="pair">${button('Battle report', 'report')}${button('Kingdom', 'tab:kingdom')}</div></div>`;
 }
 
-export function moreScreen(status: SaveStatus, ago: string): string {
+export function moreScreen(status: SaveStatus, ago: string, online: OnlinePlay | null = null): string {
   const s = status.state === 'failed' ? note('warn', 'Your last change is not saved.') : `<p>${status.state === 'saving' ? 'Saving…' : `Saved ${ago}`}</p>`;
-  return `${header('More', false)}<div class="body"><section class="panel"><h3>Your save</h3>${s}<p class="sub">The game is stored only on this device, in this browser. Clearing the browser’s data deletes it, so export a copy you want to keep.</p>
+  const sent = { synced: 'Everything is saved online.', pending: 'Saving online…', offline: 'No connection. Your progress is kept here and will be sent.' };
+  const account = online ? `<section class="panel"><h3>Your account</h3><p>${plain(online.email)}</p><p class="sub">${sent[online.sync()]}</p>${button('Sign out', 'ask:signout', { wide: true })}${button('Delete account', 'ask:delete', { kind: 'danger', wide: true })}</section>` : '';
+  return `${header('More', false)}<div class="body">${account}<section class="panel"><h3>Your save</h3>${s}<p class="sub">${online ? 'Your kingdom is saved in your account. You can also export a copy to keep.' : 'The game is stored only on this device, in this browser. Clearing the browser’s data deletes it, so export a copy you want to keep.'}</p>
     ${button('Save now', 'save', { wide: true })}${button('Export a copy', 'export', { wide: true })}${button('Load a copy', 'ask:import', { wide: true })}</section>
-    <section class="panel"><h3>About this release</h3><p>This version covers your kingdom, court, heroes and family, and campaign Stages 1 to 10. The campaign ends with Chapter 2.</p><p>This is an early test version. Its art, history and stories are still waiting for a cultural review, and may change.</p><p class="sub">The Liwayway Archipelago and its people are fictional, inspired by the precolonial Philippines and its neighbors.</p></section>
+    <section class="panel"><h3>About this release</h3><p>This version covers your kingdom, court, heroes and family, and the whole campaign: four chapters, 20 stages and three endings.</p><p>This is an early test version. Its art, history and stories are still waiting for a cultural review, and may change.</p><p class="sub">The Liwayway Archipelago and its people are fictional, inspired by the precolonial Philippines and its neighbors.</p></section>
     <section class="panel"><h3>Start over</h3><p class="sub">This ends your current kingdom.</p>${button('Reset game', 'ask:reset', { kind: 'danger', wide: true })}</section></div>`;
 }

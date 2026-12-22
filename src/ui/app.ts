@@ -1,14 +1,14 @@
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type BattleReport, type OnlinePlay, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
 import { preloadBattle } from './art';
 import { missionsSheet } from './screens/missions';
 import { calledSheet, summonSheet } from './screens/summon';
-import { button, icon, note } from './components/parts';
+import { plain, button, icon, note } from './components/parts';
 import { morph } from './components/morph';
 import { battleFrames, battleScreen } from './screens/battle';
 import {
@@ -27,7 +27,7 @@ import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } 
 import { RES, num, BLD, HERO, noticeText, rewardText, refusalText, span } from './text';
 
 type Tab = 'court' | 'kingdom' | 'heroes' | 'consorts' | 'campaign' | 'more';
-type Ask = 'cancel' | 'import' | 'reset' | 'reset2';
+type Ask = 'cancel' | 'import' | 'reset' | 'reset2' | 'signout' | 'unsent' | 'delete';
 type Layer =
   | { readonly kind: 'army' } | { readonly kind: 'battle' } | { readonly kind: 'results' }
   | { readonly kind: 'building'; readonly id: GameBuildingId } | { readonly kind: 'resource'; readonly id: ResourceId }
@@ -65,12 +65,22 @@ export class App {
   private timer = 0;
   private opener: HTMLElement | null = null;
 
-  constructor(private readonly root: HTMLElement, private readonly game: GameSession) {}
+  /** The kingdom was opened elsewhere: nothing here may act or draw any more. */
+  private stopped = false;
+  private clock = 0;
+  constructor(private readonly root: HTMLElement, private readonly game: GameSession, private readonly online: OnlinePlay | null = null) {}
+
+  stop(): void {
+    this.stopped = true;
+    window.clearInterval(this.clock);
+    window.clearTimeout(this.timer);
+  }
 
   start(): void {
     document.body.insertAdjacentHTML('afterbegin', sprite);
     this.root.addEventListener('click', (e) => {
       const el = (e.target as Element).closest<HTMLElement>('[data-act]');
+      if (this.stopped) return;
       if (el && !(el as HTMLButtonElement).disabled) this.act(el.dataset.act ?? '', el);
     });
     this.root.addEventListener('input', () => this.render());
@@ -80,13 +90,13 @@ export class App {
       this.guard = false;
       this.back();
     });
-    window.setInterval(() => { if (!document.hidden) this.tick(); }, 1000);
+    this.clock = window.setInterval(() => { if (!document.hidden) this.tick(); }, 1000);
     this.welcome();
     this.render();
   }
 
   /** The app is visible again after being hidden. */
-  resume(): void { this.game.resume(); this.welcome(); this.render(); }
+  resume(): void { if (this.stopped) return; this.game.resume(); this.welcome(); this.render(); }
 
   private tick(): void {
     this.game.tick();
@@ -339,6 +349,14 @@ export class App {
       case 'export': void this.exportCopy(); break;
       case 'choose': this.root.querySelector<HTMLInputElement>('#file')?.click(); break;
       case 'import': void this.importCopy(el); break;
+      case 'signout': case 'signout-now':
+        void this.online?.signOut(name === 'signout-now').then((ok) => { if (ok) return; if (this.top()?.kind === 'ask') this.layers.pop(); this.open({ kind: 'ask', what: 'unsent' }); this.render(); });
+        this.say('Signing out…');
+        break;
+      case 'delete':
+        el.setAttribute('disabled', '');
+        void this.online?.deleteAccount().catch(() => { this.say('Your account was not deleted. Check your internet, then try again.'); this.render(); });
+        return;
       case 'reset': void this.game.newGame().then(() => { this.home('court'); this.say('A new kingdom begins'); this.render(); }); break;
     }
     this.render();
@@ -463,11 +481,19 @@ export class App {
         return ['Reset game?', `<p>This ends your current kingdom. Export a copy first if you may want it back.</p><label for="confirm">Type RESET to continue</label><input id="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false">
           ${button('Continue', 'ask:reset2', { kind: 'danger', wide: true, off: !typed })}`];
       }
+      case 'signout': return ['Sign out?', `<p>Your kingdom stays in your account. Sign in again on any device to continue.</p>${button('Sign out', 'signout', { kind: 'primary', wide: true })}${button('Stay', 'close', { wide: true })}`];
+      case 'unsent': return ['Not everything is sent', `<p>There is no connection, so your latest progress is only on this device. If you sign out now, it is sent the next time you sign in here, unless you play on another device first.</p>${button('Stay signed in', 'close', { kind: 'primary', wide: true })}${button('Sign out anyway', 'signout-now', { kind: 'danger', wide: true })}`];
+      case 'delete': {
+        const typed = this.root.querySelector<HTMLInputElement>('#confirm')?.value === 'DELETE';
+        return ['Delete account?', `<p>This deletes ${plain(this.online?.email ?? '')} and its kingdom from the server for good. Nobody can bring them back.</p><label for="confirm">Type DELETE to continue</label><input id="confirm" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          ${button('Delete my account', 'delete', { kind: 'danger', wide: true, off: !typed })}`];
+      }
       case 'reset2': return ['Are you sure?', `<p>Your buildings, troops and campaign progress will be gone.</p>${button('Keep my kingdom', 'close', { kind: 'primary', wide: true })}${button('Start over', 'reset', { kind: 'danger', wide: true })}`];
     }
   }
 
   private render(): void {
+    if (this.stopped) return;
     const { game } = this;
     const v = kingdomView(game.rules, game.document);
     const screen = [...this.layers].reverse().find((l) => SCREENS.includes(l.kind))?.kind;
@@ -489,7 +515,7 @@ export class App {
     else {
       const s = game.saveStatus;
       const age = s.state === 'saved' ? Math.max(0, game.document.lastSavedUtcMs - s.atUtcMs) : 0;
-      body = moreScreen(s, age < 5000 ? 'just now' : `${span(age)} ago`);
+      body = moreScreen(s, age < 5000 ? 'just now' : `${span(age)} ago`, this.online);
     }
 
     let sheet: [string, string] | null = null;
@@ -530,6 +556,7 @@ export class App {
     const inert = sheet ? ' inert' : '';
     morph(this.root, `<div class="shell${full ? ' full' : ''}"${inert}>${full ? '' : topBar(v)}
       ${game.saveStatus.state === 'failed' ? `<div class="unsaved" role="alert"><span>Not saved. Your progress is at risk.</span>${button('Retry', 'save')}</div>` : ''}
+      ${!full && this.online?.sync() === 'offline' ? '<div class="unsaved calm" role="status"><span>No connection. Your progress is kept here and will be sent.</span></div>' : ''}
       <main data-key="${key}">${body}</main>${full ? '' : tabBar(screen ? '' : this.tab)}</div>
       ${sheet ? `<div class="scrim" data-key="scrim" data-act="close"></div><div class="sheet" data-key="${top?.kind}${top?.kind === 'ask' ? top.what : ''}" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
         <div class="sheet-head"><h2 id="sheet-title">${sheet[0]}</h2><button type="button" class="round" data-act="close" aria-label="Close">${icon('i-close', 22)}</button></div><div class="sheet-body">${sheet[1]}</div></div>` : ''}
@@ -551,8 +578,8 @@ export class App {
 }
 
 /** Shown instead of the game when it cannot start safely. Saved data is never touched from here except by `startOver`. */
-export function showProblem(root: HTMLElement, title: string, text: string, startOver?: () => void): void {
-  root.innerHTML = `<div class="problem"><h1>${title}</h1><p>${text}</p>${button('Try again', 'reload', { kind: 'primary', wide: true })}${startOver ? button('Start a new kingdom', 'new', { kind: 'danger', wide: true }) : ''}</div>`;
+export function showProblem(root: HTMLElement, title: string, text: string, startOver?: () => void, again = 'Try again'): void {
+  root.innerHTML = `<div class="problem"><h1>${title}</h1><p>${text}</p>${button(again, 'reload', { kind: 'primary', wide: true })}${startOver ? button('Start a new kingdom', 'new', { kind: 'danger', wide: true }) : ''}</div>`;
   let sure = false;
   root.onclick = (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-act]');

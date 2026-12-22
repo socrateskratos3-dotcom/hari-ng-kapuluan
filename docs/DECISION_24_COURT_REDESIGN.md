@@ -166,6 +166,16 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS Â
 - Measured: the automatic test player, with no allies, equipment or skill upgrades, wins Stage 16 on day 18 and Stage 20 on day 50.
 - Save version 23.
 
+### Accounts and online saves
+
+**Changed by the project owner:** the game is an online game. This replaces "offline-first" and "no backend in the MVP" (Decision 16F) for accounts and saves. Supabase was approved as the server. No library was added.
+
+- Players sign in with an email and password. One kingdom for each account, stored by the server and opened on any device. `supabase/setup.sql` holds the table and its rules: players reach only their own kingdom, through three functions.
+- Until the project address is set in `src/platform/web/online-config.ts`, the game runs without accounts, as before.
+- PROVISIONAL â€” NOT CANON: a kingdom is sent at most every 20 seconds and when the game is hidden; a lost connection does not stop play, and the progress is sent later; opening the kingdom on a second device stops the first; the server's time corrects a device clock that is more than 30 seconds wrong; passwords have at least 8 characters.
+- The kingdom played on a device before accounts moves into the first account used there. If that account already has one, the player chooses. The old copy is left on the device.
+- Not done: password reset (needs an email service), other ways to sign in, and checking kingdoms on the server. The last is needed before rankings or battles between players. The privacy text needs a contact address and a legal check before public release.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.

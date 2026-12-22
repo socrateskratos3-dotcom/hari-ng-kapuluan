@@ -1,0 +1,94 @@
+import { OnlineError, type Account, type OnlineProblem, type Player } from '../application';
+import { painting } from './art';
+import { button, note } from './components/parts';
+
+export const ONLINE_PROBLEM: Record<OnlineProblem, string> = {
+  offline: 'No connection to the game server. Check your internet, then try again.',
+  signed_out: 'You were signed out. Please sign in again.',
+  other_device: 'Your kingdom is open on another device.',
+  wrong_login: 'That email and password do not match an account.',
+  email_taken: 'This email already has an account. Sign in instead.',
+  bad_email: 'That email address does not look right.',
+  weak_password: 'Choose a longer or less common password.',
+  too_many: 'Too many tries. Wait a few minutes, then try again.',
+  refused: 'The server did not accept that. Try again later.',
+};
+/** PROVISIONAL: a plain statement of what is stored. It needs a contact address and a legal check before public release. */
+export const PRIVACY = `<p>To keep your kingdom online, the game stores your email address, a protected form of your password, your kingdom, a random name for each browser you play in, and the time of your last save.</p>
+  <p>They are kept with Supabase, the company that hosts the game’s server. They are used only to run the game. The game shows no ads and does not sell your data.</p>
+  <p>You can delete your account and your kingdom at any time, under More.</p>`;
+const MIN_PASSWORD = 8;
+
+/** Shows one page before the game starts, and reports each tap until `done` is called. */
+function page(root: HTMLElement, html: string, tapped: (act: string) => void): void {
+  root.innerHTML = `<div class="problem sign-in">${html}</div>`;
+  root.onclick = (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('[data-act]');
+    if (b && !b.disabled) tapped(b.dataset.act ?? '');
+  };
+}
+const leave = (root: HTMLElement): void => { root.onclick = null; root.onsubmit = null; root.innerHTML = ''; };
+
+/** Signs the player in, or makes an account. Resolves only once someone is signed in. */
+export function signInPage(root: HTMLElement, account: Account, hasKingdomHere: boolean, why?: OnlineProblem): Promise<Player> {
+  return new Promise((resolve) => {
+    let create = false;
+    let busy = false;
+    let email = '';
+    let say = why ? note('warn', ONLINE_PROBLEM[why]) : '';
+    const draw = (): void => {
+      page(root, `${painting('throneRoom', 'hall')}<h1>Hari ng Kapuluan</h1>${say}<p>${create ? 'Create an account to keep your kingdom online.' : 'Sign in to open your kingdom on any device.'}${hasKingdomHere ? ' The kingdom already on this device moves into your account.' : ''}</p>
+        <form><label for="email">Email</label><input id="email" type="email" autocomplete="email" required maxlength="254">
+        <label for="password">Password</label><input id="password" type="password" autocomplete="${create ? 'new-password' : 'current-password'}" required minlength="${create ? MIN_PASSWORD : 1}" maxlength="72">
+        ${create ? `<p class="sub">At least ${MIN_PASSWORD} characters.</p>` : ''}<button type="submit" class="btn primary wide">${create ? 'Create account' : 'Sign in'}</button></form>
+        ${button(create ? 'I have an account' : 'Create an account', 'switch', { wide: true })}${button('What the game stores', 'privacy', { wide: true })}`, (act) => {
+        if (busy) return;
+        email = root.querySelector<HTMLInputElement>('#email')?.value ?? email;
+        if (act === 'switch') { create = !create; say = ''; draw(); }
+        if (act === 'privacy') page(root, `<h1>What the game stores</h1>${PRIVACY}${button('Back', 'back', { kind: 'primary', wide: true })}`, draw);
+      });
+      const field = root.querySelector<HTMLInputElement>('#email');
+      if (field) field.value = email;
+    };
+    root.onsubmit = (e) => {
+      e.preventDefault();
+      if (busy) return;
+      email = root.querySelector<HTMLInputElement>('#email')?.value.trim() ?? '';
+      const password = root.querySelector<HTMLInputElement>('#password')?.value ?? '';
+      const send = root.querySelector<HTMLButtonElement>('form button');
+      busy = true;
+      if (send) { send.disabled = true; send.textContent = 'One moment…'; }
+      (create ? account.signUp(email, password) : account.signIn(email, password)).then((p) => {
+        if (p) { leave(root); resolve(p); return; }
+        create = false;
+        say = note('good', 'Your account is made. Open the link in the email we sent you, then sign in here.');
+        draw();
+      }).catch((x: unknown) => {
+        say = note('warn', ONLINE_PROBLEM[x instanceof OnlineError ? x.problem : 'refused']);
+        draw();
+      }).finally(() => { busy = false; });
+    };
+    draw();
+  });
+}
+
+/** What a kingdom looks like in a choice between two. */
+export interface KingdomCard { readonly level: number; readonly stagesWon: number }
+/** The account and this device each have a kingdom, and only one can stay. */
+export function whichKingdom(root: HTMLElement, online: KingdomCard, here: KingdomCard): Promise<'online' | 'here'> {
+  const about = (k: KingdomCard): string => `Kingdom ${k.level}, ${k.stagesWon} of 20 stages won`;
+  return new Promise((resolve) => {
+    let sure = false;
+    const pick = (x: 'online' | 'here'): void => { leave(root); resolve(x); };
+    const draw = (): void => page(root, sure
+      ? `<h1>Replace the online kingdom?</h1><p>${about(online)}. It will be gone for good, and the kingdom from this device takes its place.</p>${button('Go back', 'back', { kind: 'primary', wide: true })}${button('Replace it', 'here2', { kind: 'danger', wide: true })}`
+      : `<h1>Which kingdom?</h1><p>Your account has a kingdom, and this device has another one. Only one of them can be your online kingdom.</p>
+        <div class="panel"><b class="gold">In your account</b><p>${about(online)}</p>${button('Play this one', 'online', { kind: 'primary', wide: true })}</div>
+        <div class="panel"><b class="gold">On this device</b><p>${about(here)}</p>${button('Use this one instead', 'here', { wide: true })}</div>`, (act) => {
+      if (act === 'online') pick('online');
+      else if (act === 'here2') pick('here');
+      else { sure = act === 'here'; draw(); }
+    });
+    draw();
+  });
+}

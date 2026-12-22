@@ -22,3 +22,6 @@ export const bar = (fraction: number, label: string, cls = ''): string =>
 export const stars = (n: number, size = 18): string =>
   `<span class="stars" role="img" aria-label="${n} of 3 stars">${[1, 2, 3].map((i) => icon('i-star', size, i <= n ? 'on' : 'off')).join('')}</span>`;
 export const note = (kind: 'warn' | 'info' | 'good', text: string): string => `<p class="note ${kind}">${text}</p>`;
+
+/** Text from outside the game, such as an email address, made safe to show. */
+export const plain = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

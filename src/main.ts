@@ -11,25 +11,96 @@ import { IndexedDbBlobStore } from './platform/web/indexeddb-blob-store';
 import { requestPersistentStorage, watchVisibility } from './platform/web/lifecycle';
 import { claimSingleTab } from './platform/web/single-tab';
 import { App, showProblem } from './ui/app';
+import { ONLINE_PROBLEM, signInPage, whichKingdom, type KingdomCard } from './ui/gate';
+import { OnlineError, type OnlinePlay, type OnlineProblem, type Player, type SaveRepository } from './application/ports';
+import { kingdomLevel } from './core/index';
+import { ServerClock } from './infrastructure/clock/server-clock';
+import { OnlineSaves } from './infrastructure/online/online-saves';
+import { LocalNotes, deviceName } from './platform/web/local-notes';
+import { ONLINE } from './platform/web/online-config';
+import { Supabase } from './platform/web/supabase';
+
+type Saves = SaveRepository<SaveDocument>;
+const clock = new ServerClock(new SystemClock());
+const storeFor = (name?: string): Saves => new SaveGenerationStore<SaveDocument>({
+  store: new IndexedDbBlobStore(name), hasher: new WebCryptoHasher(), currentSchemaVersion: SAVE_SCHEMA_VERSION,
+  migrations: migrationsFor(GAME_RULES, clock.utcOffsetMin()), validate: (raw) => parseSaveDocument(raw, GAME_RULES),
+});
+
+interface Play { readonly saves: Saves; readonly online: OnlinePlay | null; readonly hidden: () => void; onEnd: (why: OnlineProblem) => void }
+
+const card = (d: SaveDocument): KingdomCard => ({ level: kingdomLevel(d), stagesWon: d.stageStars.filter((x) => x > 0).length });
+
+/** Signs the player in and opens their kingdom. The kingdom played on this device before accounts moves into the first account used here. */
+async function goOnline(root: HTMLElement): Promise<Play> {
+  const notes = new LocalNotes();
+  const server = new Supabase(ONLINE.url, ONLINE.key, notes);
+  const guest = storeFor();
+  const old = notes.get('guest-moved') === null ? await guest.load() : null;
+  const before = old?.status === 'loaded' ? old.document : null;
+  let why: OnlineProblem | undefined;
+  for (;;) {
+    const player: Player = server.current() ?? await signInPage(root, server, before !== null, why);
+    const name = `hari-ng-kapuluan-${player.id}`;
+    const play: Play = { saves: guest, online: null, hidden: () => void saves.flush(true), onEnd: () => undefined };
+    const saves = new OnlineSaves<SaveDocument>({
+      local: storeFor(name), server, notes, playerId: player.id, device: deviceName(notes),
+      after: (ms, f) => { const id = window.setTimeout(f, ms); return () => window.clearTimeout(id); },
+      heardTime: (t) => clock.heard(t), onEnd: (w) => play.onEnd(w),
+    });
+    let kingdom: SaveDocument | null;
+    try { ({ kingdom } = await saves.open()); } catch (e) {
+      if (!(e instanceof OnlineError) || e.problem !== 'signed_out') throw e;
+      why = 'signed_out';
+      continue;
+    }
+    if (before && (!kingdom || await whichKingdom(root, card(kingdom), card(before)) === 'here')) await saves.save(before);
+    if (before) notes.set('guest-moved', player.id);
+    const online: OnlinePlay = {
+      email: player.email, sync: () => saves.sync,
+      signOut: async (evenIfUnsent) => {
+        if (!(await saves.flush()) && !evenIfUnsent) return false;
+        saves.close();
+        await server.signOut();
+        location.reload();
+        return true;
+      },
+      deleteAccount: async () => {
+        await server.deleteAccount();
+        saves.close();
+        await new Promise((done) => { const r = indexedDB.deleteDatabase(name); r.onsuccess = r.onerror = done; window.setTimeout(done, 2000); });
+        notes.remove(`sync-${player.id}`);
+        location.reload();
+      },
+    };
+    return Object.assign(play, { saves, online });
+  }
+}
 
 async function main(root: HTMLElement): Promise<void> {
   if (!(await claimSingleTab())) {
     showProblem(root, 'Already open', 'Hari ng Kapuluan is open in another tab. Close that tab, then try again here.');
     return;
   }
-  const game = new GameSession({
-    rules: GAME_RULES,
-    clock: new SystemClock(),
-    seeds: new CryptoSeedSource(),
-    saves: new SaveGenerationStore<SaveDocument>({
-      store: new IndexedDbBlobStore(), hasher: new WebCryptoHasher(), currentSchemaVersion: SAVE_SCHEMA_VERSION,
-      migrations: migrationsFor(GAME_RULES, new SystemClock().utcOffsetMin()), validate: (raw) => parseSaveDocument(raw, GAME_RULES),
-    }),
-  });
+  let how: Play;
+  try {
+    how = ONLINE.url ? await goOnline(root) : { saves: storeFor(), online: null, hidden: () => undefined, onEnd: () => undefined };
+  } catch (e) {
+    if (e instanceof OnlineError) showProblem(root, e.problem === 'offline' ? 'No connection' : 'The game could not open', ONLINE_PROBLEM[e.problem]);
+    else if (e instanceof Error && e.message.includes('newer version')) showProblem(root, 'This save is newer', 'Your kingdom was saved by a newer version of the game. Load this page again to update. Your save has not been changed.');
+    else throw e;
+    return;
+  }
+  const game = new GameSession({ rules: GAME_RULES, clock, seeds: new CryptoSeedSource(), saves: how.saves });
   const play = (): void => {
-    const app = new App(root, game);
+    const app = new App(root, game, how.online);
+    how.onEnd = (why) => {
+      app.stop();
+      if (why === 'other_device') showProblem(root, 'Open on another device', 'Your kingdom is being played on another device, so it stopped here. Your progress there is safe.', undefined, 'Play here instead');
+      else showProblem(root, 'Please sign in again', 'You were signed out. Your latest progress is kept on this device and is sent when you sign in again.', undefined, 'Sign in');
+    };
     app.start();
-    watchVisibility({ hide: () => void game.suspend(), show: () => app.resume() });
+    watchVisibility({ hide: () => void game.suspend().then(how.hidden), show: () => app.resume() });
     requestPersistentStorage();
   };
   const { status } = await game.start();
