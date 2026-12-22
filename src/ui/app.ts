@@ -137,6 +137,7 @@ export class App {
         break;
       }
       case 'lead': this.lead(a as HeroId); break;
+      case 'aide': this.did(this.game.toggleLieutenant(a as HeroId)); break;
       case 'recall-commander': {
         const lead = kingdomView(this.game.rules, this.game.document).heroes.find((h) => h.leads);
         if (lead?.post) this.did(this.game.recall(lead.post), `${HERO[lead.id]} is ready to march`);

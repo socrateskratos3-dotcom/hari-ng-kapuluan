@@ -5,7 +5,7 @@ import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshSweep, sweepStage, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshSweep, sweepStage, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -174,6 +174,7 @@ export class GameSession {
   fight(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
     return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation }, now));
   }
+  toggleLieutenant(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => toggleLieutenant(this.d.rules, s, hero)); }
   /** The same battle without the playback. */
   sweep(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
     return this.commit((s, now) => sweepStage(this.d.rules, s, { stage, troops, formation }, now));

@@ -41,7 +41,7 @@ export function heroesScreen(v: KingdomView): string {
   const inv = v.inventory;
   const role = (id: HeroId): string => {
     const h = v.heroes.find((x) => x.id === id);
-    return !h?.joined ? `Joins after Stage ${h?.joinsAfterStage}` : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : 'Free for a post';
+    return !h?.joined ? `Joins after Stage ${h?.joinsAfterStage}` : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.lieutenant ? 'Lieutenant' : 'Free for a post';
   };
   return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="people-grid">${v.heroes.map((h) => card(h.id, HERO[h.id], h.joined ? `Lv ${h.level} · ${role(h.id)}` : role(h.id))).join('')}</div>
     <div class="panel"><b class="gold">Heroes still to be painted</b><p>Rajah Humabon, Rajah Sulayman, Lakandula, Sultan Kudarat, Diego Silang, Gabriela Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio.</p></div>
@@ -64,7 +64,7 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
   const training = !h.joined ? '' : `<div class="panel growth"><div class="row"><b class="gold">Level ${h.level}</b><span>${h.aralToCap === 0 ? `Limit: ${h.levelCap}` : `${num(h.xp)} / ${num(h.xpNeeded)} XP`}</span></div>
     ${bar(h.aralToCap === 0 ? 1 : h.xp / h.xpNeeded, 'Progress to the next level')}
     ${h.aralToCap === 0 ? `<p class="sub">${h.level >= 50 ? 'This is the highest level.' : `Heroes can grow 5 levels for each Kingdom Level.${h.xp > 0 ? ' Extra XP is kept until then.' : ''}`}</p>${h.level >= 50 ? '' : button('See Bahay-Hari', 'building:bahayHari', { wide: true })}`
-      : `<p class="sub">You have ${have} Small Aral. Each gives 100 XP. Winning battles also trains the leader.</p>${have > 0 ? `<div class="pair">${button(`Use ${next}`, `aral:${id}:${next}`, { kind: 'primary' })}${all > next ? button(`Use ${all}`, `aral:${id}:${all}`) : ''}</div>` : ''}`}</div>`;
+      : `<p class="sub">You have ${have} Small Aral. Each gives 100 XP. Winning battles also trains the heroes in your army.</p>${have > 0 ? `<div class="pair">${button(`Use ${next}`, `aral:${id}:${next}`, { kind: 'primary' })}${all > next ? button(`Use ${all}`, `aral:${id}:${all}`) : ''}</div>` : ''}`}</div>`;
   const war = `${training}<div class="attrs">${names.map(([k, n]) => `<div><small>${n}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
     ${h.skill ? `<div class="panel"><b class="gold">${SKILL[h.skill.id][0]}</b><p>When leading, in rounds 2 and 6: ${SKILL[h.skill.id][1](Math.round(h.skill.effect * 100))}.</p></div>` : ''}
     <div class="panel"><div class="row"><b class="gold">${PASSIVE[h.passive.id][0]}</b>${h.passive.unlocked ? '' : `<span>${icon('i-lock', 16)} Level ${h.passive.unlockLevel}</span>`}</div><p>When leading, in every round: ${PASSIVE[h.passive.id][1](Math.round(h.passive.effect * 100))}.</p></div>

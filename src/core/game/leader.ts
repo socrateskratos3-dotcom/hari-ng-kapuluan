@@ -32,5 +32,18 @@ export const heroBusy = (s: GameState, id: HeroId): boolean => postOf(s, id) !==
 export function setLeader<S extends GameState>(rules: GameRules, s: S, id: HeroId): Outcome<S> {
   if (!Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, s, id)) return { ok: false, code: 'HERO_ABSENT' };
   if (heroBusy(s, id)) return { ok: false, code: 'HERO_BUSY' };
-  return { ok: true, state: { ...s, leader: id } };
+  // A lieutenant who takes command changes places with the leader.
+  return { ok: true, state: { ...s, leader: id, lieutenants: s.lieutenants.map((l) => (l === id ? s.leader : l)) } };
+}
+
+/** The lieutenants who fight now: SYS §13 keeps those with a court duty away. */
+export const lieutenantsReady = (s: GameState): readonly HeroId[] => s.lieutenants.filter((id) => !heroBusy(s, id));
+
+/** Adds a lieutenant, or takes one out of the army again. */
+export function toggleLieutenant<S extends GameState>(rules: GameRules, s: S, id: HeroId): Outcome<S> {
+  if (s.lieutenants.includes(id)) return { ok: true, state: { ...s, lieutenants: s.lieutenants.filter((l) => l !== id) } };
+  if (!Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, s, id)) return { ok: false, code: 'HERO_ABSENT' };
+  if (id === s.leader || heroBusy(s, id)) return { ok: false, code: 'HERO_BUSY' };
+  if (s.lieutenants.length >= rules.battle.maxLieutenants) return { ok: false, code: 'LIEUTENANTS_FULL', amount: rules.battle.maxLieutenants };
+  return { ok: true, state: { ...s, lieutenants: [...s.lieutenants, id] } };
 }

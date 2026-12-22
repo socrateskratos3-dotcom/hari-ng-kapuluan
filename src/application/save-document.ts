@@ -8,8 +8,8 @@ import {
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. */
-export const SAVE_SCHEMA_VERSION = 9;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. */
+export const SAVE_SCHEMA_VERSION = 10;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -73,7 +73,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, heroXp, sweep, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -108,6 +108,8 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
       !seated.every(([b, h]) => Object.hasOwn(rules.heroes.posts, b) && buildingLevel(g, b as GameBuildingId) > 0 &&
         typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h as HeroId))) return fail('posts');
   if (typeof leader !== 'string' || !Object.hasOwn(rules.heroes.roster, leader) || !heroJoined(rules.heroes, g, leader as HeroId)) return fail('leader');
+  if (!Array.isArray(lieutenants) || lieutenants.length > rules.battle.maxLieutenants || new Set([leader, ...lieutenants]).size !== lieutenants.length + 1 ||
+      !lieutenants.every((h) => typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h as HeroId))) return fail('lieutenants');
   const roster = Object.keys(rules.heroes.roster) as HeroId[];
   if (!isRec(heroXp) || Object.keys(heroXp).length !== roster.length ||
       !roster.every((id) => typeof heroXp[id] === 'number' && isCount(heroXp[id] / rules.repeat.heroXp) && (heroXp[id] === 0 || heroJoined(rules.heroes, g, id)))) return fail('heroXp');

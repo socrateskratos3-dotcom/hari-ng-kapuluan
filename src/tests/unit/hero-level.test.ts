@@ -64,11 +64,11 @@ describe('battle XP', () => {
   it('goes to the leader in full on a first win and a quarter after', () => {
     const first = fightStage(G, { ...d, stageStars: [0, 0, 0, 0] }, win, T0);
     if (!first.ok) throw new Error(first.code);
-    expect(first.report).toMatchObject({ leader: 'bagwis', reward: { heroXp: 70 }, levels: [1, 2] });
+    expect(first.report).toMatchObject({ leader: 'bagwis', reward: { heroXp: 70 }, party: [{ id: 'bagwis', before: 1, after: 2 }] });
     expect(first.state.heroXp).toEqual({ bagwis: 70, lapuLapu: 0, marikit: 0, habagat: 0 });
     const again = fightStage(G, d, win, T0);
     if (!again.ok) throw new Error(again.code);
-    expect(again.report).toMatchObject({ repeat: true, reward: { heroXp: 17.5 }, levels: [1, 1] });
+    expect(again.report).toMatchObject({ repeat: true, reward: { heroXp: 17.5 }, party: [{ id: 'bagwis', before: 1, after: 1 }] });
     expect(again.state.heroXp).toEqual({ ...d.heroXp, bagwis: 17.5 });
   });
 });

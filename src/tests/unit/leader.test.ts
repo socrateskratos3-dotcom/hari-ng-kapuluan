@@ -61,7 +61,7 @@ describe('army leader', () => {
     expect(checkBattle(G, ok(setLeader(G, posted, 'lapuLapu')), order)).toBeUndefined();
   });
   it('is saved, defaults to Bagwis in older saves, and is checked on load', async () => {
-    const { leader: _leader, heroXp: _heroXp, ...rest } = fresh();
+    const { leader: _leader, heroXp: _heroXp, lieutenants: _lieutenants, ...rest } = fresh();
     expect(parseSaveDocument(upgrade(rest, 6), G)).toEqual(fresh());
     for (const leader of ['x', 'toString', null, 'habagat']) expect(() => parseSaveDocument({ ...fresh(), leader }, G)).toThrow();
     const h = harness();

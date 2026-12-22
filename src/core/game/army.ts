@@ -5,10 +5,10 @@ import { trySpend } from '../economy/rates';
 import { simulate } from '../battle/api';
 import { TROOP_TYPES } from '../battle/troops';
 import type { HeroId } from '../../content/heroes/roster';
-import type { BattleResult } from '../battle/types';
+import type { BattleResult, SideSetup } from '../battle/types';
 import { roleBonus } from './heirs';
 import { addHeroXp, heroLevel } from './hero-level';
-import { commanderFor, heroBusy } from './leader';
+import { commanderFor, heroBusy, lieutenantsReady } from './leader';
 import { postBonuses } from './posts';
 import {
   NO_TROOPS, addTroops, buildingLevel, earn, kingdomLevel, shortfall, troopTotal,
@@ -112,8 +112,8 @@ export interface BattleOrder { readonly stage: number; readonly troops: TroopCou
 export interface BattleReport { readonly result: BattleResult; readonly leader: HeroId; readonly reward: StageReward | null;
   /** The stage had been won before. */
   readonly repeat: boolean;
-  /** The leader's level before and after. */
-  readonly levels: readonly [before: number, after: number] }
+  /** Every hero who fought, the leader first, with the level before and after. Each gains the reward's hero XP. */
+  readonly party: readonly { readonly id: HeroId; readonly before: number; readonly after: number }[] }
 
 export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Refusal | undefined {
   if (!Number.isInteger(o.stage) || !stageUnlocked(s, o.stage)) return { ok: false, code: 'STAGE_LOCKED' };
@@ -127,20 +127,24 @@ export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Ref
   return troopTotal(o.troops) > cap ? { ok: false, code: 'OVER_ARMY_CAP', amount: cap } : undefined;
 }
 
+/** The player's army for a battle: leader, lieutenants (SYS §11, §16: their passives count half), troops and marshal. */
+export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUtcMs: number): SideSetup {
+  const { attributes, active, passives } = commanderFor(rules, s, s.leader);
+  const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
+  return {
+    troops: o.troops, commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
+    strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}),
+    passives: [...passives, ...aides.flatMap((a) => a.passives.map((p) => ({ ...p, holder: 'lieutenant' as const })))],
+  };
+}
+
 /** One transaction: battle, casualties, best stars and the reward. A rewarded repeat win uses one of the allowance; a defeat uses none. */
 export function fightStage<G extends GameState>(
   rules: GameRules, s: G, o: BattleOrder, nowUtcMs: number,
 ): Outcome<G, { readonly report: BattleReport }> {
   const refused = checkBattle(rules, s, o);
   if (refused) return refused;
-  const { attributes, active, passives } = commanderFor(rules, s, s.leader);
-  const result = simulate(rules.battle, {
-    stage: o.stage,
-    player: {
-      troops: o.troops, commander: attributes, lieutenants: [], formation: o.formation,
-      strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}), passives,
-    },
-  }, s.battleSeed);
+  const result = simulate(rules.battle, { stage: o.stage, player: playerSide(rules, s, o, nowUtcMs) }, s.battleSeed);
   const { lost, wounded } = result.player;
   let state = withArmy(s, {
     available: addTroops(s.army.available, lost, -1),
@@ -148,6 +152,7 @@ export function fightStage<G extends GameState>(
       ? [...s.army.wounded, { troops: wounded, readyUtcMs: nowUtcMs + rules.woundedRecoveryMs }] : s.army.wounded,
   });
   const best = s.stageStars[o.stage - 1] ?? 0;
+  const party = [s.leader, ...lieutenantsReady(s)];
   let reward: StageReward | null = null;
   const r = result.stars > 0 ? nextReward(rules, s, o.stage) : null;
   if (r) {
@@ -155,7 +160,7 @@ export function fightStage<G extends GameState>(
     const panawagan = Math.min(r.panawagan, rules.rewards.panawaganCap - s.inventory.panawagan);
     reward = { resources: credited, aralSmall: r.aralSmall, panawagan, heroXp: r.heroXp };
     state = {
-      ...addHeroXp(state, s.leader, r.heroXp), economy, sweep: { ...s.sweep, bank: s.sweep.bank - (best > 0 ? 1 : 0) },
+      ...party.reduce((g, id) => addHeroXp(g, id, r.heroXp), state), economy, sweep: { ...s.sweep, bank: s.sweep.bank - (best > 0 ? 1 : 0) },
       inventory: { panawagan: s.inventory.panawagan + panawagan, aralSmall: s.inventory.aralSmall + r.aralSmall },
     };
   }
@@ -164,7 +169,7 @@ export function fightStage<G extends GameState>(
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };
-  return { ok: true, state, report: { result, leader: s.leader, reward, repeat: best > 0, levels: [heroLevel(rules, s, s.leader), heroLevel(rules, state, s.leader)] } };
+  return { ok: true, state, report: { result, leader: s.leader, reward, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
 }
 
 /** Why this stage cannot be swept now; undefined = it can. */

@@ -39,6 +39,8 @@ export interface GameState {
   readonly heirs: readonly Heir[];
   /** The hero who leads the army. */
   readonly leader: HeroId;
+  /** Up to two heroes who fight beside the leader (SYS §15). One with a court duty stays chosen but does not fight. */
+  readonly lieutenants: readonly HeroId[];
   /** Total XP earned; the level follows from it. */
   readonly heroXp: Readonly<Record<HeroId, number>>;
   /** Daily Sweep Allowance, shared by Sweep and manual replays. */
@@ -85,7 +87,7 @@ export type RefusalCode =
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
   | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY'
-  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS';
+  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'LIEUTENANTS_FULL';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -139,7 +141,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     stageStars: rules.battle.stages.map(() => 0),
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader,
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader, lieutenants: [],
     heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,
   };
 }

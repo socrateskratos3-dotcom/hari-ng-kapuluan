@@ -67,7 +67,9 @@ Hero leveling (the user answered "yes"), after SYS §10: XP curve 40 x L^1.5, le
 
 Daily repeat rewards and Sweep (the user answered "yes"), after SYS §17 and §27 (Decision 2): 10 rewarded repeat wins a day, up to 20 saved, reset at 04:00 in the time zone fixed for the game; 40% resources and 25% hero XP; Sweep for three-star stages. Repeat XP keeps its exact value, which can end in a half. There is no trusted time, so time away credits one reset at most. **PROVISIONAL — NOT CANON:** waking the game after more than 10 minutes counts as a launch for that limit; older saves fix the time zone when they are upgraded, and start with 10. Not built: Ruler XP, repeat item drops (undecided), sweeping several times at once, the online clock check. Save format v9.
 
-Passive skills (the user answered "yes"), as in SYS §11: from hero level 10 the leader's class skill works in every round, at skill level 1. Tapang (Bagwis, Lapu-Lapu), Mapanuri (Marikit), Bihasa (Habagat). No new values and no save change. Lieutenants, who would add theirs at half strength, are not built.
+Passive skills (the user answered "yes"), as in SYS §11: from hero level 10 the leader's class skill works in every round, at skill level 1. Tapang (Bagwis, Lapu-Lapu), Mapanuri (Marikit), Bihasa (Habagat). No new values and no save change.
+
+Lieutenants (the user answered "yes"), after SYS §10, §11, §15 and §16: up to two heroes beside the leader, adding half of their attributes and half of their passive skill, and earning the same battle XP. Only the leader's Pamumuno raises the army limit. **PROVISIONAL — NOT CANON:** both places are open from the start; a lieutenant with a court duty stays chosen but does not fight; a lieutenant who takes command changes places with the leader. Save format v10.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
