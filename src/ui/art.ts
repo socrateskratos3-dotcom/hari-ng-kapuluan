@@ -1,4 +1,4 @@
-import type { GameBuildingId } from '../application';
+import type { GameBuildingId, HeirStage } from '../application';
 import bagwis from './assets/art/bagwis.webp';
 import bahayHari from './assets/art/b-bahayHari.webp';
 import bulwagan from './assets/art/b-bulwagan.webp';
@@ -10,6 +10,8 @@ import pandayan from './assets/art/b-pandayan.webp';
 import pantalan from './assets/art/b-pantalan.webp';
 import sanayan from './assets/art/b-sanayan.webp';
 import tahanan from './assets/art/b-tahanan.webp';
+import heirFaces from './assets/art/heirs.webp';
+import petitionerFaces from './assets/art/petitioners.webp';
 import riverArt from './assets/art/river.webp';
 import townArt from './assets/art/town.webp';
 import battlefield from './assets/art/battlefield.webp';
@@ -36,3 +38,16 @@ export { riverArt, townArt };
 export const BUILDING_ART: Record<GameBuildingId, string> = {
   bahayHari, bulwagan, kahuyan, kamalig, minahan, palayan, pandayan, pantalan, sanayan, tahanan,
 };
+
+/** One face from a painted sheet of `cols` x `rows` portraits. Decorative: the name is always written beside it. */
+const face = (sheet: string, cols: number, rows: number, col: number, row: number, cls: string): string =>
+  `<i class="face ${cls}" aria-hidden="true" style="background-image:url('${sheet}');background-size:${cols * 100}% ${rows * 100}%;background-position:${(col * 100) / (cols - 1)}% ${(row * 100) / (rows - 1)}%"></i>`;
+const PETITIONERS = ['famine', 'boat', 'field', 'granary', 'weights', 'toll', 'watch', 'grove', 'smith', 'raider', 'feast', 'chief'] as const;
+export type PetitionerId = (typeof PETITIONERS)[number];
+export function petitionerFace(id: PetitionerId, cls = ''): string {
+  const i = PETITIONERS.indexOf(id);
+  return face(petitionerFaces, 3, 4, i % 3, Math.floor(i / 3), `asker ${cls}`);
+}
+const AGES: readonly HeirStage[] = ['infant', 'child', 'youth', 'adult'];
+/** The nth heir keeps the same looks while growing up. */
+export const heirFace = (nth: number, stage: HeirStage, cls = ''): string => face(heirFaces, 4, 3, AGES.indexOf(stage), nth % 3, `heir ${cls}`);

@@ -1,5 +1,5 @@
 import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, Verdict } from '../../application';
-import { painting } from '../art';
+import { painting, petitionerFace } from '../art';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
@@ -139,7 +139,7 @@ export function judgeSheet(v: KingdomView, choice: number | null): [string, stri
   const t = PETITION[c.petition.id];
   const why = (o: JudgmentOption, code: string): string => (code === 'NEEDS_REPUTATION' && o.needs
     ? `Needs ${o.needs.side === 'habag' ? 'Habag' : 'Higpit'} ${o.needs.at}` : 'You do not have enough');
-  return ['Judgment', `<b class="gold who">${t.who}</b><blockquote>${t.plea}</blockquote>
+  return ['Judgment', `<div class="plea">${petitionerFace(c.petition.id)}<div><b class="gold who">${t.who}</b><blockquote>${t.plea}</blockquote></div></div>
     <div class="choices">${c.petition.options.map((o, i) => `<button type="button" class="choice" data-act="choose-verdict:${i}" aria-pressed="${choice === i}"${o.refusal ? ' disabled' : ''}><b>${t.options[i]?.[0] ?? ''}</b>${effectsOf(o.habag, o.cost, o.gain)}${o.refusal ? `<small>${why(o, o.refusal.code)}</small>` : ''}</button>`).join('')}</div>
     ${button(choice === null ? 'Choose a judgment' : 'Give this judgment', `verdict:${c.petition.id}:${choice ?? ''}`, { kind: 'primary', wide: true, off: choice === null || c.petition.options[choice]?.refusal !== null })}${reputation(c)}`];
 }
@@ -147,6 +147,6 @@ export function judgeSheet(v: KingdomView, choice: number | null): [string, stri
 export interface Heard { readonly id: keyof typeof PETITION; readonly option: number; readonly verdict: Verdict }
 export function verdictSheet(v: KingdomView, h: Heard): [string, string] {
   const t = PETITION[h.id].options[h.option];
-  return ['Your word is given', `<b class="gold who">${t?.[0] ?? ''}</b><blockquote>${t?.[1] ?? ''}</blockquote><div class="panel">${effectsOf(h.verdict.habag, h.verdict.paid, h.verdict.gained)}</div>${reputation(v.court)}
+  return ['Your word is given', `<div class="plea">${petitionerFace(h.id)}<div><b class="gold who">${t?.[0] ?? ''}</b><blockquote>${t?.[1] ?? ''}</blockquote></div></div><div class="panel">${effectsOf(h.verdict.habag, h.verdict.paid, h.verdict.gained)}</div>${reputation(v.court)}
     ${v.court.waiting > 0 ? button(`Hear the next (${v.court.waiting})`, 'judge', { kind: 'primary', wide: true }) : ''}${button('Return to court', 'close', { kind: v.court.waiting > 0 ? 'plain' : 'primary', wide: true })}`];
 }

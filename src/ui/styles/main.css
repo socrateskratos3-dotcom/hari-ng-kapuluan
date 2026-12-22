@@ -134,6 +134,8 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 
 @media (max-height: 700px) { .door { min-height: 48px; } .door small { display: none; } .court { min-height: 0; } .hall { height: 62%; object-position: 50% 45%; } }
 
+.face { display: block; flex: none; background-repeat: no-repeat; border-radius: 12px; border: 1.5px solid var(--line); } .post .face { width: 58px; height: 58px; background-color: #0a1428; } .face.heir.big { width: min(100%, 230px); aspect-ratio: 1; margin: 0 auto; border-color: var(--gold); border-radius: 16px; }
+.plea { display: grid; grid-template-columns: minmax(104px, 36%) 1fr; gap: 14px; align-items: start; } .plea .asker { width: 100%; aspect-ratio: 8 / 9; border-color: var(--gold); } .plea > div { display: grid; gap: 6px; }
 .who { font: 700 19px var(--serif); } .choices { display: grid; gap: 8px; } .choice { display: grid; gap: 4px; min-height: 60px; padding: 10px 14px; text-align: left; border: 1.5px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }
 .choice[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); } .choice:disabled { opacity: .6; } .choice small { color: var(--gold-soft); } .choice > b { font-size: 16px; } .lean { color: var(--gold-soft); }
 .axis { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; } .axis small { display: grid; } .axis small i { opacity: .75; } .track { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #b3402f, #3d5488 50%, #3f9a6a); } .track i { position: absolute; top: -5px; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--gold); border: 2px solid #0a1428; }
