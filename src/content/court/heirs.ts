@@ -4,8 +4,7 @@ import type { ConsortId } from './consorts';
 
 export type Aptitude = 'pamamahala' | 'digma' | 'kalakalan';
 export type HeirStage = 'infant' | 'child' | 'youth' | 'adult';
-/** Envoys (SYS §23) need Diplomacy, which does not exist yet. */
-export type HeirRole = 'regent' | 'marshal';
+export type HeirRole = 'regent' | 'marshal' | 'envoy';
 export interface HeirRules {
   /** Kingdom Levels at which an heir arrives. */
   readonly birthKL: readonly number[];
@@ -34,7 +33,7 @@ export const HEIR_RULES: HeirRules = { // SYS §23 unless marked
   stageAtMs: { infant: 0, child: 3 * DAY, youth: 7 * DAY, adult: 14 * DAY },
   tutors: { pantas: 'pamamahala', mandirigma: 'digma', mandaragat: 'kalakalan' },
   lessonMs: DAY, maxTaught: 20,
-  roles: { regent: 'pamamahala', marshal: 'digma' },
+  roles: { regent: 'pamamahala', marshal: 'digma', envoy: 'kalakalan' },
   roleBase: 50, rolePerPoint: 0.001, roleMax: 0.05,
   names: ['Likha', 'Bituin', 'Dayaw', 'Silay', 'Mayumi', 'Magiting'], // PROVISIONAL - NOT CANON
 };

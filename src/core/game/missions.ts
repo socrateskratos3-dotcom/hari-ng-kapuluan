@@ -3,6 +3,7 @@ import type { Cost, GameRules } from '../../content/game/types';
 import type { ResourceId } from '../../content/economy/types';
 import { createPrng } from '../battle/prng';
 import { buildingLevel, earn, kingdomLevel, type GameState, type Outcome } from './state';
+import { refreshTies } from './diplomacy';
 import { refreshSweep } from './sweep';
 
 export interface MissionsState {
@@ -29,7 +30,7 @@ function draw<S extends GameState>(rules: GameRules, s: S): S {
   const { pool, perDay, unlockKL } = rules.missions;
   if (kingdomLevel(s) < unlockKL) return s;
   const prng = createPrng(s.missions.seed);
-  const left = (Object.keys(pool) as MissionId[]).filter((id) => { const b = pool[id].needs; return !b || buildingLevel(s, b) > 0; });
+  const left = (Object.keys(pool) as MissionId[]).filter((id) => { const { needs, needsKL = 0 } = pool[id]; return kingdomLevel(s) >= needsKL && (!needs || buildingLevel(s, needs) > 0); });
   const list = Array.from({ length: perDay }, () => ({ id: left.splice(Math.floor(prng.next() * left.length), 1)[0]!, progress: 0, claimed: false }));
   return { ...s, missions: { list, chests: [], seed: (s.missions.seed + 0x9e3779b9) >>> 0 } };
 }
@@ -79,5 +80,5 @@ export function refreshDay<S extends GameState>(rules: GameRules, s: S, nowUtcMs
   const next = refreshSweep(rules, s, nowUtcMs, maxResets);
   if (next === s) return { state: s.missions.list.length === 0 ? draw(rules, s) : s, owed: null };
   const r = claimAll(rules, next);
-  return { state: draw(rules, r.ok ? r.state : next), owed: r.ok && r.chests > 0 ? r.granted : null };
+  return { state: refreshTies(rules, draw(rules, r.ok ? r.state : next), s.sweep.dayIndex), owed: r.ok && r.chests > 0 ? r.granted : null };
 }

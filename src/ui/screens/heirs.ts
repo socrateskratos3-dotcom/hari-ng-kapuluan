@@ -28,15 +28,15 @@ export function heirSheet(v: KingdomView, i: number): [string, string] {
   const tutors = v.heroes.filter((x) => x.joined && x.subject).map((x) => {
     const here = h.tutor === x.id;
     const busy = !here && x.busy;
-    return `<div class="panel nominee">${painting(x.id)}<div><b class="gold">${HERO[x.id]}</b><small>Teaches ${x.subject ? APT[x.subject][0] : ''}</small><small>${here ? 'Teaching now' : busy ? x.sails ? 'At sea' : 'Has another duty at court' : x.leads ? 'Leads your army' : 'Available'}</small></div>
+    return `<div class="panel nominee">${painting(x.id)}<div><b class="gold">${HERO[x.id]}</b><small>Teaches ${x.subject ? APT[x.subject][0] : ''}</small><small>${here ? 'Teaching now' : busy ? x.sails ? 'At sea' : x.envoyTo ? 'On an envoy journey' : 'Has another duty at court' : x.leads ? 'Leads your army' : 'Available'}</small></div>
       ${here ? button('End lessons', `tutor:${i}:`, { wide: true }) : button('Make tutor', `tutor:${i}:${x.id}`, { wide: true, off: busy })}</div>`;
   }).join('');
   const role = (r: HeirRole): string => {
     const taken = v.heirs.some((o, j) => j !== i && o.role === r);
     const on = h.role === r;
-    return `<button type="button" class="choice" data-act="role:${i}:${on ? '' : r}" aria-pressed="${on}"${taken ? ' disabled' : ''}><b>${ROLE[r][0]}</b><span>${h.worth[r] > 0 ? `${percent(h.worth[r])} ${ROLE[r][1]}` : `No bonus yet: needs more than 50 ${r === 'regent' ? APT.pamamahala[0] : APT.digma[0]}`}</span>${taken ? '<small>Another heir has this role</small>' : ''}</button>`;
+    return `<button type="button" class="choice" data-act="role:${i}:${on ? '' : r}" aria-pressed="${on}"${taken ? ' disabled' : ''}><b>${ROLE[r][0]}</b><span>${r === 'envoy' ? `+${h.worth.envoy} ${ROLE.envoy[1]}` : h.worth[r] > 0 ? `${percent(h.worth[r])} ${ROLE[r][1]}` : `No bonus yet: needs more than 50 ${r === 'regent' ? APT.pamamahala[0] : APT.digma[0]}`}</span>${taken ? '<small>Another heir has this role</small>' : ''}</button>`;
   };
   return [h.name, `${heirFace(i, h.stage, 'big')}<p>${origin}</p><p class="sub">${age}</p><div class="panel skills">${skills}</div>
-    ${h.stage === 'adult' ? `<h3>Role</h3><div class="choices">${role('regent')}${role('marshal')}</div><p class="sub">Each point above 50 adds 0.1%, up to 5%. You can change this at any time.</p>` : ''}
+    ${h.stage === 'adult' ? `<h3>Role</h3><div class="choices">${role('regent')}${role('marshal')}${role('envoy')}</div><p class="sub">A Regent or Marshal adds 0.1% for each point above 50, up to 5%. An Envoy adds 1 Ugnayan for each 25 points. You can change this at any time.</p>` : ''}
     <h3>Tutor</h3>${h.stage === 'infant' ? note('info', 'Lessons can begin once your heir is a child.') : `<p class="sub">One point for each full day of lessons, up to ${v.maxTaught}. A tutor cannot go to battle or hold a court post.</p>${tutors}`}`];
 }

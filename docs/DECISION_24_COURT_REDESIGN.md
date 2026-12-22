@@ -90,7 +90,7 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - Stars follow SYS §9–10: 10/20/40/80 Fragments, +10% to every attribute per star, at most 5.
 - PROVISIONAL deviation: SYS §4 and §22 suggest Fragments belong to one hero each. The game keeps one shared count, so any hero can use any Fragments; otherwise the story heroes, who are never summoned, could not gain stars.
 - Daily missions follow SYS §24 and Decision 15: from Kingdom 2, five missions a day, 20 points each, chests at 20/40/60/80/100, 04:00 reset on the repeat-reward day index, owed rewards given once at the reset.
-- Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other five waited; equipment and expeditions have joined the pool since. Trade, envoys and gifts still wait.
+- Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other five waited; equipment and expeditions have joined the pool since. Trade, envoys and gifts have now joined too, so all twelve can be drawn.
 - Medium and Large Aral work. Perlas are counted but have no use yet. The 30 Ruler XP per mission waits for Ruler Level. Weekly missions and the login calendar are not built.
 - Save version 15.
 
@@ -120,6 +120,16 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - Not built: Ruler XP for expeditions (waits for Ruler Level), and Husay from expeditions, which SYS §4 lists as a source but SYS §22 gives no amount for.
 - The ship paintings need the cultural review: the karakoa above all, because its look is known mostly from colonial-era descriptions.
 - Save version 18.
+
+### Neighbors and trade (PROVISIONAL — NOT CANON where marked)
+
+- From SYS §19: Ugnayan, status ranges, gifts, envoys, festivals, the +15 daily limit and the slow cooling above +40. From SYS §21: traders, rates, limits and the 1.10 maximum. From SYS §23: an adult heir can serve as Envoy. From SYS §24: the last three daily missions.
+- PROVISIONAL: days follow the daily reset; an envoy's Ugnayan counts on the day they are welcomed home; a gift that could add nothing is refused; half points round down; gifts are Ginto only, so only Ilaya gets the ×1.5; trade counts as contact; a trade that would overflow storage is refused; the best rested trader is used by itself.
+- Heroes from history belong to no invented people, so only the original heroes get the +2 for an envoy at home.
+- Not built: Founding Traditions (everyone starts at 0), requests, trials, pacts, allies, Guest Heroes, helping troops, separate paths for the three houses of the Kasultanan, and Ugnayan from judgments (petitions name no people). Nothing lowers Ugnayan below 0 yet.
+- SYS §21 still asks for an economy simulation of trade. It has not been done.
+- The five paintings and the texts about each people need the cultural review.
+- Save version 19.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

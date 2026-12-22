@@ -84,7 +84,7 @@ describe('adult roles', () => {
     const d = ok(setRole(G, family(heir(), heir()), 0, 'regent', now));
     expect(code(setRole(G, d, 1, 'regent', now))).toBe('ROLE_TAKEN');
     expect(code(setRole(G, d, 1, 'marshal', now))).toBe('ok');
-    expect(code(setRole(G, d, 1, 'envoy' as never, now))).toBe('NO_HEIR');
+    expect(code(setRole(G, d, 1, 'captain' as never, now))).toBe('NO_HEIR');
   });
   it('a regent raises all production by 0.1% a point, between 0 and 5%', () => {
     const regent = (pamamahala: number): number => productionBonuses(G, family(heir({ role: 'regent', born: { pamamahala, digma: 50, kalakalan: 50 } })), now).palay;
@@ -112,7 +112,7 @@ describe('heirs in saves', () => {
     expect(parseSaveDocument(upgrade(rest, 5), G)).toEqual(fresh());
     const load = (...h: object[]) => () => parseSaveDocument({ ...family(...(h as Heir[])), lastSavedUtcMs: T0 + 20 * D }, G);
     expect(load(heir({ name: 'Likha', role: 'regent', tutor: { hero: 'bagwis', sinceUtcMs: T0 } }), heir())).not.toThrow();
-    const bad = [{ name: 'X' }, { parent: 'toString' }, { role: 'envoy' }, { bornUtcMs: T0 + 10 * D, role: 'regent' }, { tutor: {} }, { tutor: { hero: 'x', sinceUtcMs: 1 } },
+    const bad = [{ name: 'X' }, { parent: 'toString' }, { role: 'captain' }, { bornUtcMs: T0 + 10 * D, role: 'regent' }, { tutor: {} }, { tutor: { hero: 'x', sinceUtcMs: 1 } },
       { born: { pamamahala: 101, digma: 1, kalakalan: 1 } }, { taughtMs: { pamamahala: 21 * D, digma: 0, kalakalan: 0 } }];
     for (const b of bad) expect(load({ ...heir(), ...b }), JSON.stringify(b)).toThrow();
     expect(load(heir({ name: 'Likha' }), heir({ name: 'Likha' }))).toThrow();

@@ -5,7 +5,7 @@ import { clock, num, rewardText } from '../text';
 /** What to do, and the button that leads there. */
 const MISSION: Record<MissionId, readonly [name: string, act: string]> = {
   collect: ['Harvest Palay', 'building:palayan'], upgrade: ['Improve a building', 'tab:kingdom'], train: ['Train troops', 'army'],
-  win: ['Win battles', 'tab:campaign'], hatol: ['Judge a petition', 'judge'], aral: ['Use Aral on a hero', 'tab:heroes'], summon: ['Call a hero', 'summons'], gear: ['Make or improve equipment', 'smithy'], expedition: ['Send a ship to sea', 'sea'],
+  win: ['Win battles', 'tab:campaign'], hatol: ['Judge a petition', 'judge'], aral: ['Use Aral on a hero', 'tab:heroes'], summon: ['Call a hero', 'summons'], gear: ['Make or improve equipment', 'smithy'], expedition: ['Send a ship to sea', 'sea'], trade: ['Trade with a neighbor', 'trade'], envoy: ['Send an envoy', 'neighbors'], gift: ['Send a gift to a neighbor', 'neighbors'],
 };
 export function missionsSheet(v: KingdomView): [string, string] {
   const m = v.missions;

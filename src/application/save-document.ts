@@ -6,12 +6,12 @@ import type { MissionId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  APTITUDES, SKILL_SLOTS, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, SKILL_SLOTS, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. */
-export const SAVE_SCHEMA_VERSION = 18;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. */
+export const SAVE_SCHEMA_VERSION = 19;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -75,7 +75,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, gear, sea, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, gear, sea, ties, trade, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -112,6 +112,16 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
           typeof x.voyage.to === 'string' && Object.hasOwn(rules.sea.places, x.voyage.to) && typeof x.voyage.captain === 'string' && Object.hasOwn(rules.heroes.roster, x.voyage.captain) &&
           isTime(x.voyage.startUtcMs) && isTime(x.voyage.endUtcMs) && typeof x.voyage.chance === 'number' && x.voyage.chance >= 0 && x.voyage.chance <= 1 &&
           isCount(x.voyage.seed) && x.voyage.seed <= 0xffffffff)))) return fail('sea');
+  const dip = rules.diplomacy;
+  const isDay = (v: unknown): boolean => v === null || Number.isInteger(v);
+  if (!isRec(ties) || Object.keys(ties).length !== factionIds(rules).length || !factionIds(rules).every((f) => {
+    const t = ties[f];
+    return isRec(t) && Number.isInteger(t.ugnayan) && Math.abs(t.ugnayan as number) <= dip.limit && isCount(t.gained) && t.gained <= dip.dailyGain && isCount(t.gifted) && t.gifted <= Math.min(t.gained, dip.gift.perDay) &&
+      isDay(t.envoyDay) && isDay(t.festivalDay) && isDay(t.contactDay) && (t.envoy === null || (isRec(t.envoy) && typeof t.envoy.hero === 'string' && Object.hasOwn(rules.heroes.roster, t.envoy.hero) &&
+        isTime(t.envoy.startUtcMs) && isTime(t.envoy.endUtcMs) && isCount(t.envoy.worth) && t.envoy.worth <= dip.limit));
+  })) return fail('ties');
+  if (!isRec(trade) || !Array.isArray(trade.slots) || trade.slots.length !== rules.trade.slotLevels.length ||
+      !trade.slots.every((x) => isRec(x) && isTime(x.readyUtcMs) && typeof x.sent === 'number' && x.sent >= 0 && x.sent <= rules.trade.dailyUnits)) return fail('trade');
   const u = rules.summon;
   const ids = Object.keys(rules.heroes.roster) as HeroId[];
   if (!isRec(heroStars) || Object.keys(heroStars).length !== ids.length || !ids.every((id) => { const v = heroStars[id]; return isCount(v) && v >= 1 && v <= rules.heroStars.cost.length + 1; })) return fail('heroStars');
@@ -145,11 +155,14 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (new Set(missions.chests).size !== missions.chests.length || !missions.chests.every((c) => chests.some((x) => x.at === c) && (c as number) <= points)) return fail('missions');
   const captains = g.sea.ships.flatMap((x) => (x.voyage ? [x.voyage.captain] : []));
   if (captains.length > voyageSlots(rules, g) || new Set(captains).size !== captains.length || !captains.every((h) => heroJoined(rules.heroes, g, h))) return fail('sea');
+  const envoys = Object.values(g.ties).flatMap((t) => (t.envoy ? [t.envoy.hero] : []));
+  const abroad = [...captains, ...envoys];
+  if (new Set(abroad).size !== abroad.length || !envoys.every((h) => heroJoined(rules.heroes, g, h))) return fail('envoys');
   if (!isRec(posts) || !isRec(posts.seats) || (posts.lastFreeUtcMs !== null && !isTime(posts.lastFreeUtcMs))) return fail('posts');
   const seated = Object.entries(posts.seats);
   if (seated.length > seatCount(rules.heroes, g) || new Set(seated.map(([, h]) => h)).size !== seated.length ||
       !seated.every(([b, h]) => Object.hasOwn(rules.heroes.posts, b) && buildingLevel(g, b as GameBuildingId) > 0 &&
-        typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h as HeroId) && !captains.includes(h as HeroId))) return fail('posts');
+        typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h as HeroId) && !abroad.includes(h as HeroId))) return fail('posts');
   if (typeof leader !== 'string' || !Object.hasOwn(rules.heroes.roster, leader) || !heroJoined(rules.heroes, g, leader as HeroId)) return fail('leader');
   if (!Array.isArray(lieutenants) || lieutenants.length > rules.battle.maxLieutenants || new Set([leader, ...lieutenants]).size !== lieutenants.length + 1 ||
       !lieutenants.every((h) => typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h as HeroId))) return fail('lieutenants');
@@ -180,7 +193,7 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
     if (h.tutor !== null) {
       const id = isRec(h.tutor) && isTime(h.tutor.sinceUtcMs) ? h.tutor.hero : null;
       if (typeof id !== 'string' || !Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, g, id as HeroId) ||
-          !tutorSubject(rules, id as HeroId) || postOf(g, id as HeroId) || captains.includes(id as HeroId)) return fail('heir tutor');
+          !tutorSubject(rules, id as HeroId) || postOf(g, id as HeroId) || abroad.includes(id as HeroId)) return fail('heir tutor');
     }
   }
   const unique = (list: unknown[]): boolean => new Set(list).size === list.length;

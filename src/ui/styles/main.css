@@ -180,3 +180,9 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 .face.sea { width: 100%; height: auto; aspect-ratio: 1; border: 0; } .face.sea.wide-art { margin-block: -17%; clip-path: inset(17% 0 round 14px); } .face.sea.tiny { width: 40px; height: 40px; border-radius: 10px; }
 .vessel { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start; } .vessel > div { display: grid; gap: 8px; } .vessel p { margin: 0; }
 .spots.leaders { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bar.low i { background: #e06a5a; }
+.post .face.sea, .leader .face.sea { width: 100%; } .post .face.sea { width: 54px; height: 54px; flex: none; }
+.choose { display: grid; grid-template-columns: 56px 1fr 56px; gap: 8px; align-items: center; text-align: center; } .choose output { display: grid; } .choose .btn { padding: 0; }
+.goods, .shares, .traders { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.goods button, .shares button { min-height: 48px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 6px 2px; border: 2px solid transparent; border-radius: 12px; background: #ffffff0d; color: inherit; font: inherit; font-size: 13px; }
+.goods [aria-pressed="true"], .shares [aria-pressed="true"] { border-color: var(--gold); } .goods :disabled { opacity: .45; }
+.traders span { display: grid; justify-items: center; padding: 8px 4px; border-radius: 12px; background: var(--panel); }

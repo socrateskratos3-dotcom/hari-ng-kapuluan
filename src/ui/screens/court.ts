@@ -29,7 +29,8 @@ export function courtScreen(v: KingdomView): string {
     <div class="dock">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
     <div class="doors">${door('posts', 't-heroes', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`)}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
     ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door(`person:${her}`, 'i-people', CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : h.scene && !h.needs ? 'Waits to speak' : trustWord(h))}
-    ${door('missions', 'i-star', m.ready > 0 ? `Missions (${m.ready})` : 'Missions', m.list.length === 0 ? `From Kingdom ${m.unlockKL}` : m.ready > 0 ? 'Claim your reward' : `${m.points} of 100 points`)}${door('tab:more', 't-more', 'More', 'Save and settings')}</div></div></div>`;
+    ${door('missions', 'i-star', m.ready > 0 ? `Missions (${m.ready})` : 'Missions', m.list.length === 0 ? `From Kingdom ${m.unlockKL}` : m.ready > 0 ? 'Claim your reward' : `${m.points} of 100 points`)}${door('neighbors', 'i-people', 'Neighbors', !v.neighbors.open ? `From Kingdom ${v.neighbors.unlockKL}` : v.neighbors.list.some((f) => f.envoy?.secondsLeft === 0) ? 'An envoy has news' : 'Gifts and envoys')}${door('trade', 't-campaign', 'Trade', v.trade.slots.length === 0 ? 'Needs a Pantalan' : v.trade.slots.some((x) => x.restSeconds === 0 && x.left >= 1) ? 'A trader is ready' : 'Traders are resting')}
+    ${door('tab:more', 't-more', 'More', 'Save and settings')}</div></div></div>`;
 }
 
 const card = (id: PersonId, name: string, role: string): string =>
@@ -39,7 +40,7 @@ export function heroesScreen(v: KingdomView): string {
   const inv = v.inventory;
   const role = (id: HeroId): string => {
     const h = v.heroes.find((x) => x.id === id);
-    return !h?.joined ? h?.joinsAfterStage === null ? `${RARITY[h.rarity][0]} · can be called` : `Joins after Stage ${h?.joinsAfterStage}` : h.sails ? 'At sea' : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.lieutenant ? 'Lieutenant' : 'Free for a post';
+    return !h?.joined ? h?.joinsAfterStage === null ? `${RARITY[h.rarity][0]} · can be called` : `Joins after Stage ${h?.joinsAfterStage}` : h.sails ? 'At sea' : h.envoyTo ? 'On an envoy journey' : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.lieutenant ? 'Lieutenant' : 'Free for a post';
   };
   return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div>${button('Call heroes', 'summons', { kind: inv.panawagan > 0 ? 'primary' : 'plain', wide: true })}</div><div class="people-grid">${[...v.heroes].sort((a, b) => Number(b.joined) - Number(a.joined)).map((h) => card(h.id, HERO[h.id], h.joined ? `Lv ${h.level} · ${'★'.repeat(h.star)} · ${role(h.id)}` : role(h.id))).join('')}</div>
     <div class="panel"><b class="gold">Heroes still to be painted</b><p>Rajah Humabon, Diego Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio.</p></div>
@@ -77,7 +78,7 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
     ${h.command ? skillPanel('command', h.command, COMMAND[h.command.id][0], 'Only when leading', COMMAND[h.command.id][1]) : ''}
     ${h.joined ? '<p class="sub">A lieutenant’s every-round skill works at half strength. Husay Tokens come from daily missions.</p>' : ''}
     ${!h.joined ? h.joinsAfterStage === null ? button('Call heroes', 'summons', { kind: 'primary', wide: true }) : note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`) : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { kind: 'primary', wide: true, off: busy })}
-    ${h.joined && busy ? `<p class="sub">${HERO[id]} ${h.sails ? 'is at sea and cannot go to battle until the ship is home.' : 'has a duty at court and cannot go to battle until called back.'}</p>` : ''}`;
+    ${h.joined && busy ? `<p class="sub">${HERO[id]} ${h.sails ? 'is at sea and cannot go to battle until the ship is home.' : h.envoyTo ? 'is on an envoy journey and cannot go to battle until it is over.' : 'has a duty at court and cannot go to battle until called back.'}</p>` : ''}`;
   const best = v.posts.list.filter((p) => p.affinity === h.heroClass).map((p) => BLD[p.building][0]).join(' or ');
   const atCourt = `<div class="panel"><b class="gold">At court</b><p>Best posted at ${best}.${h.subject ? ` Can teach an heir ${APT[h.subject][0]} (${APT[h.subject][1]}).` : ''}</p></div>`;
   const real = HISTORICAL[id];

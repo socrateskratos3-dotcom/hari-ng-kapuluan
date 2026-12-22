@@ -1,5 +1,13 @@
-import type { Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { FactionId, Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
+/** Bible §6: invented peoples, each inspired by a real culture group. */
+export const FOLK: Record<FactionId, { readonly name: string; readonly short: string; readonly about: string; readonly roots: string }> = {
+  ilaya: { name: 'Ilaya Confederacy', short: 'Ilaya', about: 'Allied towns of the rivers and the lake. They keep careful ledgers, work gold beautifully, and never forget an oath.', roots: 'Inspired by the river and lake communities of the Tagalog-speaking lands.' },
+  dagatPulo: { name: 'Dagat-Pulo League', short: 'Dagat-Pulo', about: 'Shipwrights and sailors of a hundred small islands. They are proud, quick to laugh, and respect courage.', roots: 'Inspired by Visayan seafaring communities.' },
+  hagdanan: { name: 'Hagdanan Highlands', short: 'Hagdanan', about: 'Rice growers of the mountain terraces. They have no king: elders decide together, and fairness wins them over.', roots: 'Inspired by the terrace-building communities of the Cordillera.' },
+  kasultanan: { name: 'Tatlong Kasultanan', short: 'Kasultanan', about: 'A compact of three houses, each its own people: Tabid of the sea, Lawa of the lake, and Ilog of the river valley. They honor learning, lineage and fine metalwork.', roots: 'Inspired by three separate peoples of the south: Tausug, Maranao and Maguindanaon.' },
+  amihan: { name: 'Amihan Coast', short: 'Amihan', about: 'Weavers and traders of a dry, windy shore. They bargain quietly, waste nothing, and value those who keep their word.', roots: 'Inspired by the coastal trading communities of the Ilocano-speaking north.' },
+};
 export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
   palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
 };
@@ -9,7 +17,7 @@ export const BLD: Record<GameBuildingId, readonly [name: string, gloss: string, 
   kahuyan: ['Kahuyan', 'woodland', 'Supplies Kahoy for building and training.'],
   minahan: ['Minahan', 'mine', 'Your only steady source of Bakal.'],
   pandayan: ['Pandayan', 'smithy', 'Makes and improves equipment for your heroes.'],
-  pantalan: ['Pantalan', 'harbor', 'Earns Ginto, sends ships on voyages, and lets you train Sagwan.'],
+  pantalan: ['Pantalan', 'harbor', 'Earns Ginto, trades, sends ships on voyages, and lets you train Sagwan.'],
   kamalig: ['Kamalig', 'storehouse', 'Stores more, and keeps the kingdom working longer while you are away.'],
   tahanan: ['Tahanan', 'homes', 'Houses your people. More people pay more Ginto.'],
   sanayan: ['Sanayan', 'training ground', 'Trains troops and lets you send a larger army.'],
@@ -62,7 +70,7 @@ export const APT: Record<Aptitude, readonly [name: string, gloss: string]> = {
   pamamahala: ['Pamamahala', 'governing'], digma: ['Digma', 'war'], kalakalan: ['Kalakalan', 'trade'],
 };
 export const ROLE: Record<HeirRole, readonly [name: string, gloss: string]> = {
-  regent: ['Regent', 'more of everything your kingdom makes'], marshal: ['Marshal', 'stronger attacks in battle'],
+  regent: ['Regent', 'more of everything your kingdom makes'], marshal: ['Marshal', 'stronger attacks in battle'], envoy: ['Envoy', 'Ugnayan from each envoy journey'],
 };
 export const percent = (v: number): string => `${(v * 100).toFixed(1)}%`;
 
@@ -96,7 +104,7 @@ export function refusalText(r: Refusal): string {
     case 'NOT_ENOUGH_RESOURCES': return missingText(r.missing ?? {});
     case 'TRAINING_BUSY': return 'Sanayan is already training a group.';
     case 'NEEDS_BUILDING': return `Build ${BLD[r.building ?? 'sanayan'][0]} to level ${r.amount} first.`;
-    case 'INVALID_AMOUNT': return 'Choose how many to train.';
+    case 'INVALID_AMOUNT': return 'Choose an amount first.';
     case 'ALREADY_USED': return 'The first muster has already been called.';
     case 'STAGE_LOCKED': return 'Win the stage before this one first.';
     case 'FORMATION_LOCKED': return `This formation needs Bahay-Hari level ${r.amount}.`;
@@ -117,6 +125,13 @@ export function refusalText(r: Refusal): string {
     case 'SWEEP_LOCKED': return 'Win this stage with three stars to sweep it.';
     case 'NO_ATTEMPTS': return 'No repeat rewards left today.';
     case 'NOT_ENOUGH_TOKENS': return 'You do not have enough Panawagan Tokens.';
+    case 'DAILY_LIMIT': return 'Ugnayan with them cannot rise any further today.';
+    case 'ENVOY_SENT': return 'You have already sent them an envoy today.';
+    case 'FESTIVAL_SOON': return `You can hold another festival with them in ${r.amount} ${r.amount === 1 ? 'day' : 'days'}.`;
+    case 'TRADE_CLOSED': return 'They refuse to trade with you.';
+    case 'TRADE_LIMIT': return 'Your traders have carried all they can today.';
+    case 'TRADERS_AWAY': return 'Your traders are resting between trades.';
+    case 'STORAGE_FULL': return 'Your storage has no room for what you would receive.';
     case 'NO_SHIP': return 'That ship cannot do this now.';
     case 'SHIPYARD_BUSY': return 'Your harbor is already building a ship.';
     case 'HARBOR_FULL': return `Your harbor can hold ${r.amount} ships.`;
@@ -153,6 +168,7 @@ export const rewardText = (r: { readonly resources: Cost; readonly items: Grante
 
 export function noticeText(n: Notice): string {
   if (n.type === 'chests') return `Yesterday’s mission chests: ${rewardText(n.granted)}`;
+  if (n.type === 'envoyHome') return `${HERO[n.hero]} is home with news`;
   if (n.type === 'shipReady') return 'Your new ship is ready';
   if (n.type === 'shipHome') return `${HERO[n.captain]} is home from the sea`;
   if (n.type === 'heirBorn') return 'An heir has come to your family';

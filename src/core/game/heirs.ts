@@ -3,7 +3,7 @@ import type { Aptitude, HeirRole, HeirStage } from '../../content/court/heirs';
 import type { HeroId } from '../../content/heroes/roster';
 import type { GameRules } from '../../content/game/types';
 import { createPrng } from '../battle/prng';
-import { atSea, heroJoined, postOf, tutorOf } from './posts';
+import { isAway, heroJoined, postOf, tutorOf } from './posts';
 import { kingdomLevel, type GameState, type Heir, type Outcome, type Refusal } from './state';
 
 export const APTITUDES: readonly Aptitude[] = ['pamamahala', 'digma', 'kalakalan'];
@@ -58,7 +58,7 @@ export function setTutor<S extends GameState>(rules: GameRules, s: S, i: number,
   if (hero !== null) {
     if (!Object.hasOwn(rules.heroes.roster, hero) || !heroJoined(rules.heroes, s, hero) || !tutorSubject(rules, hero)) return { ok: false, code: 'HERO_ABSENT' };
     if (heirStage(rules, h, now) === 'infant') return { ok: false, code: 'TOO_YOUNG' };
-    if (postOf(s, hero) || tutorOf(s, hero) !== null || atSea(s, hero)) return { ok: false, code: 'HERO_BUSY' };
+    if (postOf(s, hero) || tutorOf(s, hero) !== null || isAway(s, hero)) return { ok: false, code: 'HERO_BUSY' };
   }
   const taughtMs = Object.fromEntries(APTITUDES.map((a) => [a, lessonTime(rules, h, a, now)])) as Record<Aptitude, number>;
   return change(s, i, { taughtMs, tutor: hero === null ? null : { hero, sinceUtcMs: now } });

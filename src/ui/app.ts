@@ -1,7 +1,7 @@
 import { CONSORT } from './consort-text';
 import {
-  TROOP_TYPES, kingdomView, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, type Called, type MissionId, type DestinationId, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
+  type AralSize, type BattleReport, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -18,11 +18,12 @@ import {
   closingWords, courtScreen, exchangeAt, familyScreen, farewellSheet, heroesScreen, judgeSheet, mealWords, personSheet, talkSheet, verdictSheet, type Farewell, type Heard, type PersonId,
 } from './screens/court';
 import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './screens/gear';
+import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
 import { heirSheet } from './screens/heirs';
 import { postSheet, postsSheet } from './screens/posts';
 import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
-import { BLD, HERO, noticeText, rewardText, refusalText, span } from './text';
+import { RES, num, BLD, HERO, noticeText, rewardText, refusalText, span } from './text';
 
 type Tab = 'court' | 'kingdom' | 'heroes' | 'consorts' | 'campaign' | 'more';
 type Ask = 'cancel' | 'import' | 'reset' | 'reset2';
@@ -33,6 +34,8 @@ type Layer =
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell }
   | { readonly kind: 'heir'; readonly index: number } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
+  | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
+  | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
   | { readonly kind: 'sea' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'missions' } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
@@ -119,6 +122,12 @@ export class App {
   private chapter: number | null = null;
   private home(tab: Tab): void { this.tab = tab; this.chapter = null; this.layers = []; this.syncHistory(); }
 
+  /** The best free hero for a journey; the army's own leader and lieutenants only if no one else can go. */
+  private freeHero(worth: (h: HeroId) => number): HeroId {
+    const free = kingdomView(this.game.rules, this.game.document).heroes.filter((h) => h.joined && !h.busy);
+    return free.sort((x, y) => Number(x.leads || x.lieutenant) - Number(y.leads || y.lieutenant) || worth(y.id) - worth(x.id))[0]?.id ?? 'bagwis';
+  }
+
   private did(r: Refusal | { ok: true }, done?: string): boolean {
     if (!r.ok) this.say(refusalText(r)); else if (done) this.say(done);
     return r.ok;
@@ -148,15 +157,53 @@ export class App {
       }
       case 'star': { const r = this.game.promote(a as HeroId); this.did(r, r.ok ? `${HERO[a as HeroId]} now has ${r.star} stars` : undefined); break; }
       case 'skill': { const r = this.game.upgradeSkill(a as HeroId, b as SkillSlot); this.did(r, r.ok ? `The skill is now level ${r.level}` : undefined); break; }
+      case 'neighbors': this.open({ kind: 'neighbors' }); break;
+      case 'folk': {
+        const folk = a as FactionId;
+        const worth = (h: HeroId): number => envoyChoice(this.game.rules, this.game.document, folk, h).worth;
+        this.open({ kind: 'folk', folk, parts: 1, hero: this.freeHero(worth) });
+        break;
+      }
+      case 'envoy-pick': case 'gift-size': {
+        const l = this.top();
+        if (l?.kind !== 'folk') break;
+        const most = kingdomView(this.game.rules, this.game.document).neighbors.list.find((f) => f.id === l.folk)?.gifts.length ?? 1;
+        this.layers[this.layers.length - 1] = name === 'envoy-pick' ? { ...l, hero: a as HeroId } : { ...l, parts: Math.max(1, Math.min(most, l.parts + Number(a))) };
+        break;
+      }
+      case 'envoy': this.did(this.game.sendEnvoy(a as FactionId, b as HeroId), `${HERO[b as HeroId]} is on the way`); break;
+      case 'envoy-home': { const r = this.game.welcomeEnvoy(a as FactionId); this.did(r, r.ok ? `${HERO[r.hero]} brings +${r.gain} Ugnayan` : undefined); break; }
+      case 'gift': {
+        const r = this.game.sendGift(a as FactionId, Number(b));
+        this.did(r, r.ok ? `They are pleased: +${r.gain} Ugnayan` : undefined);
+        const l = this.top();
+        if (r.ok && l?.kind === 'folk') this.layers[this.layers.length - 1] = { ...l, parts: 1 };
+        break;
+      }
+      case 'festival': { const r = this.game.holdFestival(a as FactionId); this.did(r, r.ok ? `A feast to remember: +${r.gain} Ugnayan` : undefined); break; }
+      case 'trade': this.open({ kind: 'trade', folk: a === '' ? 'ilaya' : a as FactionId, give: 'palay', take: a === 'hagdanan' || a === 'dagatPulo' ? 'kahoy' : a === 'kasultanan' ? 'bakal' : 'ginto', share: 0.5 }); break;
+      case 'trade-with': case 'trade-give': case 'trade-take': case 'trade-share': {
+        const l = this.top();
+        if (l?.kind !== 'trade') break;
+        // Giving what you asked to receive swaps the two.
+        this.layers[this.layers.length - 1] = name === 'trade-with' ? { ...l, folk: a as FactionId } : name === 'trade-share' ? { ...l, share: Number(a) }
+          : name === 'trade-take' ? { ...l, take: a as TradeGood } : { ...l, give: a as TradeGood, take: a === l.take ? l.give : l.take };
+        break;
+      }
+      case 'trade-now': {
+        const l = this.top();
+        if (l?.kind !== 'trade') break;
+        const { amount } = tradeQuote(this.game.rules, this.game.document, l.folk, l.give, l.take, l.share);
+        const r = this.game.trade({ with: l.folk, give: l.give, take: l.take, amount });
+        this.did(r, r.ok ? `You received ${num(r.received)} ${RES[l.take][0]}` : undefined);
+        break;
+      }
       case 'sea': this.open({ kind: 'sea' }); break;
       case 'ship': this.did(this.game.buildShip(a as ShipKind), 'Your harbor begins to build'); break;
       case 'repair': this.did(this.game.repairShip(Number(a)), 'The ship is as good as new'); break;
       case 'sail': {
-        const { heroes } = kingdomView(this.game.rules, this.game.document);
         const chance = (h: HeroId): number => sailQuote(this.game.rules, this.game.document, Number(a), 'coast', h).chance;
-        // The best free captain; the army's own leader and lieutenants only if no one else can go.
-        const best = heroes.filter((h) => h.joined && !h.busy).sort((x, y) => Number(x.leads || x.lieutenant) - Number(y.leads || y.lieutenant) || chance(y.id) - chance(x.id))[0];
-        this.open({ kind: 'sail', ship: Number(a), to: 'coast', captain: best?.id ?? 'bagwis' });
+        this.open({ kind: 'sail', ship: Number(a), to: 'coast', captain: this.freeHero(chance) });
         break;
       }
       case 'sail-to': case 'captain': {
@@ -417,6 +464,9 @@ export class App {
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
     else if (top?.kind === 'person') sheet = personSheet(v, top.id);
     else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
+    else if (top?.kind === 'neighbors') sheet = neighborsSheet(v);
+    else if (top?.kind === 'folk') sheet = folkSheet(v, top.folk, top.parts, top.hero, (h) => envoyChoice(game.rules, game.document, top.folk, h));
+    else if (top?.kind === 'trade') sheet = tradeSheet(v, top.folk, top.give, top.take, top.share, tradeQuote(game.rules, game.document, top.folk, top.give, top.take, top.share));
     else if (top?.kind === 'sea') sheet = seaSheet(v);
     else if (top?.kind === 'sail') sheet = sailSheet(v, top.ship, top.to, top.captain, (h) => sailQuote(game.rules, game.document, top.ship, top.to, h));
     else if (top?.kind === 'landed') sheet = landingSheet(top.landing);

@@ -41,7 +41,7 @@ export function sailSheet(v: KingdomView, id: number, to: DestinationId, captain
   if (!place || !ship) return ['', ''];
   const spots = s.places.map((p) => `<button type="button" class="leader spot" data-act="sail-to:${p.id}" aria-pressed="${p.id === to}"${p.unlocked ? '' : ' disabled'}>${seaArt(p.id, '')}<b>${PLACE[p.id][0]}</b><small>${p.unlocked ? span(p.ms) : `Pantalan ${p.level}`}</small></button>`).join('');
   const crew = v.heroes.filter((h) => h.joined).map((h) => ({ h, c: quote(h.id).chance })).sort((a, b) => Number(a.h.busy) - Number(b.h.busy) || b.c - a.c)
-    .map(({ h, c }) => `<button type="button" class="leader" data-act="captain:${h.id}" aria-pressed="${h.id === captain}"${h.busy ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${h.busy ? h.sails ? 'At sea' : 'At court' : pct(c)}</small></button>`).join('');
+    .map(({ h, c }) => `<button type="button" class="leader" data-act="captain:${h.id}" aria-pressed="${h.id === captain}"${h.busy ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${h.busy ? h.sails ? 'At sea' : h.envoyTo ? 'Envoy' : 'At court' : pct(c)}</small></button>`).join('');
   const h = v.heroes.find((x) => x.id === captain);
   const b = place.bonus;
   return [`${SHIP[ship.kind][0]} voyage`, `<section><h3>Where to?</h3><div class="leaders spots">${spots}</div></section><section><h3>Captain</h3><div class="leaders">${crew}</div>

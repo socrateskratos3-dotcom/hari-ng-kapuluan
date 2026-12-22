@@ -7,6 +7,7 @@ import kahuyan from './assets/art/b-kahuyan.webp';
 import kamalig from './assets/art/b-kamalig.webp';
 import minahan from './assets/art/b-minahan.webp';
 import palayan from './assets/art/b-palayan.webp';
+import neighborSheet from './assets/art/neighbors.webp';
 import seaSheetArt from './assets/art/sea.webp';
 import gearSheet from './assets/art/gear.webp';
 import pandayan from './assets/art/b-pandayan.webp';
@@ -67,6 +68,8 @@ const GRADES: readonly GearRarity[] = ['karaniwan', 'bihira', 'dakila'];
 export const gearArt = (slot: GearSlot, rarity: GearRarity): string => face(gearSheet, 4, 3, SLOTS.indexOf(slot), GRADES.indexOf(rarity), 'item');
 const SEA = ['coast', 'strait', 'openSea', 'balangay', 'karakoa', 'pier'] as const;
 export const seaArt = (id: (typeof SEA)[number], cls: string): string => face(seaSheetArt, 3, 2, SEA.indexOf(id) % 3, Math.floor(SEA.indexOf(id) / 3), `sea ${cls}`);
+const LANDS = ['ilaya', 'dagatPulo', 'hagdanan', 'kasultanan', 'amihan', 'market'] as const;
+export const neighborArt = (id: (typeof LANDS)[number], cls: string): string => face(neighborSheet, 3, 2, LANDS.indexOf(id) % 3, Math.floor(LANDS.indexOf(id) / 3), `sea ${cls}`);
 const AGES: readonly HeirStage[] = ['infant', 'child', 'youth', 'adult'];
 /** The nth heir keeps the same looks while growing up. */
 export const heirFace = (nth: number, stage: HeirStage, cls = ''): string => face(heirFaces, 4, 3, AGES.indexOf(stage), nth % 3, `heir ${cls}`);

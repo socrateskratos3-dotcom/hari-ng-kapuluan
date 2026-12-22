@@ -6,13 +6,14 @@ import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { ChestReward, MissionId } from '../content/game/missions';
+import type { FactionId, TradeGood } from '../content/game/diplomacy';
 import type { DestinationDef, DestinationId, Season, ShipKind } from '../content/game/sea';
 import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -51,7 +52,7 @@ export interface KingdomView {
     /** null = only by summoning. */
     readonly joinsAfterStage: number | null; readonly post: GameBuildingId | null;
     /** Index of the heir this hero teaches. */
-    readonly teaches: number | null; readonly sails: DestinationId | null; /** Has a duty at court or at sea. */ readonly busy: boolean; readonly subject: Aptitude | null; readonly leads: boolean;
+    readonly teaches: number | null; readonly sails: DestinationId | null; readonly envoyTo: FactionId | null; /** Has a duty at court or away. */ readonly busy: boolean; readonly subject: Aptitude | null; readonly leads: boolean;
     /** Chosen to fight beside the leader. */
     readonly lieutenant: boolean;
     readonly level: number; readonly levelCap: number;
@@ -70,6 +71,26 @@ export interface KingdomView {
     readonly dakilaIn: number; readonly alamatIn: number;
     readonly choice: { readonly after: number; readonly left: number; readonly used: boolean };
     readonly fragments: number; readonly duplicateFragments: number; readonly maxAtOnce: number;
+  };
+  readonly neighbors: {
+    readonly open: boolean; readonly unlockKL: number; readonly limit: number; readonly dailyGain: number;
+    readonly giftGinto: number; readonly envoyDangal: number; readonly envoyMs: number; readonly festivalDangal: number; readonly festivalDays: number;
+    readonly decayAbove: number; readonly decayDays: number;
+    readonly list: readonly {
+      readonly id: FactionId; readonly ugnayan: number; readonly status: TieStatus; readonly specialty: ResourceId;
+      /** Gained today, and what can still be gained. */
+      readonly gained: number; readonly room: number;
+      /** Ugnayan for a gift of 1, 2, ... parts, as far as it still counts today. */
+      readonly gifts: readonly number[];
+      readonly envoySent: boolean;
+      readonly envoy: { readonly hero: HeroId; readonly worth: number; readonly secondsLeft: number; readonly progress: number } | null;
+      readonly festival: { readonly gain: number; readonly refusal: Refusal | null };
+    }[];
+  };
+  readonly trade: {
+    /** One entry per open slot; `left` = Value Units it can still carry today. */
+    readonly slots: readonly { readonly restSeconds: number; readonly left: number }[];
+    readonly nextLevel: number | null; readonly restMs: number; readonly maxUnits: number; readonly dailyUnits: number; readonly best: number;
   };
   readonly sea: {
     readonly season: { readonly id: Season; readonly risk: number; readonly endsSeconds: number };
@@ -217,6 +238,44 @@ function missionsView(rules: GameRules, d: SaveDocument, resetSeconds: number): 
 }
 
 const refusalOf = (r: Refusal | { ok: true }): Refusal | null => (r.ok ? null : r);
+function neighborsView(rules: GameRules, d: SaveDocument): KingdomView['neighbors'] {
+  const now = d.lastSavedUtcMs;
+  const r = rules.diplomacy;
+  return {
+    open: kingdomLevel(d) >= r.unlockKL, unlockKL: r.unlockKL, limit: r.limit, dailyGain: r.dailyGain, giftGinto: r.gift.ginto,
+    envoyDangal: r.envoy.dangal, envoyMs: r.envoy.ms, festivalDangal: r.festival.dangal, festivalDays: r.festival.everyDays, decayAbove: r.decay.above, decayDays: r.decay.afterDays,
+    list: factionIds(rules).map((id) => {
+      const t = d.ties[id];
+      return {
+        id, ugnayan: t.ugnayan, status: tieStatus(rules, t.ugnayan), specialty: r.specialty[id], gained: t.gained, room: tieRoom(rules, t),
+        gifts: Array.from({ length: maxGift(rules, d, id) }, (_, i) => giftGain(rules, d, id, i + 1)), envoySent: t.envoyDay === d.sweep.dayIndex,
+        envoy: t.envoy && { hero: t.envoy.hero, worth: t.envoy.worth, secondsLeft: secondsLeft(t.envoy.endUtcMs, now), progress: Math.min(1, fraction(t.envoy, now)) },
+        festival: { gain: Math.min(r.festival.gain, tieRoom(rules, t)), refusal: refusalOf(holdFestival(rules, d, id)) },
+      };
+    }),
+  };
+}
+function tradeView(rules: GameRules, d: SaveDocument): KingdomView['trade'] {
+  const { slotLevels, restMs, maxUnits, dailyUnits, best } = rules.trade;
+  const level = buildingLevel(d, 'pantalan');
+  return {
+    slots: d.trade.slots.slice(0, tradeSlots(rules, d)).map((x) => ({ restSeconds: secondsLeft(x.readyUtcMs, d.lastSavedUtcMs), left: dailyUnits - x.sent })),
+    nextLevel: slotLevels.find((l) => l > level) ?? null, restMs, maxUnits, dailyUnits, best,
+  };
+}
+export interface EnvoyChoice { readonly worth: number; readonly refusal: Refusal | null }
+export const envoyChoice = (rules: GameRules, d: SaveDocument, to: FactionId, hero: HeroId): EnvoyChoice =>
+  ({ worth: envoyWorth(rules, d, to, hero, d.lastSavedUtcMs), refusal: refusalOf(sendEnvoy(rules, d, to, hero, d.lastSavedUtcMs)) });
+export interface TradeQuote {
+  readonly amount: number; readonly received: number; readonly rate: number; readonly harbor: number; readonly ties: number; readonly specialty: number;
+  readonly refusal: Refusal | null;
+}
+/** `share` = the part of the largest possible amount. */
+export function tradeQuote(rules: GameRules, d: SaveDocument, partner: FactionId, give: TradeGood, take: TradeGood, share: number): TradeQuote {
+  const pair = { with: partner, give, take };
+  const deal = { ...pair, amount: Math.floor(maxTrade(rules, d, pair, d.lastSavedUtcMs) * share) };
+  return { ...tradeRate(rules, d, partner, take), amount: deal.amount, received: tradeReturn(rules, d, deal), refusal: refusalOf(trade(rules, d, deal, d.lastSavedUtcMs)) };
+}
 function seaView(rules: GameRules, d: SaveDocument): KingdomView['sea'] {
   const now = d.lastSavedUtcMs;
   const r = rules.sea;
@@ -302,11 +361,13 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     },
     gear: gearView(rules, d),
     sea: seaView(rules, d),
+    neighbors: neighborsView(rules, d),
+    trade: tradeView(rules, d),
     missions: missionsView(rules, d, secondsLeft(nextResetUtcMs(rules, d.sweep), now)),
     repeat: { left: d.sweep.bank, perDay: rules.repeat.perDay, max: rules.repeat.bankMax, resetSeconds: secondsLeft(nextResetUtcMs(rules, d.sweep), now) },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
       id, heroClass: rules.heroes.roster[id].heroClass, rarity: rules.heroes.roster[id].rarity,
-      star: d.heroStars[id], maxStar: rules.heroStars.cost.length + 1, starCost: starCost(rules, d.heroStars[id]), starBonus: rules.heroStars.bonus, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), sails: d.sea.ships.find((x) => x.voyage?.captain === id)?.voyage?.to ?? null, busy: heroBusy(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
+      star: d.heroStars[id], maxStar: rules.heroStars.cost.length + 1, starCost: starCost(rules, d.heroStars[id]), starBonus: rules.heroStars.bonus, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), sails: d.sea.ships.find((x) => x.voyage?.captain === id)?.voyage?.to ?? null, envoyTo: factionIds(rules).find((f) => d.ties[f].envoy?.hero === id) ?? null, busy: heroBusy(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
     })),
     posts: {
       seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,
@@ -337,7 +398,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         name: h.name, parent: h.parent, stage, tutor: h.tutor?.hero ?? null, role: h.role,
         nextStage: next ? { stage: next, inMs: Math.max(0, h.bornUtcMs + rules.heirs.stageAtMs[next] - now) } : null,
         aptitudes: APTITUDES.map((a) => { const value = aptitude(rules, h, a, now); return { id: a, value, taught: value - h.born[a] }; }),
-        worth: { regent: roleWorth(rules, h, 'regent', now), marshal: roleWorth(rules, h, 'marshal', now) },
+        worth: { regent: roleWorth(rules, h, 'regent', now), marshal: roleWorth(rules, h, 'marshal', now), envoy: heirEnvoyWorth(rules, h, now) },
       };
     }),
     heirNames: rules.heirs.names.filter((n) => !d.heirs.some((h) => h.name === n)),
