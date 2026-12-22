@@ -1,7 +1,7 @@
 import type { TroopCounts } from '../../content/battle/types';
 import type { GameBuildingId, GameRules } from '../../content/game/types';
 import {
-  NO_TROOPS, addTroops, arrivePetitions, completeTraining, completeUpgrade, offlineCapMs, recoverWounded, resolveElapsed, settle, welcomeHeirs,
+  NO_TROOPS, addTroops, arrivePetitions, completeTraining, completeUpgrade, countMission, offlineCapMs, recoverWounded, resolveElapsed, settle, welcomeHeirs,
   type ProductionBonuses,
 } from '../../core/index';
 import type { SaveDocument } from '../save-document';
@@ -45,6 +45,7 @@ export function settleKingdom(
   let d = doc;
   let t = doc.lastSavedUtcMs;
   let credit = creditedMs;
+  let palay = 0;
   let built: SettleKingdomResult['built'] = null;
   let trained: TroopCounts | null = null;
   let healed: TroopCounts = NO_TROOPS;
@@ -53,6 +54,7 @@ export function settleKingdom(
     const r = settle({
       state: d.economy, rules: rules.economy, bonuses, remainderMs: d.settleRemainderMs, elapsedMs: end - t, creditedMs: c,
     });
+    palay += r.palayProduced;
     d = { ...d, economy: r.state, settleRemainderMs: r.remainderMs };
     credit -= c;
     t = end;
@@ -74,7 +76,7 @@ export function settleKingdom(
   passTo(nowUtcMs);
   d = welcomeHeirs(rules, arrivePetitions(rules, d, nowUtcMs), nowUtcMs);
   return {
-    document: { ...d, lastSavedUtcMs: nowUtcMs }, elapsedMs, creditedMs, clockWentBackwards: false, built, trained, healed,
+    document: { ...countMission(rules, d, 'collect', palay), lastSavedUtcMs: nowUtcMs }, elapsedMs, creditedMs, clockWentBackwards: false, built, trained, healed,
     petitions: d.court.waiting - doc.court.waiting,
   };
 }

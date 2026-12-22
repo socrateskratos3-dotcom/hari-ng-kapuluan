@@ -1,6 +1,7 @@
 import type { ResourceId } from '../../content/economy/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
+import { countMission } from './missions';
 import { buildingLevel, earn, kingdomLevel, shortfall, type GameState, type Outcome, type Refusal } from './state';
 
 const MINUTE_MS = 60_000;
@@ -46,7 +47,7 @@ export function startUpgrade<G extends GameState>(rules: GameRules, s: G, id: Ga
     building: id, toLevel, paid, startUtcMs: nowUtcMs,
     endUtcMs: nowUtcMs + (instant ? 0 : upgradeTimeMs(rules, id, toLevel)),
   };
-  const next = { ...s, economy, builder };
+  const next = { ...countMission(rules, s, 'upgrade', 1), economy, builder };
   return { ok: true, state: instant ? completeUpgrade(rules, next) : next };
 }
 

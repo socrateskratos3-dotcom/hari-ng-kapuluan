@@ -166,3 +166,6 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 .person.new { box-shadow: 0 0 0 2px var(--gold), 0 0 18px #f3cd6680; }
 .reveal { position: relative; animation: reveal .7s ease-out; } .reveal .rare { position: absolute; left: 12px; bottom: 14px; font-size: 15px; }
 @keyframes reveal { from { opacity: 0; transform: scale(.94); filter: brightness(2.2); } }
+.missions { display: grid; gap: 12px; } .mission { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 12px; align-items: center; } .mission .btn { width: 100%; padding-inline: 6px; } .mission.over { opacity: .65; }
+.mission small { color: var(--text); } .mission .row small { white-space: nowrap; } .tick { position: relative; justify-self: center; display: grid; }
+.stars { color: var(--gold); font-size: 20px; letter-spacing: 2px; } .stars i { color: #3d5488; font-style: normal; }

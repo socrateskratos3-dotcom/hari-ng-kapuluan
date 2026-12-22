@@ -2,14 +2,15 @@ import type { BuildingId, ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
 import type { Aptitude } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
+import type { MissionId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  APTITUDES, TROOP_TYPES, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. */
-export const SAVE_SCHEMA_VERSION = 14;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. */
+export const SAVE_SCHEMA_VERSION = 15;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -73,7 +74,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, missions, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -92,8 +93,9 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
       !army.wounded.every((w) => isRec(w) && isTroops(w.troops) && isTime(w.readyUtcMs))) return fail('army');
   const g = raw as unknown as GameState;
   if (troopTotal(g.army.available) + troopTotal(woundedTotal(g)) !== economy.troops) return fail('troop total');
-  if (!isRec(inventory) || !isCount(inventory.panawagan) || !isCount(inventory.aralSmall) ||
-      inventory.panawagan > rules.rewards.panawaganCap) return fail('inventory');
+  if (!isRec(inventory) || !(['panawagan', 'aralSmall', 'aralMedium', 'aralLarge', 'husay', 'perlas'] as const).every((k) => isCount(inventory[k])) ||
+     
+      (inventory.panawagan as number) > rules.rewards.panawaganCap) return fail('inventory');
   if (!Array.isArray(stageStars) || stageStars.length !== rules.battle.stages.length ||
       !stageStars.every((v, i) => isCount(v) && v <= 3 && (v === 0 || i === 0 || (stageStars[i - 1] as number) > 0))) return fail('stageStars');
   if (!isRec(flags) || typeof flags.founderSalvageGranted !== 'boolean' || typeof flags.firstMusterUsed !== 'boolean') return fail('flags');
@@ -103,12 +105,23 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
       !isCount(court.waiting) || court.waiting > maxWaiting || (court.nextPetitionUtcMs !== null && !isTime(court.nextPetitionUtcMs)) ||
       (court.waiting === maxWaiting && court.nextPetitionUtcMs !== null)) return fail('court');
   const u = rules.summon;
+  const ids = Object.keys(rules.heroes.roster) as HeroId[];
+  if (!isRec(heroStars) || Object.keys(heroStars).length !== ids.length || !ids.every((id) => { const v = heroStars[id]; return isCount(v) && v >= 1 && v <= rules.heroStars.cost.length + 1; })) return fail('heroStars');
+  const spent = ids.reduce((sum, id) => sum + starSpent(rules, heroStars[id] as number), 0);
   if (!isRec(summon) || !Array.isArray(summon.called) || new Set(summon.called).size !== summon.called.length ||
       !summon.called.every((h) => typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && rules.heroes.roster[h as HeroId].joinsAfterStage === null) ||
       !isCount(summon.total) || !isCount(summon.sinceDakila) || summon.sinceDakila >= u.dakilaPity || !isCount(summon.sinceAlamat) || summon.sinceAlamat >= u.alamatPity ||
       summon.sinceDakila > summon.sinceAlamat || summon.sinceAlamat > summon.total || typeof summon.choiceUsed !== 'boolean' || (summon.choiceUsed && summon.total < u.choiceAfter) ||
-      summon.fragments !== (summon.total + (summon.choiceUsed ? 1 : 0) - summon.called.length) * u.duplicateFragments ||
+      !isCount(summon.fragments) || summon.fragments + spent !== (summon.total + (summon.choiceUsed ? 1 : 0) - summon.called.length) * u.duplicateFragments ||
       !isCount(summon.seed) || summon.seed > 0xffffffff) return fail('summon');
+  if (!ids.every((id) => heroStars[id] === 1 || heroJoined(rules.heroes, g, id))) return fail('heroStars');
+  const { pool, perDay, chests, pointsEach } = rules.missions;
+  if (!isRec(missions) || !Array.isArray(missions.list) || !Array.isArray(missions.chests) || !isCount(missions.seed) || missions.seed > 0xffffffff ||
+      ![0, perDay].includes(missions.list.length) || !missions.list.every((m) => isRec(m) && typeof m.id === 'string' && Object.hasOwn(pool, m.id) &&
+        typeof m.progress === 'number' && m.progress >= 0 && m.progress <= pool[m.id as MissionId].target && typeof m.claimed === 'boolean' &&
+        (!m.claimed || m.progress === pool[m.id as MissionId].target)) || new Set(missions.list.map((m) => (m as { id: string }).id)).size !== missions.list.length) return fail('missions');
+  const points = missions.list.filter((m) => (m as { claimed: boolean }).claimed).length * pointsEach;
+  if (new Set(missions.chests).size !== missions.chests.length || !missions.chests.every((c) => chests.some((x) => x.at === c) && (c as number) <= points)) return fail('missions');
   if (!isRec(posts) || !isRec(posts.seats) || (posts.lastFreeUtcMs !== null && !isTime(posts.lastFreeUtcMs))) return fail('posts');
   const seated = Object.entries(posts.seats);
   if (seated.length > seatCount(rules.heroes, g) || new Set(seated.map(([, h]) => h)).size !== seated.length ||
@@ -132,13 +145,13 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
         (!arrived(rules, g, id) && (b.trust !== 0 || b.scenes !== 0 || b.meals !== 0 || b.lastMetUtcMs !== null || b.status !== 'guest'))) return fail('consorts');
   }
   const r = rules.heirs;
-  const points = (v: unknown, max: number): boolean => isRec(v) && APTITUDES.every((a: Aptitude) => isCount(v[a]) && v[a] <= max);
+  const inRange = (v: unknown, max: number): boolean => isRec(v) && APTITUDES.every((a: Aptitude) => isCount(v[a]) && v[a] <= max);
   if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail('stageStars');
   if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail('heirs');
   for (const h of heirs) {
-    if (!isRec(h) || (h.name !== null && !r.names.includes(h.name as string)) || !isTime(h.bornUtcMs) || !points(h.born, 100) ||
+    if (!isRec(h) || (h.name !== null && !r.names.includes(h.name as string)) || !isTime(h.bornUtcMs) || !inRange(h.born, 100) ||
         (h.parent !== null && !(typeof h.parent === 'string' && Object.hasOwn(rules.consorts.people, h.parent))) ||
-        !points(h.taughtMs, r.maxTaught * r.lessonMs) ||
+        !inRange(h.taughtMs, r.maxTaught * r.lessonMs) ||
         (h.role !== null && !(typeof h.role === 'string' && Object.hasOwn(r.roles, h.role)))) return fail('heir');
     if (h.role !== null && heirStage(rules, h as unknown as GameState['heirs'][number], lastSavedUtcMs as number) !== 'adult') return fail('heir role');
     if (h.tutor !== null) {

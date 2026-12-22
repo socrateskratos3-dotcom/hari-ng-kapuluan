@@ -1,4 +1,5 @@
 // Data definitions only (no logic). Values and sources are in ./rules.ts.
+import type { MissionRules } from './missions';
 import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
 import type { HeirRules } from '../court/heirs';
@@ -58,7 +59,7 @@ export interface GameRules {
     readonly maxLevel: number;
     readonly levelsPerKL: number;
     /** XP from one Small Aral. */
-    readonly aralSmall: number;
+    readonly aralSmall: number; readonly aralMedium: number; readonly aralLarge: number;
     readonly firstClear: readonly [base: number, perStage: number];
   };
   /** Daily Sweep Allowance; `resources` and `heroXp` are fractions of the first-win reward. */
@@ -67,6 +68,9 @@ export interface GameRules {
     readonly resources: number; readonly heroXp: number;
   };
   readonly startPanawagan: number;
+  /** Fragments for stars 2 to 5, and what each star adds to every attribute. */
+  readonly heroStars: { readonly cost: readonly number[]; readonly bonus: number };
+  readonly missions: MissionRules;
   readonly summon: {
     readonly rates: Readonly<Record<HeroRarity, number>>;
     /** The latest summon that brings a Dakila or better, and an Alamat. */

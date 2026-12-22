@@ -5,11 +5,12 @@ import type { ConsortId, Scene } from '../content/court/consorts';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroClass, HeroId, HeroRarity, PostBonus } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
+import type { ChestReward, MissionId } from '../content/game/missions';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -47,6 +48,7 @@ export interface KingdomView {
     /** Chosen to fight beside the leader. */
     readonly lieutenant: boolean;
     readonly level: number; readonly levelCap: number;
+    readonly star: number; readonly maxStar: number; /** Fragments for the next star; null = highest. */ readonly starCost: number | null; readonly starBonus: number;
     /** XP into this level, and what the next one needs. */
     readonly xp: number; readonly xpNeeded: number;
     /** Small Aral needed for the next level and for the level cap; 0 = at the cap. */
@@ -59,6 +61,13 @@ export interface KingdomView {
     readonly dakilaIn: number; readonly alamatIn: number;
     readonly choice: { readonly after: number; readonly left: number; readonly used: boolean };
     readonly fragments: number; readonly duplicateFragments: number; readonly maxAtOnce: number;
+  };
+  readonly missions: {
+    readonly unlockKL: number; readonly points: number; readonly pointsEach: number; readonly resetSeconds: number;
+    readonly list: readonly { readonly id: MissionId; readonly progress: number; readonly target: number; readonly done: boolean; readonly claimed: boolean }[];
+    readonly chests: readonly { readonly at: number; readonly reward: ChestReward; readonly state: 'locked' | 'ready' | 'open' }[];
+    /** Things to claim now. */
+    readonly ready: number;
   };
   /** Rewarded repeat wins left, and when more come. */
   readonly repeat: { readonly left: number; readonly perDay: number; readonly max: number; readonly resetSeconds: number };
@@ -160,6 +169,14 @@ function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomVie
     aralToNext: level < levelCap ? aralFor(rules, d, id, level + 1) : 0, aralToCap: aralFor(rules, d, id, levelCap), skill: a ? { id: a.id, effect: skillEffect(rules.battle.activeSkills[a.id].base, a.rarityScale, a.level, rules.battle.skillLevelGrowth) } : null };
 }
 
+function missionsView(rules: GameRules, d: SaveDocument, resetSeconds: number): KingdomView['missions'] {
+  const { unlockKL, pointsEach, pool, chests } = rules.missions;
+  const points = missionPoints(rules, d);
+  const list = d.missions.list.map((m) => ({ ...m, target: pool[m.id].target, done: m.progress >= pool[m.id].target }));
+  const boxes = chests.map((c) => ({ ...c, state: d.missions.chests.includes(c.at) ? 'open' as const : points >= c.at ? 'ready' as const : 'locked' as const }));
+  return { unlockKL, points, pointsEach, resetSeconds, list, chests: boxes, ready: list.filter((m) => m.done && !m.claimed).length + boxes.filter((c) => c.state === 'ready').length };
+}
+
 export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
   const now = d.lastSavedUtcMs;
   const make = productionPerHour(rules.economy, d.economy, productionBonuses(rules, d, now));
@@ -205,9 +222,11 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       choice: { after: rules.summon.choiceAfter, left: Math.max(0, rules.summon.choiceAfter - d.summon.total), used: d.summon.choiceUsed },
       fragments: d.summon.fragments, duplicateFragments: rules.summon.duplicateFragments, maxAtOnce: rules.summon.maxAtOnce,
     },
+    missions: missionsView(rules, d, secondsLeft(nextResetUtcMs(rules, d.sweep), now)),
     repeat: { left: d.sweep.bank, perDay: rules.repeat.perDay, max: rules.repeat.bankMax, resetSeconds: secondsLeft(nextResetUtcMs(rules, d.sweep), now) },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
-      id, heroClass: rules.heroes.roster[id].heroClass, rarity: rules.heroes.roster[id].rarity, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
+      id, heroClass: rules.heroes.roster[id].heroClass, rarity: rules.heroes.roster[id].rarity,
+      star: d.heroStars[id], maxStar: rules.heroStars.cost.length + 1, starCost: starCost(rules, d.heroStars[id]), starBonus: rules.heroStars.bonus, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
     })),
     posts: {
       seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,

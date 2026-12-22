@@ -1,4 +1,4 @@
-import type { ActiveSkillId, PassiveSkillId, Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { Granted, ItemId, ActiveSkillId, PassiveSkillId, Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
 export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
   palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
@@ -107,9 +107,12 @@ export function refusalText(r: Refusal): string {
     case 'SWEEP_LOCKED': return 'Win this stage with three stars to sweep it.';
     case 'NO_ATTEMPTS': return 'No repeat rewards left today.';
     case 'NOT_ENOUGH_TOKENS': return 'You do not have enough Panawagan Tokens.';
+    case 'NOT_READY': return 'That is not ready to claim.';
+    case 'MAX_STAR': return 'This hero already has every star.';
+    case 'NOT_ENOUGH_FRAGMENTS': return 'You do not have enough Alaala Fragments.';
     case 'CHOICE_LOCKED': return 'That choice is not open now.';
     case 'HERO_AT_CAP': return `Heroes can reach level ${r.amount} at most until Bahay-Hari is upgraded.`;
-    case 'NOT_ENOUGH_ARAL': return 'You do not have enough Small Aral.';
+    case 'NOT_ENOUGH_ARAL': return 'You do not have enough Aral.';
     case 'ROLE_TAKEN': return 'Another heir already has this role.';
     case 'OVER_ARMY_CAP': return `You can send ${r.amount} troops at most.`;
   }
@@ -119,7 +122,17 @@ export const EFFECT: Record<EffectName, readonly [label: string, unit: string]> 
   offlineHours: ['Works while you are away', ' h'], armyCap: ['Largest army', ''], trainingSpeed: ['Faster training', '%'],
   dangalCap: ['Dangal you can hold', ''], kingdomLevel: ['Kingdom Level', ''],
 };
+const ITEM: Record<ItemId, readonly [one: string, many: string]> = {
+  panawagan: ['Panawagan Token', 'Panawagan Tokens'], aralSmall: ['Small Aral', 'Small Aral'], aralMedium: ['Medium Aral', 'Medium Aral'],
+  aralLarge: ['Large Aral', 'Large Aral'], husay: ['Husay Token', 'Husay Tokens'], perlas: ['Perlas', 'Perlas'],
+};
+export const rewardText = (r: { readonly resources: Cost; readonly items: Granted['items'] }): string => [
+  ...(Object.entries(r.resources) as [ResourceId, number][]).filter(([, n]) => n >= 1).map(([k, n]) => `${num(n)} ${RES[k][0]}`),
+  ...(Object.entries(r.items) as [ItemId, number][]).filter(([, n]) => n > 0).map(([k, n]) => `${n} ${ITEM[k][n === 1 ? 0 : 1]}`),
+].join(', ');
+
 export function noticeText(n: Notice): string {
+  if (n.type === 'chests') return `Yesterday’s mission chests: ${rewardText(n.granted)}`;
   if (n.type === 'heirBorn') return 'An heir has come to your family';
   if (n.type === 'heirGrown') return `${n.name ?? 'Your heir'} is now ${{ infant: 'an infant', child: 'a child', youth: 'a youth', adult: 'an adult' }[n.stage]}`;
   if (n.type === 'petition') return 'A petitioner waits in the throne room';

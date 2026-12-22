@@ -5,7 +5,7 @@ import { appoint, aralFor, armyCap, commanderFor, fightStage, heroLevel, heroLev
 import { G, T0, army, fresh, harness, levels, repo, rich, upgrade, withTroops, won } from '../fixtures/game';
 
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
-const d: SaveDocument = { ...rich(withTroops(levels(fresh(), { bahayHari: 2 }, 1), army(60, 60))), stageStars: won(1, 1), inventory: { panawagan: 3, aralSmall: 30 } };
+const d: SaveDocument = { ...rich(withTroops(levels(fresh(), { bahayHari: 2 }, 1), army(60, 60))), stageStars: won(1, 1), inventory: { ...fresh().inventory, aralSmall: 30 } };
 const withXp = (s: SaveDocument, xp: number): SaveDocument => ({ ...s, heroXp: { ...s.heroXp, bagwis: xp } });
 
 describe('hero leveling (SYS §10)', () => {
@@ -43,7 +43,7 @@ describe('Small Aral', () => {
     expect(code(useAral(G, d, 'habagat', 1))).toBe('HERO_ABSENT');
     expect(code(useAral(G, d, 'toString' as never, 1))).toBe('HERO_ABSENT');
     for (const n of [0, -1, 1.5, NaN]) expect(code(useAral(G, d, 'bagwis', n))).toBe('INVALID_AMOUNT');
-    expect(code(useAral(G, { ...d, inventory: { panawagan: 3, aralSmall: 1 } }, 'bagwis', 2))).toBe('NOT_ENOUGH_ARAL');
+    expect(code(useAral(G, { ...d, inventory: { ...fresh().inventory, aralSmall: 1 } }, 'bagwis', 2))).toBe('NOT_ENOUGH_ARAL');
     const most = aralFor(G, { ...d, ...levels(d, { bahayHari: 1 }) }, 'bagwis', 5);
     const kl1 = levels(d, { bahayHari: 1 });
     expect(code(useAral(G, kl1, 'bagwis', most + 1))).toBe('HERO_AT_CAP');

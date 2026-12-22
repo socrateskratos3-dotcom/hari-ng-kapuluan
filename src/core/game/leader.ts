@@ -8,7 +8,7 @@ import type { GameState, Outcome } from './state';
 
 export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup; readonly passives: readonly PassiveSetup[] }
 
-/** SYS §9 attributes at the hero's level and star 1, and the SYS §11 skills at skill level 1: active from the start, passive from level 10. */
+/** SYS §9 attributes at the hero's level and stars, and the SYS §11 skills at skill level 1: active from the start, passive from level 10. */
 export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Commander {
   const r = rules.heroes;
   const { heroClass, rarity } = r.roster[id];
@@ -16,7 +16,7 @@ export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Comman
   const { primary, secondary, skillScale } = r.attributes[rarity];
   const at = (k: keyof Attributes): number => {
     const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;
-    return base + growth * (level - 1);
+    return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1));
   };
   const skill = r.active[heroClass];
   return {

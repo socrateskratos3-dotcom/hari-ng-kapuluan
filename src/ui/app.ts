@@ -1,11 +1,12 @@
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type BattleReport, type Called, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type BattleReport, type Called, type MissionId, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
 import { preloadBattle } from './art';
+import { missionsSheet } from './screens/missions';
 import { calledSheet, summonSheet } from './screens/summon';
 import { button, icon, note } from './components/parts';
 import { morph } from './components/morph';
@@ -19,7 +20,7 @@ import {
 import { heirSheet } from './screens/heirs';
 import { postSheet, postsSheet } from './screens/posts';
 import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
-import { BLD, HERO, noticeText, refusalText, span } from './text';
+import { BLD, HERO, noticeText, rewardText, refusalText, span } from './text';
 
 type Tab = 'court' | 'kingdom' | 'heroes' | 'consorts' | 'campaign' | 'more';
 type Ask = 'cancel' | 'import' | 'reset' | 'reset2';
@@ -30,7 +31,7 @@ type Layer =
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell }
   | { readonly kind: 'heir'; readonly index: number } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
-  | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
+  | { readonly kind: 'missions' } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
@@ -120,7 +121,7 @@ export class App {
   }
 
   private act(action: string, el: HTMLElement): void {
-    const [name = '', a = '', b = ''] = action.split(':');
+    const [name = '', a = '', b = '', c = 'small'] = action.split(':');
     this.toast = null;
     switch (name) {
       case 'tab': this.home(a as Tab); this.root.querySelector('main')?.scrollTo(0, 0); break;
@@ -137,10 +138,15 @@ export class App {
       case 'appoint': if (this.did(this.game.appoint(a as GameBuildingId, b as HeroId), `${HERO[b as HeroId]} now looks after ${BLD[a as GameBuildingId][0]}`)) this.layers.pop(); break;
       case 'recall': if (this.did(this.game.recall(a as GameBuildingId), 'The post is empty again')) this.layers.pop(); break;
       case 'aral': {
-        const r = this.game.useAral(a as HeroId, Number(b));
+        const r = this.game.useAral(a as HeroId, Number(b), c as AralSize);
         this.did(r, r.ok ? `${HERO[a as HeroId]} is now level ${r.level}` : undefined);
         break;
       }
+      case 'star': { const r = this.game.promote(a as HeroId); this.did(r, r.ok ? `${HERO[a as HeroId]} now has ${r.star} stars` : undefined); break; }
+      case 'missions': this.open({ kind: 'missions' }); break;
+      case 'claim': this.did(this.game.claimMission(a as MissionId), '20 points'); break;
+      case 'chest': { const r = this.game.claimChest(Number(a)); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'nothing. Your storage is full'}` : undefined); break; }
+      case 'claim-all': { const r = this.game.claimAll(); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'mission points'}` : undefined); break; }
       case 'summons': if (this.top()?.kind === 'called') this.layers.pop(); if (this.top()?.kind !== 'summon') this.open({ kind: 'summon' }); break;
       case 'summon': {
         const r = this.game.summon(Number(a));
@@ -306,9 +312,12 @@ export class App {
     el.setAttribute('disabled', '');
     try {
       await this.game.importSave(await file.text());
-      this.home('court');
+      this.tab = 'court';
+      this.chapter = null;
+      this.layers = [];
       this.say('Your copy is loaded');
       this.welcome();
+      this.syncHistory(); // only now: leaving the entry first would close the welcome message
     } catch {
       this.say('That file is damaged or is not a save from this game. Nothing was changed.');
     }
@@ -370,6 +379,7 @@ export class App {
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
     else if (top?.kind === 'person') sheet = personSheet(v, top.id);
     else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
+    else if (top?.kind === 'missions') sheet = missionsSheet(v);
     else if (top?.kind === 'summon') sheet = summonSheet(v);
     else if (top?.kind === 'called') sheet = calledSheet(v, top.called);
     else if (top?.kind === 'posts') sheet = postsSheet(v);

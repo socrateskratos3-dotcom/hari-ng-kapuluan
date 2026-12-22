@@ -23,6 +23,8 @@ export interface SettleResult {
   readonly remainderMs: number;
   /** Number of full economy steps applied. */
   readonly economySteps: number;
+  /** Palay harvested, before food is eaten and without what storage could not hold (SYS §24). */
+  readonly palayProduced: number;
 }
 
 interface Ctx {
@@ -93,7 +95,13 @@ export function settle(input: SettleInput): SettleResult {
   const steps = Math.floor(total / rules.stepMs);
   const dt = rules.stepMs / MS_PER_HOUR;
   let s = input.state;
-  for (let i = 0; i < steps; i++) s = economyStep(s, dt, ctx);
+  let palayProduced = 0;
+  for (let i = 0; i < steps; i++) {
+    const made = productionPerHour(rules, s, ctx.bonuses).palay * dt;
+    const net = s.resources.palay + made - consumptionPerHour(rules, s) * dt;
+    palayProduced += Math.max(0, made - Math.max(0, net - Math.max(ctx.cap.palay, s.resources.palay)));
+    s = economyStep(s, dt, ctx);
+  }
 
   const tailMs = elapsedMs - creditedMs;
   const tailSteps = Math.floor(tailMs / rules.stepMs);
@@ -101,5 +109,5 @@ export function settle(input: SettleInput): SettleResult {
   const tailRest = tailMs - tailSteps * rules.stepMs;
   if (tailRest > 0) s = growthOnlyStep(s, tailRest / MS_PER_HOUR, ctx);
 
-  return { state: s, remainderMs: total - steps * rules.stepMs, economySteps: steps };
+  return { state: s, remainderMs: total - steps * rules.stepMs, economySteps: steps, palayProduced };
 }

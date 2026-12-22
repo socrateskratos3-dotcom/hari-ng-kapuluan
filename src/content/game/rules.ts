@@ -4,6 +4,7 @@ import { HEIR_RULES } from '../court/heirs';
 import { COURT_RULES } from '../court/petitions';
 import { ECONOMY_RULES } from '../economy/rules';
 import { HERO_RULES } from '../heroes/roster';
+import { MISSION_RULES } from './missions';
 import type { GameRules } from './types';
 
 const b = (unlockKL: number, palay: number, kahoy: number, bakal: number, ginto: number) =>
@@ -49,8 +50,10 @@ export const GAME_RULES: GameRules = {
   rewards: { // SYS §17 first clear
     ginto: [80, 30], palayKahoy: [60, 25], aralBase: 2, aralStageDivisor: 3, panawagan: 1, bossPanawagan: 10, panawaganCap: 999,
   },
-  heroXp: { curve: [40, 1.5], maxLevel: 50, levelsPerKL: 5, aralSmall: 100, firstClear: [50, 20] }, // SYS §10
+  heroXp: { curve: [40, 1.5], maxLevel: 50, levelsPerKL: 5, aralSmall: 100, aralMedium: 500, aralLarge: 2500, firstClear: [50, 20] }, // SYS §10
   repeat: { perDay: 10, bankMax: 20, resetHour: 4, resources: 0.4, heroXp: 0.25 }, // SYS §17, §27
   startPanawagan: 3, // SYS §4
+  heroStars: { cost: [10, 20, 40, 80], bonus: 0.1 }, // SYS §9, §10
+  missions: MISSION_RULES,
   summon: { rates: { karaniwan: 0.6, bihira: 0.28, dakila: 0.1, alamat: 0.02 }, dakilaPity: 20, alamatPity: 80, choiceAfter: 120, duplicateFragments: 10, maxAtOnce: 10 }, // SYS §8
 };

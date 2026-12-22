@@ -1,5 +1,6 @@
 import type { HeroId } from '../../content/heroes/roster';
 import type { GameRules } from '../../content/game/types';
+import { countMission } from './missions';
 import { heroJoined } from './posts';
 import { kingdomLevel, type GameState, type Outcome } from './state';
 
@@ -22,17 +23,21 @@ export function heroLevel(rules: GameRules, s: GameState, id: HeroId): number {
 }
 export const addHeroXp = <S extends GameState>(s: S, id: HeroId, xp: number): S => ({ ...s, heroXp: { ...s.heroXp, [id]: s.heroXp[id] + xp } });
 
-/** How many Small Aral this hero needs to reach `level`. */
-export const aralFor = (rules: GameRules, s: GameState, id: HeroId, level: number): number =>
-  Math.max(0, Math.ceil((xpAt(rules, level) - s.heroXp[id]) / rules.heroXp.aralSmall));
+export type AralSize = 'small' | 'medium' | 'large';
+const ARAL = { small: 'aralSmall', medium: 'aralMedium', large: 'aralLarge' } as const;
+/** How many Aral of this size the hero needs to reach `level`. */
+export const aralFor = (rules: GameRules, s: GameState, id: HeroId, level: number, size: AralSize = 'small'): number =>
+  Math.max(0, Math.ceil((xpAt(rules, level) - s.heroXp[id]) / rules.heroXp[ARAL[size]]));
 
-/** Spends Small Aral on a hero. None can be used beyond what reaches the level cap. */
-export function useAral<S extends GameState>(rules: GameRules, s: S, id: HeroId, count: number): Outcome<S, { readonly level: number }> {
+/** Spends Aral on a hero. None can be used beyond what reaches the level cap. */
+export function useAral<S extends GameState>(rules: GameRules, s: S, id: HeroId, count: number, size: AralSize = 'small'): Outcome<S, { readonly level: number }> {
   if (!Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, s, id)) return { ok: false, code: 'HERO_ABSENT' };
   if (!Number.isSafeInteger(count) || count < 1) return { ok: false, code: 'INVALID_AMOUNT' };
+  if (!Object.hasOwn(ARAL, size)) return { ok: false, code: 'INVALID_AMOUNT' };
+  const item = ARAL[size];
   const cap = heroLevelCap(rules, s);
-  if (count > aralFor(rules, s, id, cap)) return { ok: false, code: 'HERO_AT_CAP', amount: cap };
-  if (count > s.inventory.aralSmall) return { ok: false, code: 'NOT_ENOUGH_ARAL' };
-  const state = addHeroXp({ ...s, inventory: { ...s.inventory, aralSmall: s.inventory.aralSmall - count } }, id, count * rules.heroXp.aralSmall);
+  if (count > aralFor(rules, s, id, cap, size)) return { ok: false, code: 'HERO_AT_CAP', amount: cap };
+  if (count > s.inventory[item]) return { ok: false, code: 'NOT_ENOUGH_ARAL' };
+  const state = addHeroXp(countMission(rules, { ...s, inventory: { ...s.inventory, [item]: s.inventory[item] - count } }, 'aral', 1), id, count * rules.heroXp[item]);
   return { ok: true, state, level: heroLevel(rules, state, id) };
 }

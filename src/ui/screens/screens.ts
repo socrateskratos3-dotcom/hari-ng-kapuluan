@@ -30,6 +30,7 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   if (v.army.firstMuster && troopTotal(v.army.available) === 0) return ['Call the first muster: 40 Bantay and 40 Talim.', 'army', 'Train'];
   if ((v.stages[0]?.stars ?? 0) === 0 && troopTotal(v.army.available) > 0) return ['Your troops are ready. Face the first raiders.', 'tab:campaign', 'March'];
   if (v.kingdomLevel === 1 && v.buildings.every((b) => b.secondsLeft === null)) return ['Raise Bahay-Hari to level 2 to unlock the Minahan.', 'building:bahayHari', 'View'];
+  if (v.missions.ready > 0) return ['You finished a daily mission. Your reward is waiting.', 'missions', 'Claim'];
   return null;
 }
 

@@ -16,10 +16,10 @@ export function summonSheet(v: KingdomView): [string, string] {
   return ['Call heroes', `<div class="row"><span>Panawagan Tokens</span><b>${have}</b></div>
     ${left.length === 0 ? note('good', 'Every hero who can be called has joined you. More calls give Alaala Fragments only.') : ''}
     <div class="pair">${button('Call 1', 'summon:1', { kind: 'primary', off: have < 1 })}${button(`Call ${s.maxAtOnce}`, `summon:${s.maxAtOnce}`, { off: have < s.maxAtOnce })}</div>
-    <p class="sub">One token calls one hero. Tokens come from campaign stages. They cannot be bought.</p>
+    <p class="sub">One token calls one hero. Tokens come from campaign stages and daily missions. They cannot be bought.</p>
     <section class="panel"><b class="gold">Chances for each call</b>${rows}</section>
     <section class="panel"><b class="gold">Guarantees</b><div class="row"><span>Dakila or better within</span><b>${s.dakilaIn} ${s.dakilaIn === 1 ? 'call' : 'calls'}</b></div><div class="row"><span>Alamat within</span><b>${s.alamatIn} ${s.alamatIn === 1 ? 'call' : 'calls'}</b></div>${choice}</section>
-    <section class="panel"><div class="row"><span>Alaala Fragments</span><b>${s.fragments}</b></div><p class="sub">Calling a hero you already have gives ${s.duplicateFragments} Fragments. They have no use in this version yet.</p></section>`];
+    <section class="panel"><div class="row"><span>Alaala Fragments</span><b>${s.fragments}</b></div><p class="sub">Calling a hero you already have gives ${s.duplicateFragments} Fragments. Use them on a hero’s page to raise stars.</p></section>`];
 }
 
 /** Who answered the last call. */

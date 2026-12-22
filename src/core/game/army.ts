@@ -9,6 +9,7 @@ import type { BattleResult, SideSetup } from '../battle/types';
 import { roleBonus } from './heirs';
 import { addHeroXp, heroLevel } from './hero-level';
 import { commanderFor, heroBusy, lieutenantsReady } from './leader';
+import { countMission } from './missions';
 import { postBonuses } from './posts';
 import {
   NO_TROOPS, addTroops, buildingLevel, earn, kingdomLevel, shortfall, troopTotal,
@@ -50,7 +51,7 @@ export function startTraining<G extends GameState>(
   const economy = trySpend(s.economy, cost);
   if (!economy) return { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing: shortfall(s.economy, cost) ?? {} };
   const endUtcMs = nowUtcMs + (muster ? 0 : trainingTimeMs(rules, troops, buildingLevel(s, 'sanayan'), postBonuses(rules, s).trainingTime));
-  const next = { ...s, economy, training: { troops, startUtcMs: nowUtcMs, endUtcMs } };
+  const next = { ...countMission(rules, s, 'train', troopTotal(troops)), economy, training: { troops, startUtcMs: nowUtcMs, endUtcMs } };
   return { ok: true, state: muster ? completeTraining({ ...next, flags: { ...s.flags, firstMusterUsed: true } }) : next };
 }
 
@@ -164,11 +165,11 @@ export function fightStage<G extends GameState>(
     reward = { resources: credited, aralSmall: r.aralSmall, panawagan, heroXp: r.heroXp };
     state = {
       ...party.reduce((g, id) => addHeroXp(g, id, r.heroXp), state), economy, sweep: { ...s.sweep, bank: s.sweep.bank - (best > 0 ? 1 : 0) },
-      inventory: { panawagan: s.inventory.panawagan + panawagan, aralSmall: s.inventory.aralSmall + r.aralSmall },
+      inventory: { ...s.inventory, panawagan: s.inventory.panawagan + panawagan, aralSmall: s.inventory.aralSmall + r.aralSmall },
     };
   }
   state = {
-    ...state,
+    ...countMission(rules, state, 'win', result.stars > 0 ? 1 : 0),
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };

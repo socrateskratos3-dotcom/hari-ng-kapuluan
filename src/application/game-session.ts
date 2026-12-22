@@ -3,9 +3,10 @@ import type { ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
 import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
+import type { MissionId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshSweep, sweepStage, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -26,6 +27,8 @@ export interface WelcomeBack {
   readonly healed: number;
   readonly petitions: number;
   readonly family: readonly Notice[];
+  /** Chests given at the daily reset. */
+  readonly owed: Granted | null;
 }
 export type SaveStatus =
   | { readonly state: 'saved'; readonly atUtcMs: number } | { readonly state: 'saving' } | { readonly state: 'failed' };
@@ -33,7 +36,7 @@ export type StartStatus =
   | { readonly status: 'ready' } | { readonly status: 'recovery_required' } | { readonly status: 'unsupported_version' };
 export type Notice = { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
   | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
-  | { readonly type: 'petition' } | { readonly type: 'heirBorn' }
+  | { readonly type: 'chests'; readonly granted: Granted } | { readonly type: 'petition' } | { readonly type: 'heirBorn' }
   | { readonly type: 'heirGrown'; readonly name: string | null; readonly stage: HeirStage };
 
 export interface SessionDeps {
@@ -93,7 +96,8 @@ export class GameSession {
   private settleTo(now: number, offline: boolean): void {
     const before = this.document;
     const r = settleKingdom(before, now, this.d.rules, productionBonuses(this.d.rules, before, before.lastSavedUtcMs));
-    this.doc = refreshSweep(this.d.rules, r.document, r.document.lastSavedUtcMs, offline ? 1 : Infinity);
+    const day = refreshDay(this.d.rules, r.document, r.document.lastSavedUtcMs, offline ? 1 : Infinity);
+    this.doc = day.state;
     if (r.clockWentBackwards) this.clockWarning = true;
     const family = this.familyNews(before, r.document);
     if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
@@ -101,13 +105,14 @@ export class GameSession {
         .map((k) => [k, r.document.economy.resources[k] - before.economy.resources[k]])) as Record<ResourceId, number>;
       this.welcome = {
         awayMs: r.elapsedMs, creditedMs: r.creditedMs, change, built: r.built, trained: r.trained, healed: troopTotal(r.healed),
-        petitions: r.petitions, family,
+        petitions: r.petitions, family, owed: day.owed,
       };
       return;
     }
     if (r.built) this.notices.push({ type: 'built', ...r.built });
     if (r.trained) this.notices.push({ type: 'trained', count: troopTotal(r.trained) });
     this.notices.push(...family);
+    if (day.owed) this.notices.push({ type: 'chests', granted: day.owed });
     if (r.petitions > 0) this.notices.push({ type: 'petition' });
     if (troopTotal(r.healed) > 0) this.notices.push({ type: 'healed', count: troopTotal(r.healed) });
   }
@@ -196,7 +201,11 @@ export class GameSession {
   setLeader(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => setLeader(this.d.rules, s, hero)); }
   summon(count: number): Refusal | { ok: true; called: readonly Called[] } { return this.commit((s) => summonHeroes(this.d.rules, s, count)); }
   chooseHero(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => chooseHero(this.d.rules, s, hero)); }
-  useAral(hero: HeroId, count: number): Refusal | { ok: true; level: number } { return this.commit((s) => useAral(this.d.rules, s, hero, count)); }
+  useAral(hero: HeroId, count: number, size: AralSize = 'small'): Refusal | { ok: true; level: number } { return this.commit((s) => useAral(this.d.rules, s, hero, count, size)); }
+  promote(hero: HeroId): Refusal | { ok: true; star: number } { return this.commit((s) => promoteHero(this.d.rules, s, hero)); }
+  claimMission(id: MissionId): Refusal | { ok: true } { return this.commit((s) => claimMission(this.d.rules, s, id)); }
+  claimChest(at: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => claimChest(this.d.rules, s, at)); }
+  claimAll(): Refusal | { ok: true; granted: Granted; chests: number } { return this.commit((s) => claimAll(this.d.rules, s)); }
   setRole(heir: number, role: HeirRole | null): Refusal | { ok: true } { return this.commit((s, now) => setRole(this.d.rules, s, heir, role, now)); }
 
   exportSave(): Promise<string> { this.advance(); return this.d.saves.exportText(this.document); }

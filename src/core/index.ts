@@ -17,3 +17,5 @@ export * from './game/leader';
 export * from './game/hero-level';
 export * from './game/sweep';
 export * from './game/summon';
+export * from './game/hero-star';
+export * from './game/missions';

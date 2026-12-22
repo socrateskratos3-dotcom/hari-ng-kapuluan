@@ -110,7 +110,7 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
     expect(troopTotal(r.state.army.available)).toBe(80 - troopTotal(p.lost));
     expect(woundedTotal(r.state)).toEqual(p.wounded);
     expect(r.state.economy.troops).toBe(80 - troopTotal(p.dead));
-    expect(r.state.inventory).toEqual({ panawagan: 4, aralSmall: 2 });
+    expect(r.state.inventory).toMatchObject({ panawagan: 4, aralSmall: 2 });
     expect(r.state.economy.resources).toMatchObject({ palay: 585, kahoy: 385, ginto: 310 });
     expect(stageUnlocked(G, r.state, 2)).toBe(true);
     const again = fightStage(G, withTroops(r.state, army(200)), { ...order, troops: army(200) }, T0);

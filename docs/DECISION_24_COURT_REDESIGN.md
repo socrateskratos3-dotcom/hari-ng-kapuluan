@@ -81,9 +81,18 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 
 - Six heroes join only by summoning: Alon and Lagud (Bible §14), Rajah Sulayman, Lakandula, Gabriela Silang and Sultan Kudarat (§2).
 - From SYS §8: one token per summon, 60/28/10/2%, Dakila or better within 20, Alamat within 80, one free choice after 120, 10 Alaala Fragments for a copy. No paid summons.
-- PROVISIONAL: the classes and rarities of the four historical heroes; story heroes (Bagwis, Lapu-Lapu, Marikit, Habagat) are not in the summoning pool; up to 10 summons at once; Fragments have no use until hero stars are built; the 5 Ruler XP per summon waits for Ruler Level.
+- PROVISIONAL: the classes and rarities of the four historical heroes; story heroes (Bagwis, Lapu-Lapu, Marikit, Habagat) are not in the summoning pool; up to 10 summons at once; the 5 Ruler XP per summon waits for Ruler Level.
 - Summons use their own saved seed, so reloading cannot change the result. Save version 14.
 - Historical heroes show their record apart from what is imagined, use only their own title, never speak invented words, and are never consorts. The history texts and portraits need consultant review before public release, above all Sultan Kudarat.
+
+### Hero stars and daily missions (PROVISIONAL — NOT CANON where marked)
+
+- Stars follow SYS §9–10: 10/20/40/80 Fragments, +10% to every attribute per star, at most 5.
+- PROVISIONAL deviation: SYS §4 and §22 suggest Fragments belong to one hero each. The game keeps one shared count, so any hero can use any Fragments; otherwise the story heroes, who are never summoned, could not gain stars.
+- Daily missions follow SYS §24 and Decision 15: from Kingdom 2, five missions a day, 20 points each, chests at 20/40/60/80/100, 04:00 reset on the repeat-reward day index, owed rewards given once at the reset.
+- Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other five wait for expeditions, trade, envoys, gear and gifts.
+- Medium and Large Aral work. Husay Tokens and Perlas are counted but have no use yet. The 30 Ruler XP per mission waits for Ruler Level. Weekly missions and the login calendar are not built.
+- Save version 15.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
