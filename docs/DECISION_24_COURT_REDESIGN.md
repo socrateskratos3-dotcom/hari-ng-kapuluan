@@ -1,6 +1,6 @@
 # Decision 24 — Court Redesign
 
-**Status: DIRECTION APPROVED, DETAILS PROPOSED.** The user asked for the redesign, approved the character look ("Use this look"), and with it the planned next step: the throne room, hero and consort screens. Rows marked *Proposed* need approval before implementation. The Game Bible and Systems Specification are not edited yet. Royal judging was then approved ("Save, then build judging"). Court posts followed ("Build court posts"). Courtship rules and heirs are not yet authorized.
+**Status: DIRECTION APPROVED, DETAILS PROPOSED.** The user asked for the redesign, approved the character look ("Use this look"), and with it the planned next step: the throne room, hero and consort screens. Rows marked *Proposed* need approval before implementation. The Game Bible and Systems Specification are not edited yet. Royal judging was then approved ("Save, then build judging"). Court posts followed ("Build court posts"). Courtship followed ("Start courtship"). Heirs are not yet authorized.
 
 ## 1. Direction
 The player is a king who rules from a court: judging petitions, appointing heroes, courting consorts and raising heirs. The genre reference is *Be the King: Judge Destiny*. All art, names, text, screens and numbers must be original.
@@ -47,11 +47,13 @@ New numbers (trust, post bonuses, heir limits with several consorts) are **not s
 Semi-realistic 3D-anime render, warm natural light, waist-up portrait, 2:3. Clothing, weapons and buildings draw on Philippine sources; no Chinese, Japanese, Korean or European costume or architecture. Samples: `art-samples/lapu-lapu-v1.jpg`, `art-samples/consort-v2.jpg` (v2 replaces v1's high collar and glass lamps). Both are AI-generated and have had no historical or cultural review.
 
 ## 7. Built so far
-Throne room home, Heroes and Consorts screens, painted Bagwis, Lapu-Lapu and Hiyas (first consort; name and story provisional). Hiyas's first conversation is story only: it changes no numbers and is not saved. Lapu-Lapu can be viewed but cannot lead an army.
+Throne room home, Heroes and Consorts screens, painted Bagwis, Lapu-Lapu and Hiyas (first consort; name and story provisional). Lapu-Lapu cannot lead an army.
 
 Royal judging follows SYS §20: from Kingdom 2, one petition every 8 h, three waiting at most, and a Habag/Higpit axis that never changes stats. Twelve petitions. **PROVISIONAL — NOT CANON:** every amount except the famine example, the ±20 thresholds, the fixed order, and the first petition arriving at once. Ugnayan effects wait for Diplomacy. Save format is now v3; older saves are upgraded.
 
 Court posts follow SYS §13: seats at Kingdom 2, 5 and 8, its bonus formula and affinities, one free appointment per 24 h and otherwise 20 Dangal; a posted hero cannot go to battle. **PROVISIONAL — NOT CANON:** Lapu-Lapu joins on the first Stage 1 win (where SYS §8 gives H02), counted as a Bihira Mandirigma at level 1; calling a hero back is always free; the 24 h is one timer for the whole court. Left out: Pandayan (no crafting yet), Kamalig (storage), and Tahanan's effect on population growth. Save format v4.
+
+Courtship: Hiyas has six saved scenes. Some wait for a Stage 2 win, three judgments, or trust. She may answer a proposal with "not yet", friendship is a full outcome, and she can be asked again. From SYS §23: consort is optional and consensual, and gives +5% to a specialty resource. **PROVISIONAL — NOT CANON:** Ginto as her specialty (harbor and people's tax), all trust values, acceptance at 50 of 100, one meeting per 12 h, a shared meal (40 Palay, +4 trust), no Dynastic Pact needed, and her story. Save format v5.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

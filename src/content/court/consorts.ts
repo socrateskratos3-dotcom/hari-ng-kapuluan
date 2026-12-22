@@ -1,0 +1,49 @@
+// Data definitions only (no logic). Words are in ui/consort-text.ts, in the same order.
+import type { ProductionBonuses } from '../economy/bonuses';
+
+export interface TalkChoice {
+  readonly trust: number;
+  /** The next exchange, or null when the meeting ends here. */
+  readonly next: number | null;
+  /** Ends the last scene: what the king asks. `leave` asks nothing and keeps the scene open. */
+  readonly ask?: 'consort' | 'friend' | 'leave';
+}
+export interface Scene {
+  readonly id: string;
+  readonly needs?: { readonly stage?: number; readonly judged?: number; readonly trust?: number };
+  readonly exchanges: readonly (readonly TalkChoice[])[];
+}
+export interface ConsortDef {
+  readonly age: number;
+  readonly scenes: readonly Scene[];
+  /** She accepts the proposal only at this trust. */
+  readonly acceptsAt: number;
+  readonly bonus: Partial<ProductionBonuses>;
+}
+export type ConsortId = 'hiyas';
+export interface ConsortRules {
+  readonly people: Readonly<Record<ConsortId, ConsortDef>>;
+  readonly meetEveryMs: number;
+  readonly maxTrust: number;
+  readonly meal: { readonly palay: number; readonly trust: number };
+}
+
+const c = (trust: number, next: number | null = null): TalkChoice => ({ trust, next });
+
+/** PROVISIONAL - NOT CANON: every number here except the +5% specialty bonus (SYS §23). */
+export const CONSORT_RULES: ConsortRules = {
+  meetEveryMs: 12 * 3_600_000, maxTrust: 100, meal: { palay: 40, trust: 4 },
+  people: {
+    hiyas: {
+      age: 30, acceptsAt: 50, bonus: { ginto: 0.05, tahananTax: 0.05 },
+      scenes: [
+        { id: 'arrival', exchanges: [[c(2, 1), c(4, 2)], [c(2, 3), c(3, 4)], [c(3, 5), c(3, 4)], [c(2)], [c(3)], [c(2)]] },
+        { id: 'river', needs: { stage: 2 }, exchanges: [[c(4, 1), c(1, 1)], [c(4), c(1), c(3)]] },
+        { id: 'hall', needs: { judged: 3 }, exchanges: [[c(2, 1), c(4, 1)], [c(3), c(4), c(-2)]] },
+        { id: 'pearl', needs: { trust: 12 }, exchanges: [[c(4, 1), c(2, 1)], [c(3), c(3), c(-1)]] },
+        { id: 'brothers', needs: { trust: 20 }, exchanges: [[c(5, 1), c(0, 2)], [c(4), c(2)], [c(4, 1), c(1)]] },
+        { id: 'tide', needs: { trust: 35 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
+      ],
+    },
+  },
+};

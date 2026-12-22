@@ -4,6 +4,7 @@ import { parseSaveDocument, type SaveDocument } from '../../application/save-doc
 import { kingdomView, trainQuote } from '../../application/view';
 import { advisorBonus, appoint, checkBattle, postBonuses, recall, type Outcome } from '../../core/index';
 import { migrateV3ToV4 } from '../../infrastructure/migrations/v3-to-v4';
+import { migrateV4ToV5 } from '../../infrastructure/migrations/v4-to-v5';
 import { G, T0, army, commander, fresh, harness, levels, rich, withTroops } from '../fixtures/game';
 
 const H = 3_600_000;
@@ -68,7 +69,7 @@ describe('appointing', () => {
 describe('posts in saves', () => {
   it('migrates v3 and rejects impossible posts', () => {
     const { posts: _posts, ...rest } = fresh();
-    expect(parseSaveDocument(migrateV3ToV4({ ...rest, schemaVersion: 3 }), G)).toEqual(fresh());
+    expect(parseSaveDocument(migrateV4ToV5(migrateV3ToV4({ ...rest, schemaVersion: 3 })), G)).toEqual(fresh());
     const d = kl(5);
     const put = (seats: object, over: object = {}) => () => parseSaveDocument({ ...d, posts: { seats, lastFreeUtcMs: null }, ...over }, G);
     expect(put({ sanayan: 'bagwis', palayan: 'lapuLapu' })).not.toThrow();

@@ -1,3 +1,4 @@
+import type { ProductionBonuses } from '../../content/economy/bonuses';
 import type { BuildingId, ResourceId } from '../../content/economy/types';
 
 export interface EconomyState {
@@ -11,15 +12,7 @@ export interface EconomyState {
   readonly starving: boolean;
 }
 
-/** Additive production bonus totals (A+F+R+D, SYS §6). Supplied by the caller; core decides none. */
-export interface ProductionBonuses {
-  readonly palay: number;
-  readonly kahoy: number;
-  readonly bakal: number;
-  readonly ginto: number;
-  readonly dangal: number;
-  readonly tahananTax: number;
-}
+export type { ProductionBonuses };
 
 export const NO_BONUSES: ProductionBonuses = {
   palay: 0, kahoy: 0, bakal: 0, ginto: 0, dangal: 0, tahananTax: 0,

@@ -1,4 +1,5 @@
 import type { BuildingId, ResourceId } from '../content/economy/types';
+import type { ConsortId } from '../content/court/consorts';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
@@ -6,8 +7,8 @@ import {
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. */
-export const SAVE_SCHEMA_VERSION = 4;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. */
+export const SAVE_SCHEMA_VERSION = 5;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -70,7 +71,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -104,4 +105,12 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (seated.length > seatCount(rules.heroes, g) || new Set(seated.map(([, h]) => h)).size !== seated.length ||
       !seated.every(([b, h]) => Object.hasOwn(rules.heroes.posts, b) && buildingLevel(g, b as GameBuildingId) > 0 &&
         typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h as HeroId))) return fail('posts');
+  if (!isRec(consorts) || Object.keys(consorts).length !== Object.keys(rules.consorts.people).length) return fail('consorts');
+  for (const id of Object.keys(rules.consorts.people) as ConsortId[]) {
+    const b = consorts[id];
+    const total = rules.consorts.people[id].scenes.length;
+    if (!isRec(b) || !isCount(b.trust) || b.trust > rules.consorts.maxTrust || !isCount(b.scenes) || b.scenes > total || !isCount(b.meals) ||
+        (b.lastMetUtcMs !== null && !isTime(b.lastMetUtcMs)) || !['guest', 'friend', 'consort'].includes(b.status as string) ||
+        (b.status === 'consort') !== (b.scenes === total)) return fail('consorts');
+  }
 }

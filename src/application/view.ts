@@ -1,13 +1,14 @@
 import type { FormationId, TroopCounts, TroopType } from '../content/battle/types';
 import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
+import type { ConsortId, Scene } from '../content/court/consorts';
 import type { HeroClass, HeroId, PostBonus } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, firstClearReward, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  meetIn, nextScene, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Commander, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -48,6 +49,14 @@ export interface KingdomView {
       readonly worth: Readonly<Record<HeroId, number>>;
     }[];
   };
+  readonly consorts: Readonly<Record<ConsortId, {
+    readonly age: number; readonly trust: number; readonly maxTrust: number; readonly status: 'guest' | 'friend' | 'consort';
+    readonly waitSeconds: number; readonly meetEveryHours: number;
+    readonly scene: Scene | null; readonly needs: NonNullable<Scene['needs']> | null;
+    readonly meal: { readonly palay: number; readonly affordable: boolean; readonly count: number };
+    /** Added to Ginto income while she is consort, as a fraction. */
+    readonly gintoBonus: number;
+  }>>;
   readonly army: {
     readonly available: TroopCounts; readonly wounded: TroopCounts; readonly cap: number;
     readonly nextHealSeconds: number | null;
@@ -91,13 +100,13 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId, commande
     ['trainingSpeed', (s) => Math.round(rules.trainingSpeedPerLevel * 100 * Math.max(0, buildingLevel(s, 'sanayan') - 1))],
   ];
   const r = produce[id];
-  if (r) rows.unshift(['perHour', (s) => productionPerHour(rules.economy, s.economy, postBonuses(rules.heroes, s).production)[r]]);
+  if (r) rows.unshift(['perHour', (s) => productionPerHour(rules.economy, s.economy, productionBonuses(rules, s))[r]]);
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
 export function kingdomView(rules: GameRules, d: SaveDocument, commander: Commander): KingdomView {
   const now = d.lastSavedUtcMs;
-  const make = productionPerHour(rules.economy, d.economy, postBonuses(rules.heroes, d).production);
+  const make = productionPerHour(rules.economy, d.economy, productionBonuses(rules, d));
   const eat = consumptionPerHour(rules.economy, d.economy);
   const kl = kingdomLevel(d);
   const muster = { ...NO_TROOPS, ...rules.firstMuster };
@@ -146,6 +155,18 @@ export function kingdomView(rules: GameRules, d: SaveDocument, commander: Comman
         return p ? [{ building, built: buildingLevel(d, building) > 0, ...p, holder: d.posts.seats[building] ?? null, worth }] : [];
       }),
     },
+    consorts: Object.fromEntries((Object.keys(rules.consorts.people) as ConsortId[]).map((id) => {
+      const b = d.consorts[id];
+      const def = rules.consorts.people[id];
+      const scene = nextScene(rules, d, id);
+      return [id, {
+        age: def.age, trust: b.trust, maxTrust: rules.consorts.maxTrust, status: b.status,
+        waitSeconds: Math.ceil(meetIn(rules, d, id, now) / 1000), meetEveryHours: rules.consorts.meetEveryMs / 3_600_000,
+        scene, needs: (scene && sceneNeeds(d, id, scene)) ?? null,
+        meal: { palay: rules.consorts.meal.palay, affordable: d.economy.resources.palay >= rules.consorts.meal.palay, count: b.meals },
+        gintoBonus: def.bonus.ginto ?? 0,
+      }];
+    })) as unknown as KingdomView['consorts'],
     army: {
       available: d.army.available, wounded: woundedTotal(d), cap: armyCap(rules, d, commander),
       nextHealSeconds: heals.length > 0 ? secondsLeft(Math.min(...heals), now) : null,

@@ -1,6 +1,6 @@
 import {
   kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type BattleReport, type PetitionId, type FormationId, type GameBuildingId, type GameSession, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type BattleReport, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -11,7 +11,7 @@ import {
   armyScreen, campaignScreen, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
 } from './screens/screens';
 import {
-  consortsScreen, courtScreen, heroesScreen, judgeSheet, personSheet, talkSheet, verdictSheet, type Heard, type PersonId,
+  closingWords, consortsScreen, courtScreen, exchangeAt, farewellSheet, heroesScreen, judgeSheet, mealWords, personSheet, talkSheet, verdictSheet, type Farewell, type Heard, type PersonId,
 } from './screens/court';
 import { postSheet, postsSheet } from './screens/posts';
 import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
@@ -23,7 +23,8 @@ type Layer =
   | { readonly kind: 'army' } | { readonly kind: 'battle' } | { readonly kind: 'results' }
   | { readonly kind: 'building'; readonly id: GameBuildingId } | { readonly kind: 'resource'; readonly id: ResourceId }
   | { readonly kind: 'people' } | { readonly kind: 'prep'; readonly stage: number } | { readonly kind: 'welcome'; readonly data: WelcomeBack }
-  | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly step: number }
+  | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
+  | { readonly kind: 'farewell'; readonly said: Farewell }
   | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
   | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
@@ -139,8 +140,21 @@ export class App {
         this.open({ kind: 'verdict', heard: { id: a as PetitionId, option, verdict: r.verdict } });
         break;
       }
-      case 'talk': this.layers.pop(); this.open({ kind: 'talk', step: 0 }); break;
-      case 'say': this.layers.pop(); this.open({ kind: 'talk', step: Number(a) }); break;
+      case 'talk': {
+        const { scene } = kingdomView(this.game.rules, this.game.document, this.game.commander).consorts[a as ConsortId];
+        if (scene) { this.layers.pop(); this.open({ kind: 'talk', id: a as ConsortId, scene, path: [] }); }
+        break;
+      }
+      case 'say': this.reply(Number(a)); break;
+      case 'meal': {
+        const id = a as ConsortId;
+        const words = mealWords(id, this.game.document.consorts[id].meals);
+        const r = this.game.shareMeal(id);
+        if (!this.did(r) || !r.ok) break;
+        this.layers.pop();
+        this.open({ kind: 'farewell', said: { id, words, spoken: false, trust: r.trust, parting: 'meal' } });
+        break;
+      }
       case 'people': this.open({ kind: 'people' }); break;
       case 'army': this.layers = this.layers.filter((l) => SCREENS.includes(l.kind) && l.kind !== 'army' && l.kind !== 'results'); this.open({ kind: 'army' }); break;
       case 'upgrade': if (this.did(this.game.upgrade(a as GameBuildingId), 'Work has begun')) {
@@ -170,6 +184,17 @@ export class App {
     this.render();
   }
 
+  /** The meeting is saved as one step when it ends; leaving early changes nothing. */
+  private reply(choice: number): void {
+    const l = this.top();
+    if (l?.kind !== 'talk') return;
+    const path = [...l.path, choice];
+    this.layers.pop();
+    if (exchangeAt(l.scene, path) !== null) { this.open({ ...l, path }); return; }
+    const r = this.game.meet(l.id, l.scene.id, path);
+    if (!this.did(r) || !r.ok) { this.syncHistory(); return; }
+    this.open({ kind: 'farewell', said: { id: l.id, words: closingWords(l.id, l.scene, path, r.parting), spoken: true, trust: r.trust, parting: r.parting } });
+  }
   private quote() { return trainQuote(this.game.rules, this.game.document, this.pick, this.count); }
   private step(value: number, by: string, max: number): number { return by === 'max' ? Math.max(0, max) : Math.min(Math.max(0, max), Math.max(0, value + Number(by))); }
   private prep(stage: number) {
@@ -282,7 +307,7 @@ export class App {
     else if (this.tab === 'court') body = courtScreen(v);
     else if (this.tab === 'heroes') body = heroesScreen(v);
     else if (this.tab === 'campaign') body = campaignScreen(v);
-    else if (this.tab === 'consorts') body = consortsScreen();
+    else if (this.tab === 'consorts') body = consortsScreen(v);
     else {
       const s = game.saveStatus;
       const age = s.state === 'saved' ? Math.max(0, game.document.lastSavedUtcMs - s.atUtcMs) : 0;
@@ -297,7 +322,8 @@ export class App {
     else if (top?.kind === 'post') sheet = postSheet(v, top.id);
     else if (top?.kind === 'judge') sheet = judgeSheet(v, this.choice);
     else if (top?.kind === 'verdict') sheet = verdictSheet(v, top.heard);
-    else if (top?.kind === 'talk') sheet = talkSheet(top.step);
+    else if (top?.kind === 'talk') sheet = talkSheet(top.id, top.scene, top.path);
+    else if (top?.kind === 'farewell') sheet = farewellSheet(v, top.said);
     else if (top?.kind === 'people') sheet = peopleSheet(v);
     else if (top?.kind === 'prep') sheet = prepSheet(v, top.stage, this.army, this.formation, this.prep(top.stage));
     else if (top?.kind === 'welcome') sheet = welcomeSheet(top.data);

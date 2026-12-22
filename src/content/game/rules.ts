@@ -1,4 +1,5 @@
 import { BATTLE_RULES } from '../battle/rules';
+import { CONSORT_RULES } from '../court/consorts';
 import { COURT_RULES } from '../court/petitions';
 import { ECONOMY_RULES } from '../economy/rules';
 import { HERO_RULES } from '../heroes/roster';
@@ -12,6 +13,7 @@ export const GAME_RULES: GameRules = {
   battle: BATTLE_RULES,
   court: COURT_RULES,
   heroes: HERO_RULES,
+  consorts: CONSORT_RULES,
   buildings: { // SYS §5; Bahay-Hari SYS §2
     bahayHari: { unlockKL: 1, baseCostL2: { kahoy: 150, bakal: 30, ginto: 100 }, costGrowth: 1.6, t0Minutes: 5 },
     palayan: b(1, 0, 100, 0, 40),

@@ -1,10 +1,11 @@
 import type { FormationId, TroopCounts } from '../content/battle/types';
 import type { ResourceId } from '../content/economy/types';
+import type { ConsortId } from '../content/court/consorts';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, judge, postBonuses, recall, troopTotal,
-  type BattleReport, type Commander, type Outcome, type Refusal, type Verdict,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, judge, meet, productionBonuses, recall, shareMeal, troopTotal,
+  type BattleReport, type Commander, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
 import type { Clock, SaveRepository, SeedSource } from './ports';
@@ -90,7 +91,7 @@ export class GameSession {
 
   private settleTo(now: number, offline: boolean): void {
     const before = this.document;
-    const r = settleKingdom(before, now, this.d.rules, postBonuses(this.d.rules.heroes, before).production);
+    const r = settleKingdom(before, now, this.d.rules, productionBonuses(this.d.rules, before));
     this.doc = r.document;
     if (r.clockWentBackwards) this.clockWarning = true;
     if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
@@ -166,6 +167,11 @@ export class GameSession {
     return this.commit((s, now) => appoint(this.d.rules, s, building, hero, now));
   }
   recall(building: GameBuildingId): Refusal | { ok: true } { return this.commit((s) => recall(s, building)); }
+  /** `path` is every choice of one finished conversation. */
+  meet(id: ConsortId, scene: string, path: readonly number[]): Refusal | { ok: true; trust: number; parting: Parting } {
+    return this.commit((s, now) => meet(this.d.rules, s, id, scene, path, now));
+  }
+  shareMeal(id: ConsortId): Refusal | { ok: true; trust: number } { return this.commit((s, now) => shareMeal(this.d.rules, s, id, now)); }
 
   exportSave(): Promise<string> { this.advance(); return this.d.saves.exportText(this.document); }
   /** Replaces the running game with a verified export; throws (and changes nothing) if the text is not valid. */

@@ -76,6 +76,8 @@ export function refusalText(r: Refusal): string {
     case 'SEATS_FULL': return 'Every court seat is taken. Call someone back first.';
     case 'ALREADY_POSTED': return 'That hero already holds this post.';
     case 'COMMANDER_AWAY': return 'Bagwis holds a court post, so your army has no leader.';
+    case 'NOT_FREE_TO_MEET': return 'She has her own work to do right now.';
+    case 'STORY_LOCKED': return 'She is not ready to talk about that yet.';
     case 'OVER_ARMY_CAP': return `You can send ${r.amount} troops at most.`;
   }
 }

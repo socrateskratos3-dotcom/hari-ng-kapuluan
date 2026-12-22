@@ -1,22 +1,25 @@
-import type { Cost, HeroId, JudgmentOption, KingdomView, ResourceId, Verdict } from '../../application';
+import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, Verdict } from '../../application';
 import { painting } from '../art';
-import { button, icon, note } from '../components/parts';
+import { bar, button, icon, note } from '../components/parts';
+import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
 import { BLD, RES, clock, num } from '../text';
 import { guide } from './screens';
 
+type Bond = KingdomView['consorts'][ConsortId];
 export type PersonId = 'bagwis' | 'lapuLapu' | 'hiyas';
 
 export function courtScreen(v: KingdomView): string {
   const g = guide(v);
   const c = v.court;
+  const h = v.consorts.hiyas;
   const door = (act: string, ic: string, name: string, about: string): string =>
     `<button type="button" class="door" data-act="${act}">${icon(ic, 26, 'gold')}<span><b>${name}</b><small>${about}</small></span></button>`;
   const next = v.stages.find((s) => s.stars === 0);
   return `<div class="court">${painting('throneRoom', 'hall')}<div class="throne"><h2>Throne room</h2></div>
     <div class="dock">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
     <div class="doors">${door('posts', 't-heroes', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`)}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
-    ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door('person:hiyas', 'i-people', 'Hiyas', 'Waits to speak')}
+    ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door('person:hiyas', 'i-people', 'Hiyas', h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : h.scene && !h.needs ? 'Waits to speak' : trustWord(h))}
     ${door('tab:campaign', 't-campaign', 'Campaign', next ? `Stage ${next.stage} awaits` : 'All stages won')}${door('tab:more', 't-more', 'More', 'Save and settings')}</div></div></div>`;
 }
 
@@ -35,14 +38,11 @@ export function heroesScreen(v: KingdomView): string {
     ${button('Court posts', 'posts', { wide: true })}<p class="sub">These heroes lived in different ages, and some only in epics. The game gathers them in a fictional archipelago.</p></div>`;
 }
 
-export const consortsScreen = (): string => `<div class="head"><h2>Consorts</h2></div><div class="body"><div class="people-grid">${card('hiyas', 'Hiyas', 'Diplomat and pearl trader')}
+export const consortsScreen = (v: KingdomView): string => `<div class="head"><h2>Consorts</h2></div><div class="body"><div class="people-grid">${card('hiyas', 'Hiyas', trustWord(v.consorts.hiyas))}
   <div class="person empty"><span><b>Others will come</b><small>Each with her own story</small></span></div></div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p></div>`;
 
 export function personSheet(v: KingdomView, id: PersonId, attributes: Readonly<Record<string, number>>): [string, string] {
-  if (id === 'hiyas') {
-    return ['Hiyas', `${painting('hiyas', 'large', 'Hiyas, a woman in a teal blouse and crimson woven cloth, holding a pearl in a shell')}<p class="sub">Age 30 · diplomat and pearl trader</p>
-      <p>She knows every harbor chief on the coast, and which of them pays late. She came to Dalisay to see whether its king is worth her counsel.</p>${button('Speak with her', 'talk', { kind: 'primary', wide: true })}`];
-  }
+  if (id === 'hiyas') return consortSheet(v, id);
   if (id === 'lapuLapu') {
     return ['Lapu-Lapu', `${painting('lapuLapu', 'large', 'Artist’s idea of Lapu-Lapu, a tattooed Visayan warrior with a red headwrap and kampilan')}<p class="sub">Chief of Mactan</p>
       <div class="panel"><b class="gold">Based on history</b><p>He was a chief of Mactan who refused to submit to Ferdinand Magellan. Magellan was killed in the battle there on April 27, 1521.</p></div>
@@ -54,19 +54,47 @@ export function personSheet(v: KingdomView, id: PersonId, attributes: Readonly<R
     <div class="panel"><b class="gold">Sugod</b><p>In rounds 2 and 6, your whole army attacks 30% harder for that round.</p></div>${button('Open army', 'army', { wide: true })}`];
 }
 
-/** Hiyas's first meeting. Story only: it changes no numbers and is not saved. */
-const TALK: readonly { readonly line: string; readonly choices: readonly (readonly [text: string, next: number])[] }[] = [
-  { line: 'Most kings send a servant to ask my business. You came yourself. Is that courtesy, or are you short of servants?', choices: [['Courtesy. You crossed the sea to be here.', 1], ['Both, if I am honest.', 2]] },
-  { line: 'Then I will repay it with the truth. Three harbor chiefs doubt that Dalisay will last the season. I told them I would look for myself.', choices: [['And what do you see?', 3], ['Tell me what they fear.', 4]] },
-  { line: 'An honest king. I had begun to think they were a story for children. Ask me something, and I will be as honest with you.', choices: [['Why did you leave your own harbor?', 5], ['What would you change here first?', 4]] },
-  { line: 'A roof that needs mending, and people who stay anyway. That second part is rare. I will remain a while, if the invitation stands.', choices: [['It stands for as long as you wish.', 6]] },
-  { line: 'Raiders on the river, and no one to answer for it. Make the water safe and the traders will argue your case better than I can.', choices: [['Stay, and hold me to it.', 6]] },
-  { line: 'My brothers wanted a wedding to settle a debt. I paid the debt with pearls and bought a boat. I choose my own shores now.', choices: [['Then I hope you choose this one.', 6]] },
-  { line: 'We will see. Keep this pearl until I ask for it back. If you lose it, I will know what sort of king you are.', choices: [] },
-];
-export function talkSheet(step: number): [string, string] {
-  const t = TALK[step] ?? TALK[0]!;
-  return ['Hiyas', `${painting('hiyas', 'large')}<blockquote>${t.line}</blockquote>${t.choices.map(([text, next]) => button(text, `say:${next}`, { wide: true })).join('') || button('Farewell for now', 'close', { kind: 'primary', wide: true })}`];
+const trustWord = (c: Bond): string => (c.status === 'consort' ? 'Your consort' : c.status === 'friend' ? 'Your friend and counselor'
+  : c.trust < 12 ? 'Curious about you' : c.trust < 35 ? 'Beginning to trust you' : 'Trusts you');
+const trustBar = (c: Bond): string => `<div class="panel"><div class="row"><b class="gold">${trustWord(c)}</b><span>Trust ${c.trust}</span></div>${bar(c.trust / c.maxTrust, 'Trust')}</div>`;
+
+function consortSheet(v: KingdomView, id: ConsortId): [string, string] {
+  const c = v.consorts[id];
+  const t = CONSORT[id];
+  const n = c.needs;
+  const need = !n ? '' : n.stage !== undefined ? `Win Stage ${n.stage}, and she will want to talk about it.`
+    : n.judged !== undefined ? `Give ${n.judged} judgments in the throne room. She is watching how you rule.` : 'She would like to know you better first. Share a meal with her.';
+  const busy = c.waitSeconds > 0;
+  const talk = c.scene && !n && !busy ? button(c.status === 'friend' ? 'Talk about the future' : 'Speak with her', `talk:${id}`, { kind: 'primary', wide: true }) : '';
+  return [t.name, `${painting(id, 'large', t.alt)}<p class="sub">Age ${c.age} · ${t.role.toLowerCase()}</p><p>${t.about}</p>${trustBar(c)}
+    ${c.status === 'consort' ? note('good', `With her in charge of trade, your people and harbor bring in ${Math.round(c.gintoBonus * 100)}% more Ginto.`) : ''}
+    ${busy ? note('info', `She has her own work to do. You can meet again in ${clock(c.waitSeconds)}.`) : need ? note('info', need) : ''}
+    ${talk}${busy ? '' : button(`Share a meal (${c.meal.palay} Palay)`, `meal:${id}`, { wide: true, kind: talk ? 'plain' : 'primary', off: !c.meal.affordable })}
+    <p class="sub">You can spend time together once every ${c.meetEveryHours} hours.</p>`];
+}
+
+/** Which exchange a conversation has reached, or null if it has ended. */
+export const exchangeAt = (scene: Scene, path: readonly number[]): number | null =>
+  path.reduce<number | null>((at, i) => (at === null ? null : scene.exchanges[at]?.[i]?.next ?? null), 0);
+
+export function talkSheet(id: ConsortId, scene: Scene, path: readonly number[]): [string, string] {
+  const x = CONSORT[id].scenes[scene.id]?.[exchangeAt(scene, path) ?? 0];
+  return [CONSORT[id].name, `${painting(id, 'large')}<blockquote>${x?.line ?? ''}</blockquote>${(x?.says ?? []).map(([king], i) => button(king, `say:${i}`, { wide: true })).join('')}`];
+}
+
+export interface Farewell { readonly id: ConsortId; readonly words: string; readonly spoken: boolean; readonly trust: number; readonly parting: Parting | 'meal' }
+/** Her words at the end of a conversation. */
+export function closingWords(id: ConsortId, scene: Scene, path: readonly number[], parting: Parting): string {
+  if (parting === 'notYet') return CONSORT[id].notYet;
+  const at = exchangeAt(scene, path.slice(0, -1)) ?? 0;
+  return CONSORT[id].scenes[scene.id]?.[at]?.says[path.at(-1) ?? 0]?.[1] ?? '';
+}
+export const mealWords = (id: ConsortId, count: number): string => CONSORT[id].meals[count % CONSORT[id].meals.length] ?? '';
+
+export function farewellSheet(v: KingdomView, f: Farewell): [string, string] {
+  const feeling = f.parting === 'consort' ? 'Hiyas is now your consort.' : f.trust > 0 ? `Her trust in you grew by ${f.trust}.` : f.trust < 0 ? `Her trust in you fell by ${-f.trust}.` : '';
+  return [f.parting === 'meal' ? 'An evening together' : CONSORT[f.id].name, `${painting(f.id, 'large')}${f.spoken ? `<blockquote>${f.words}</blockquote>` : `<p>${f.words}</p>`}
+    ${feeling ? note(f.trust < 0 ? 'warn' : 'good', feeling) : ''}${trustBar(v.consorts[f.id])}${button('Farewell for now', 'close', { kind: 'primary', wide: true })}`];
 }
 
 const amounts = (a: Cost | undefined, sign: string): string => (Object.entries(a ?? {}) as [ResourceId, number][]).filter(([, n]) => n > 0)

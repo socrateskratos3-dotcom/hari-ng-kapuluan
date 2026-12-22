@@ -7,6 +7,7 @@ import type { TroopCounts } from '../../content/battle/types';
 import { migrateV1ToV2 } from '../../infrastructure/migrations/v1-to-v2';
 import { migrateV2ToV3 } from '../../infrastructure/migrations/v2-to-v3';
 import { migrateV3ToV4 } from '../../infrastructure/migrations/v3-to-v4';
+import { migrateV4ToV5 } from '../../infrastructure/migrations/v4-to-v5';
 import { MemoryBlobStore } from '../../infrastructure/persistence/memory-blob-store';
 import { SaveGenerationStore } from '../../infrastructure/persistence/save-generations';
 import { WebCryptoHasher } from '../../infrastructure/persistence/sha256-hasher';
@@ -29,7 +30,7 @@ export const levels = (d: SaveDocument, b: Partial<SaveDocument['economy']['buil
 export function repo(store: BlobStore = new MemoryBlobStore()): SaveGenerationStore<SaveDocument> {
   return new SaveGenerationStore<SaveDocument>({
     store, hasher: new WebCryptoHasher(), currentSchemaVersion: SAVE_SCHEMA_VERSION,
-    migrations: { 1: migrateV1ToV2(G), 2: migrateV2ToV3, 3: migrateV3ToV4 }, validate: (r) => parseSaveDocument(r, G),
+    migrations: { 1: migrateV1ToV2(G), 2: migrateV2ToV3, 3: migrateV3ToV4, 4: migrateV4ToV5 }, validate: (r) => parseSaveDocument(r, G),
   });
 }
 export function harness(store: BlobStore = new MemoryBlobStore()) {

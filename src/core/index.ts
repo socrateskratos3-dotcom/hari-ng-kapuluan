@@ -11,3 +11,4 @@ export * from './game/buildings';
 export * from './game/army';
 export * from './game/court';
 export * from './game/posts';
+export * from './game/consorts';
