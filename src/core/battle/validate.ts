@@ -43,6 +43,7 @@ export function validateBattleInput(rules: BattleRules, input: BattleInput): voi
   shape(Array.isArray(p.lieutenants) && p.lieutenants.every(isObj), 'player.lieutenants');
   shape(Array.isArray(p.passives) && p.passives.every(isObj), 'player.passives');
   shape(p.active === undefined || isObj(p.active), 'player.active');
+  shape(p.command === undefined || isObj(p.command), 'player.command');
   let total = 0;
   for (const t of TROOP_TYPES) {
     const n = p.troops[t];
@@ -72,6 +73,10 @@ export function validateBattleInput(rules: BattleRules, input: BattleInput): voi
   if (p.active) {
     if (!Object.hasOwn(rules.activeSkills, p.active.id)) throw new BattleInputError('INVALID_SKILL', 'player.active.id', 'unknown active skill');
     skill(p.active, 'player.active');
+  }
+  if (p.command) {
+    if (!Object.hasOwn(rules.commandSkills, p.command.id)) throw new BattleInputError('INVALID_SKILL', 'player.command.id', 'unknown command skill');
+    skill(p.command, 'player.command');
   }
   p.passives.forEach((s, i) => {
     const f = `player.passives[${i}]`;

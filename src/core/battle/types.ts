@@ -1,10 +1,11 @@
 import type { Attributes, FormationId, TroopCounts, TroopType } from '../../content/battle/types';
-import type { ActiveSkillId, PassiveSkillId } from '../../content/battle/types';
+import type { ActiveSkillId, CommandSkillId, PassiveSkillId } from '../../content/battle/types';
 
 export type Side = 'player' | 'enemy';
 
 export interface SkillSetup { readonly level: number; readonly rarityScale: number }
 export interface ActiveSetup extends SkillSetup { readonly id: ActiveSkillId }
+export interface CommandSetup extends SkillSetup { readonly id: CommandSkillId }
 export interface PassiveSetup extends SkillSetup { readonly id: PassiveSkillId; readonly holder: 'commander' | 'lieutenant' }
 
 export interface SideSetup {
@@ -20,6 +21,7 @@ export interface SideSetup {
   /** Extra HP of every troop as a fraction (boss stages, SYS §18). Enemy only. */
   readonly hpBonus?: number;
   readonly active?: ActiveSetup;
+  readonly command?: CommandSetup;
   readonly passives: readonly PassiveSetup[];
 }
 export const BATTLE_SCHEMA_VERSION = 1 as const;

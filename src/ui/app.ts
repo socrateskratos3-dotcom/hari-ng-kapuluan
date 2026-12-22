@@ -1,7 +1,7 @@
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, type Called, type MissionId, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type BattleReport, type Called, type MissionId, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -143,6 +143,7 @@ export class App {
         break;
       }
       case 'star': { const r = this.game.promote(a as HeroId); this.did(r, r.ok ? `${HERO[a as HeroId]} now has ${r.star} stars` : undefined); break; }
+      case 'skill': { const r = this.game.upgradeSkill(a as HeroId, b as SkillSlot); this.did(r, r.ok ? `The skill is now level ${r.level}` : undefined); break; }
       case 'missions': this.open({ kind: 'missions' }); break;
       case 'claim': this.did(this.game.claimMission(a as MissionId), '20 points'); break;
       case 'chest': { const r = this.game.claimChest(Number(a)); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'nothing. Your storage is full'}` : undefined); break; }

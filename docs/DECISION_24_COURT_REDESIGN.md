@@ -91,8 +91,17 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - PROVISIONAL deviation: SYS §4 and §22 suggest Fragments belong to one hero each. The game keeps one shared count, so any hero can use any Fragments; otherwise the story heroes, who are never summoned, could not gain stars.
 - Daily missions follow SYS §24 and Decision 15: from Kingdom 2, five missions a day, 20 points each, chests at 20/40/60/80/100, 04:00 reset on the repeat-reward day index, owed rewards given once at the reset.
 - Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other five wait for expeditions, trade, envoys, gear and gifts.
-- Medium and Large Aral work. Husay Tokens and Perlas are counted but have no use yet. The 30 Ruler XP per mission waits for Ruler Level. Weekly missions and the login calendar are not built.
+- Medium and Large Aral work. Perlas are counted but have no use yet. The 30 Ruler XP per mission waits for Ruler Level. Weekly missions and the login calendar are not built.
 - Save version 15.
+
+### Skill levels and command skills (PROVISIONAL — NOT CANON where marked)
+
+- From SYS §11: levels 1–5 for 5/10/20/40 Husay Tokens, +15% of the base per level; the command skill opens at hero level 20 and works only for the leader.
+- Built: Pangunguna (army attack +5%), Hangin (first-round damage ×1.15), Estratehiya (formation bonuses ×1.5, penalties unchanged). All scale with rarity and skill level.
+- Not built: Armas needs equipment, so a Panday sees it as locked and cannot spend tokens on it. Pagpapala and Gamot wait for a Babaylan hero and for Gamot's restore rules.
+- PROVISIONAL: a skill must be open before it can be raised.
+- Husay Tokens come only from mission chests (2 a day), which Phase 1A already measured as far below demand.
+- Save version 16.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

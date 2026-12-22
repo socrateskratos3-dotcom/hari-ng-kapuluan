@@ -20,5 +20,5 @@ export function missionsSheet(v: KingdomView): [string, string] {
     <section class="panel missions">${m.list.map(mission).join('')}</section>
     <section class="panel missions"><b class="gold">Chests</b><small>Each mission gives ${m.pointsEach} points.</small>${m.chests.map(chest).join('')}</section>
     <p class="sub">New missions in ${clock(m.resetSeconds)}. If you forget to claim, finished missions and earned chests are given to you at the reset. What your storage cannot hold is lost.</p>
-    <p class="sub">The reset is at 04:00 in the time zone you started in. You have ${v.inventory.husay} Husay Tokens and ${v.inventory.perlas} Perlas. They have no use in this version yet.</p>`];
+    <p class="sub">The reset is at 04:00 in the time zone you started in. Husay Tokens raise skills on a hero’s page. You have ${v.inventory.perlas} Perlas, which have no use in this version yet.</p>`];
 }

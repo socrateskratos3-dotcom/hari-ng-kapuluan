@@ -2,7 +2,7 @@ import type { BattleReport, FormationId, KingdomView, PrepView, SaveStatus, Trai
 import { MAPS, painting } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
-import { BOSS, BOSS_SKILL, CHAPTER, STORY, chapterOf, HERO, PASSIVE, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
+import { BOSS, BOSS_SKILL, CHAPTER, COMMAND, STORY, chapterOf, HERO, PASSIVE, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
 import { bakalWarning } from './sheets';
 import { kingdomScene } from './kingdom-scene';
 
@@ -142,8 +142,9 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
     const busy = h.post !== null || h.teaches !== null;
     return `<button type="button" class="leader" data-act="lead:${h.id}" aria-pressed="${h.leads}"${busy && !h.leads ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? 'At court' : `Lv ${h.level}`}</small></button>`;
   }).join('');
-  const skill = leader.skill ? `<b class="gold">${SKILL[leader.skill.id][0]}:</b> in rounds 2 and 6, ${SKILL[leader.skill.id][1](Math.round(leader.skill.effect * 100))}.` : '';
-  const passive = leader.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[leader.passive.id][0]}:</b> in every round, ${PASSIVE[leader.passive.id][1](Math.round(leader.passive.effect * 100))}.</p>` : '';
+  const skill = leader.skill ? `<b class="gold">${SKILL[leader.skill.id][0]}:</b> in rounds 2 and 6, ${SKILL[leader.skill.id][1](Math.round(leader.skill.effect * 1000) / 10)}.` : '';
+  const passive = leader.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[leader.passive.id][0]}:</b> in every round, ${PASSIVE[leader.passive.id][1](Math.round(leader.passive.effect * 1000) / 10)}.</p>` : '';
+  const command = leader.command?.unlocked ? `<p class="sub"><b class="gold">${COMMAND[leader.command.id][0]}:</b> ${COMMAND[leader.command.id][1](Math.round(leader.command.effect * 1000) / 10)}.</p>` : '';
   const chosen = v.heroes.filter((h) => h.lieutenant).length;
   const others = v.heroes.filter((h) => h.joined && !h.leads);
   const aides = others.map((h) => {
@@ -163,7 +164,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   const story = STORY[stage] && starsWon === 0 ? `<p>${STORY[stage].before}</p>` : '';
   return [`Stage ${stage}`, `${story}${chief}<section class="panel foe"><div class="row"><b>${boss ? `${boss.name}’s ${chapterOf(stage).they}` : chapterOf(stage).foe}</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
     ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}${tough ? `<div class="row"><span>Extra health</span><b>+${Math.round(tough.health * 100)}%</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
-    <section><h3>Leader</h3><div class="leaders">${leaders}</div><p class="sub">${skill}</p>${passive}</section>${team}
+    <section><h3>Leader</h3><div class="leaders">${leaders}</div><p class="sub">${skill}</p>${passive}${command}</section>${team}
     <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}</section>
     ${troopTotal(v.army.wounded) > 0 ? note('info', `${troopTotal(v.army.wounded)} wounded cannot fight yet${v.army.nextHealSeconds !== null ? `. Next ready in ${clock(v.army.nextHealSeconds)}` : ''}.`) : ''}${p.starving ? note('warn', 'Troops fight 10% weaker because Palay is 0.') : ''}
     <section><h3>Formation</h3><div class="forms">${forms}</div></section><section class="panel">${reward}</section>

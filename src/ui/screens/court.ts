@@ -1,10 +1,10 @@
-import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, Verdict } from '../../application';
+import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, SkillSlot, SkillView, Verdict } from '../../application';
 import { painting, petitionerFace } from '../art';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
 import { HISTORICAL, IMAGINED, RARITY } from '../hero-text';
-import { APT, BLD, CLASS, HERO, PASSIVE, SKILL, RES, clock, num } from '../text';
+import { APT, BLD, CLASS, COMMAND, HERO, PASSIVE, SKILL, RES, clock, num } from '../text';
 import { heirsSection } from './heirs';
 import { guide } from './screens';
 
@@ -65,9 +65,17 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
       : `<p class="sub">You have ${have} Small Aral. Each gives 100 XP. Winning battles also trains the heroes in your army.</p>${have > 0 ? `<div class="pair">${button(`Use ${next}`, `aral:${id}:${next}`, { kind: 'primary' })}${all > next ? button(`Use ${all}`, `aral:${id}:${all}`) : ''}</div>` : ''}${bigAral('Medium', v.inventory.aralMedium, 500)}${bigAral('Large', v.inventory.aralLarge, 2500)}`}</div>
     <div class="panel growth"><div class="row"><b class="gold">Stars</b><span class="stars" role="img" aria-label="${h.star} of ${h.maxStar} stars">${'★'.repeat(h.star)}<i>${'★'.repeat(h.maxStar - h.star)}</i></span></div>
       ${h.starCost === null ? '<p class="sub">Every star is won.</p>' : `<p class="sub">Each star adds ${Math.round(h.starBonus * 100)}% to every attribute. The next star needs ${h.starCost} Alaala Fragments. You have ${v.summon.fragments}.</p>${button(`Raise to ${h.star + 1} stars`, `star:${id}`, { wide: true, kind: v.summon.fragments >= h.starCost ? 'primary' : 'plain', off: v.summon.fragments < h.starCost })}`}</div>`;
+  const skillPanel = (slot: SkillSlot, k: SkillView, name: string, when: string, says: (pct: number) => string): string => {
+    const pct = (n: number): number => Math.round(n * 1000) / 10;
+    return `<div class="panel growth"><div class="row"><b class="gold">${name}</b><span>${k.unlocked ? `Skill level ${k.level}` : `${icon('i-lock', 16)} Level ${k.unlockLevel}`}</span></div><p>${when}: ${says(pct(k.effect))}.</p>
+      ${!h.joined || !k.unlocked ? '' : k.cost === null || k.next === null ? '<p class="sub">This is the highest level.</p>' : button(`Raise to ${pct(k.next)}% for ${k.cost} Husay`, `skill:${id}:${slot}`, { wide: true, kind: v.inventory.husay >= k.cost ? 'primary' : 'plain', off: v.inventory.husay < k.cost })}</div>`;
+  };
   const war = `${training}<div class="attrs">${names.map(([k, n]) => `<div><small>${n}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
-    ${h.skill ? `<div class="panel"><b class="gold">${SKILL[h.skill.id][0]}</b><p>When leading, in rounds 2 and 6: ${SKILL[h.skill.id][1](Math.round(h.skill.effect * 100))}.</p></div>` : ''}
-    <div class="panel"><div class="row"><b class="gold">${PASSIVE[h.passive.id][0]}</b>${h.passive.unlocked ? '' : `<span>${icon('i-lock', 16)} Level ${h.passive.unlockLevel}</span>`}</div><p>When leading, in every round: ${PASSIVE[h.passive.id][1](Math.round(h.passive.effect * 100))}.</p></div>
+    <h3>Skills</h3>${h.joined ? `<div class="row"><span>Husay Tokens</span><b>${v.inventory.husay}</b></div>` : ''}
+    ${h.skill ? skillPanel('active', h.skill, SKILL[h.skill.id][0], 'When leading, in rounds 2 and 6', SKILL[h.skill.id][1]) : ''}${skillPanel('passive', h.passive, PASSIVE[h.passive.id][0], 'When leading, in every round', PASSIVE[h.passive.id][1])}
+    ${h.command ? skillPanel('command', h.command, COMMAND[h.command.id][0], 'Only when leading', COMMAND[h.command.id][1])
+      : h.heroClass === 'panday' ? `<div class="panel"><div class="row"><b class="gold">Armas</b><span>${icon('i-lock', 16)}</span></div><p>Strengthens equipment. It opens when equipment comes to the game.</p></div>` : ''}
+    ${h.joined ? '<p class="sub">A lieutenant’s every-round skill works at half strength. Husay Tokens come from daily missions.</p>' : ''}
     ${!h.joined ? h.joinsAfterStage === null ? button('Call heroes', 'summons', { kind: 'primary', wide: true }) : note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`) : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { kind: 'primary', wide: true, off: busy })}
     ${h.joined && busy ? `<p class="sub">${HERO[id]} has a duty at court and cannot go to battle until called back.</p>` : ''}`;
   const best = v.posts.list.filter((p) => p.affinity === h.heroClass).map((p) => BLD[p.building][0]).join(' or ');

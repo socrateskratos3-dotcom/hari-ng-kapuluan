@@ -1,12 +1,13 @@
 import type { SweepState } from './sweep';
 import { newMissions, type MissionsState } from './missions';
 import type { ItemId } from '../../content/game/missions';
+import { FIRST_SKILLS } from './hero-skill';
 import { newSummon, type SummonState } from './summon';
 import type { TroopCounts } from '../../content/battle/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
 import type { ConsortId } from '../../content/court/consorts';
 import type { Aptitude, HeirRole } from '../../content/court/heirs';
-import type { HeroId } from '../../content/heroes/roster';
+import type { HeroId, SkillSlot } from '../../content/heroes/roster';
 import type { ResourceId } from '../../content/economy/types';
 import type { EconomyState } from '../economy/types';
 import { dangalCap, storageCap } from '../economy/rates';
@@ -48,6 +49,7 @@ export interface GameState {
   readonly heroXp: Readonly<Record<HeroId, number>>;
   /** 1 to 5. */
   readonly heroStars: Readonly<Record<HeroId, number>>;
+  readonly heroSkills: Readonly<Record<HeroId, Readonly<Record<SkillSlot, number>>>>;
   readonly summon: SummonState;
   readonly missions: MissionsState;
   /** Daily Sweep Allowance, shared by Sweep and manual replays. */
@@ -95,7 +97,7 @@ export type RefusalCode =
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
   | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY'
-  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'NOT_ENOUGH_TOKENS' | 'CHOICE_LOCKED' | 'NOT_READY' | 'MAX_STAR' | 'NOT_ENOUGH_FRAGMENTS' | 'LIEUTENANTS_FULL';
+  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'NOT_ENOUGH_TOKENS' | 'CHOICE_LOCKED' | 'NOT_READY' | 'MAX_STAR' | 'SKILL_LOCKED' | 'MAX_SKILL' | 'NOT_ENOUGH_HUSAY' | 'NOT_ENOUGH_FRAGMENTS' | 'LIEUTENANTS_FULL';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -150,6 +152,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
     court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed),
+    heroSkills: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])) as GameState['heroSkills'],
     heroStars: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])) as Record<HeroId, number>,
     heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,
   };

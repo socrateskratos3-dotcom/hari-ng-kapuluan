@@ -16,6 +16,14 @@ export interface FormationDef { readonly atk: number; readonly def: number } // 
 export type ActiveSkillId = 'sugod' | 'daluyong' | 'hasik' | 'tuso';
 export type PassiveSkillId = 'tapang' | 'bihasa' | 'panalangin' | 'matibay' | 'mapanuri';
 
+/** Pagpapala (Babaylan) and Armas (Panday) are missing: no hero or no equipment uses them yet. */
+export type CommandSkillId = 'pangunguna' | 'hangin' | 'estratehiya';
+export interface CommandSkillDef {
+  /** Army ATK, all damage in the first round, or the formation's bonuses (its penalties stay). */
+  readonly kind: 'atk' | 'firstRound' | 'formation';
+  readonly base: number;
+}
+
 export interface ActiveSkillDef {
   readonly target: 'self' | 'enemy';
   readonly stat: 'atk' | 'def';
@@ -73,6 +81,7 @@ export interface BattleRules {
   readonly lieutenantPassiveWeight: number;
   readonly activeSkills: Readonly<Record<ActiveSkillId, ActiveSkillDef>>;
   readonly passiveSkills: Readonly<Record<PassiveSkillId, PassiveSkillDef>>;
+  readonly commandSkills: Readonly<Record<CommandSkillId, CommandSkillDef>>;
   readonly stars: {
     readonly twoStarMinHp: number;
     readonly threeStarMinHp: number;

@@ -1,4 +1,4 @@
-import type { BattleRules, TroopCounts, TroopType } from '../../content/battle/types';
+import type { BattleRules, CommandSkillDef, TroopCounts, TroopType } from '../../content/battle/types';
 import { TROOP_TYPES } from './troops';
 import { BATTLE_SCHEMA_VERSION } from './types';
 import type { BattleEvent, ResolverInput, BattleResult, EndReason, Side, SideResult, SideSetup, SideSnapshot } from './types';
@@ -47,6 +47,18 @@ function passiveSum(rules: BattleRules, s: SideSetup, t: TroopType, stat: 'atk' 
   return sum;
 }
 
+/** SYS §11: strength of the leader's Command skill of this kind; 0 without one. */
+function commandEffect(rules: BattleRules, s: SideSetup, kind: CommandSkillDef['kind']): number {
+  const c = s.command;
+  const d = c && rules.commandSkills[c.id];
+  return c && d && d.kind === kind ? skillEffect(d.base, c.rarityScale, c.level, rules.skillLevelGrowth) : 0;
+}
+/** A formation's effect; Estratehiya raises its bonuses and leaves its penalties. */
+function formation(rules: BattleRules, s: SideSetup, stat: 'atk' | 'def'): number {
+  const d = rules.formations[s.formation][stat];
+  return 1 + (d > 0 ? d * (1 + commandEffect(rules, s, 'formation')) : d);
+}
+
 interface Active { atkBuff: number; defBuff: number; atkDebuff: number; defDebuff: number }
 function hpUnit(rules: BattleRules, s: SideSetup, t: TroopType): number {
   return rules.troopStats[t].hp * s.strength * (1 + (s.hpBonus ?? 0)) * (1 + passiveSum(rules, s, t, 'hp'));
@@ -72,13 +84,14 @@ function baseDamage(
   const defTotal = total(defN);
   if (defTotal === 0) return 0;
   const cmdAtk = commanderAttack(rules, atk);
-  const form = 1 + rules.formations[atk.formation].atk;
+  const form = formation(rules, atk, 'atk');
+  const lead = 1 + commandEffect(rules, atk, 'atk');
   const mor = morale(rules, atk);
   let sum = 0;
   for (const g of TROOP_TYPES) {
     if (atkN[g] === 0) continue;
     const st = rules.troopStats[g];
-    const mod = cmdAtk * form * (1 + passiveSum(rules, atk, g, 'atk')) * (1 + atkFx.atkBuff) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
+    const mod = cmdAtk * form * lead * (1 + passiveSum(rules, atk, g, 'atk')) * (1 + atkFx.atkBuff) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
     const raw = atkN[g] * st.atk * atk.strength * mod;
     let adv = 0;
     for (const h of TROOP_TYPES) adv += (defN[h] / defTotal) * matchup(rules, g, h);
@@ -86,7 +99,7 @@ function baseDamage(
   }
   // Defender average DEF
   const cmdDef = commanderDefense(rules, def);
-  const dform = 1 + rules.formations[def.formation].def;
+  const dform = formation(rules, def, 'def');
   const dmor = morale(rules, def);
   let dsum = 0;
   for (const h of TROOP_TYPES) {
@@ -140,6 +153,7 @@ export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: nu
   const n: Record<Side, Counts> = { player: copy(input.player.troops), enemy: copy(input.enemy.troops) };
   const carry: Record<Side, Counts> = { player: zero(), enemy: zero() };
   const startPool = { player: pctPool(rules, sides.player, n.player), enemy: pctPool(rules, sides.enemy, n.enemy) };
+  const opening = (s: Side, round: number): number => (round === 1 ? 1 + commandEffect(rules, sides[s], 'firstRound') : 1); // Hangin
   const events: BattleEvent[] = [];
   const hp = (s: Side): number => (startPool[s] > 0 ? pctPool(rules, sides[s], n[s]) / startPool[s] : 0);
   events.push({ type: 'battle_start', player: snap(rules, sides.player, n.player, startPool.player), enemy: snap(rules, sides.enemy, n.enemy, startPool.enemy) });
@@ -175,8 +189,8 @@ export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: nu
       for (const e of lasting[side]) if (e.round === round) { f.atkBuff += e.atk; f.defBuff += e.def; f.atkDebuff += e.datk; f.defDebuff += e.ddef; }
     }
     // atkDebuff/defDebuff stored on the inflicting side; baseDamage reads them from the defender's perspective.
-    const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy) * pRoll;
-    const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player) * eRoll;
+    const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy) * pRoll * opening('player', round);
+    const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player) * eRoll * opening('enemy', round);
     // simultaneous: both computed from start-of-round state
     const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP);
     const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE);

@@ -133,11 +133,11 @@ export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Ref
 
 /** The player's army for a battle: leader, lieutenants (SYS §11, §16: their passives count half), troops and marshal. */
 export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUtcMs: number): SideSetup {
-  const { attributes, active, passives } = commanderFor(rules, s, s.leader);
+  const { attributes, active, command, passives } = commanderFor(rules, s, s.leader);
   const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
   return {
     troops: o.troops, commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
-    strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}),
+    strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}), ...(command ? { command } : {}),
     passives: [...passives, ...aides.flatMap((a) => a.passives.map((p) => ({ ...p, holder: 'lieutenant' as const })))],
   };
 }

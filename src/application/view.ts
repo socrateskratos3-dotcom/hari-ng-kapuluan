@@ -1,16 +1,16 @@
-import type { ActiveSkillId, PassiveSkillId, Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
+import type { ActiveSkillId, CommandSkillId, PassiveSkillId, Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
 import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
-import type { HeroClass, HeroId, HeroRarity, PostBonus } from '../content/heroes/roster';
+import type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { ChestReward, MissionId } from '../content/game/missions';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -19,6 +19,11 @@ import type { SaveDocument } from './save-document';
 export const RESOURCE_IDS: readonly ResourceId[] = ['palay', 'kahoy', 'bakal', 'ginto', 'dangal'];
 export { TROOP_TYPES, troopTotal };
 
+/** A skill's level, its strength now and at the next level, and the Husay Tokens for that; null at the highest. */
+export interface SkillView {
+  readonly level: number; readonly effect: number; readonly next: number | null; readonly cost: number | null;
+  readonly unlockLevel: number; readonly unlocked: boolean;
+}
 export interface ResourceView {
   readonly id: ResourceId; readonly amount: number; readonly cap: number;
   readonly perHour: number; readonly gainPerHour: number; readonly usePerHour: number;
@@ -53,8 +58,10 @@ export interface KingdomView {
     readonly xp: number; readonly xpNeeded: number;
     /** Small Aral needed for the next level and for the level cap; 0 = at the cap. */
     readonly aralToNext: number; readonly aralToCap: number;
-    readonly attributes: Attributes; readonly skill: { readonly id: ActiveSkillId; readonly effect: number } | null;
-    readonly passive: { readonly id: PassiveSkillId; readonly effect: number; /** Its strength when a lieutenant. */ readonly aideEffect: number; readonly unlockLevel: number; readonly unlocked: boolean } }[];
+    readonly attributes: Attributes; readonly skill: (SkillView & { readonly id: ActiveSkillId }) | null;
+    /** Works only while leading; null = it needs something that is not built yet. */
+    readonly command: (SkillView & { readonly id: CommandSkillId }) | null;
+    readonly passive: SkillView & { readonly id: PassiveSkillId; /** Its strength when a lieutenant. */ readonly aideEffect: number } }[];
   readonly summon: {
     readonly rates: readonly { readonly rarity: HeroRarity; readonly rate: number; readonly heroes: readonly HeroId[] }[];
     /** The guaranteed hero comes within this many summons. */
@@ -152,21 +159,28 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId): [Effect
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
-function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'attributes' | 'skill' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
-  const { attributes, active: a } = commanderFor(rules, d, id);
+function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'attributes' | 'skill' | 'command' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
+  const { attributes } = commanderFor(rules, d, id);
   const h = rules.heroes;
   const { heroClass, rarity } = h.roster[id];
   const passive = h.passive[heroClass];
+  const active = h.active[heroClass];
+  const command = h.command[heroClass];
   const level = heroLevel(rules, d, id);
   const levelCap = heroLevelCap(rules, d);
-  const effect = skillEffect(rules.battle.passiveSkills[passive].base, h.attributes[rarity].skillScale, 1, rules.battle.skillLevelGrowth);
+  const show = (slot: SkillSlot, base: number): SkillView => {
+    const at = (l: number): number => skillEffect(base, h.attributes[rarity].skillScale, l, rules.battle.skillLevelGrowth);
+    const l = d.heroSkills[id][slot];
+    const cost = skillCost(rules, l);
+    const unlockLevel = skillUnlockLevel(rules, slot);
+    return { level: l, effect: at(l), next: cost === null ? null : at(l + 1), cost, unlockLevel, unlocked: level >= unlockLevel };
+  };
+  const p = show('passive', rules.battle.passiveSkills[passive].base);
   return {
-    passive: {
-      id: passive, unlockLevel: h.passiveLevel, unlocked: level >= h.passiveLevel,
-      effect, aideEffect: effect * rules.battle.lieutenantPassiveWeight,
-    },
+    passive: { id: passive, ...p, aideEffect: p.effect * rules.battle.lieutenantPassiveWeight },
+    command: command ? { id: command, ...show('command', rules.battle.commandSkills[command].base) } : null,
     attributes, level, levelCap, xp: Math.floor(d.heroXp[id] - xpAt(rules, level)), xpNeeded: xpToNext(rules, level),
-    aralToNext: level < levelCap ? aralFor(rules, d, id, level + 1) : 0, aralToCap: aralFor(rules, d, id, levelCap), skill: a ? { id: a.id, effect: skillEffect(rules.battle.activeSkills[a.id].base, a.rarityScale, a.level, rules.battle.skillLevelGrowth) } : null };
+    aralToNext: level < levelCap ? aralFor(rules, d, id, level + 1) : 0, aralToCap: aralFor(rules, d, id, levelCap), skill: active ? { id: active, ...show('active', rules.battle.activeSkills[active].base) } : null };
 }
 
 function missionsView(rules: GameRules, d: SaveDocument, resetSeconds: number): KingdomView['missions'] {

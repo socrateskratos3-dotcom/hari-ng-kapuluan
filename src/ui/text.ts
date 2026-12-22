@@ -1,4 +1,4 @@
-import type { Granted, ItemId, ActiveSkillId, PassiveSkillId, Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
 export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
   palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
@@ -46,6 +46,11 @@ export const PASSIVE: Record<PassiveSkillId, readonly [name: string, effect: (pc
   panalangin: ['Panalangin', (n) => `your army defends ${n}% better`],
   matibay: ['Matibay', (n) => `your Bantay have ${n}% more health`],
   mapanuri: ['Mapanuri', (n) => `your Mamamana attack ${n}% harder`],
+};
+export const COMMAND: Record<CommandSkillId, readonly [name: string, effect: (pct: number) => string]> = {
+  pangunguna: ['Pangunguna', (n) => `your whole army attacks ${n}% harder in every round`],
+  hangin: ['Hangin', (n) => `your army does ${n}% more damage in the first round`],
+  estratehiya: ['Estratehiya', (n) => `the bonus of your formation is ${n}% larger`],
 };
 export const STAGE: Record<HeirStage, string> = { infant: 'Infant', child: 'Child', youth: 'Youth', adult: 'Adult' };
 export const APT: Record<Aptitude, readonly [name: string, gloss: string]> = {
@@ -110,6 +115,9 @@ export function refusalText(r: Refusal): string {
     case 'NOT_READY': return 'That is not ready to claim.';
     case 'MAX_STAR': return 'This hero already has every star.';
     case 'NOT_ENOUGH_FRAGMENTS': return 'You do not have enough Alaala Fragments.';
+    case 'SKILL_LOCKED': return 'This hero has not learned that skill yet.';
+    case 'MAX_SKILL': return 'This skill is already at its highest level.';
+    case 'NOT_ENOUGH_HUSAY': return 'You do not have enough Husay Tokens.';
     case 'CHOICE_LOCKED': return 'That choice is not open now.';
     case 'HERO_AT_CAP': return `Heroes can reach level ${r.amount} at most until Bahay-Hari is upgraded.`;
     case 'NOT_ENOUGH_ARAL': return 'You do not have enough Aral.';

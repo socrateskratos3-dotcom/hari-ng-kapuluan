@@ -1,5 +1,5 @@
 // Data definitions only (no logic).
-import type { ActiveSkillId, Attributes, PassiveSkillId } from '../battle/types';
+import type { ActiveSkillId, Attributes, CommandSkillId, PassiveSkillId } from '../battle/types';
 import type { GameBuildingId } from '../game/types';
 
 export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat';
@@ -11,6 +11,7 @@ export interface HeroDef {
   /** Joins on the first win of this stage; 0 = from the start; null = only by summoning. */
   readonly joinsAfterStage: number | null;
 }
+export type SkillSlot = 'active' | 'passive' | 'command';
 export type PostBonus = 'palay' | 'kahoy' | 'bakal' | 'ginto' | 'dangal' | 'tahananTax' | 'trainingTime';
 export interface HeroRules {
   readonly roster: Readonly<Record<HeroId, HeroDef>>;
@@ -24,6 +25,11 @@ export interface HeroRules {
   readonly passive: Readonly<Record<HeroClass, PassiveSkillId>>;
   /** Hero level that opens the passive skill. */
   readonly passiveLevel: number;
+  /** Only for the leader. Armas (Panday) waits for equipment, Pagpapala (Babaylan) for a Babaylan hero. */
+  readonly command: Readonly<Partial<Record<HeroClass, CommandSkillId>>>;
+  readonly commandLevel: number;
+  /** Husay Tokens to skill levels 2 to 5. */
+  readonly skillCost: readonly number[];
   /** Kingdom Level that opens each seat. */
   readonly seatsKL: readonly number[];
   readonly posts: Readonly<Partial<Record<GameBuildingId, { readonly affinity: HeroClass; readonly bonus: PostBonus }>>>;
@@ -64,6 +70,7 @@ export const HERO_RULES: HeroRules = {
   },
   active: { mandirigma: 'sugod', mandaragat: 'daluyong', panday: 'hasik', pantas: 'tuso' }, // SYS §11
   passive: { mandirigma: 'tapang', mandaragat: 'bihasa', babaylan: 'panalangin', panday: 'matibay', pantas: 'mapanuri' }, passiveLevel: 10, // SYS §11
+  command: { mandirigma: 'pangunguna', mandaragat: 'hangin', pantas: 'estratehiya' }, commandLevel: 20, skillCost: [5, 10, 20, 40], // SYS §11
   seatsKL: [2, 5, 8], // SYS §13
   // SYS §13. Left out: Pandayan (no crafting yet) and Kamalig (storage bonus). Tahanan improves the tax only.
   posts: {

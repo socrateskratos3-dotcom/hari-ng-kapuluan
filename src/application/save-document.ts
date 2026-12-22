@@ -5,12 +5,12 @@ import type { HeroId } from '../content/heroes/roster';
 import type { MissionId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  APTITUDES, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, SKILL_SLOTS, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. */
-export const SAVE_SCHEMA_VERSION = 15;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. */
+export const SAVE_SCHEMA_VERSION = 16;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -74,7 +74,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, missions, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -115,6 +115,11 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
       !isCount(summon.fragments) || summon.fragments + spent !== (summon.total + (summon.choiceUsed ? 1 : 0) - summon.called.length) * u.duplicateFragments ||
       !isCount(summon.seed) || summon.seed > 0xffffffff) return fail('summon');
   if (!ids.every((id) => heroStars[id] === 1 || heroJoined(rules.heroes, g, id))) return fail('heroStars');
+  if (!isRec(heroSkills) || Object.keys(heroSkills).length !== ids.length || !ids.every((id) => {
+    const k = heroSkills[id];
+    return isRec(k) && Object.keys(k).length === SKILL_SLOTS.length && SKILL_SLOTS.every((slot) => isCount(k[slot]) && k[slot] >= 1 && k[slot] <= rules.battle.maxSkillLevel &&
+      (k[slot] === 1 || (heroJoined(rules.heroes, g, id) && rules.heroes[slot][rules.heroes.roster[id].heroClass] !== undefined)));
+  })) return fail('heroSkills');
   const { pool, perDay, chests, pointsEach } = rules.missions;
   if (!isRec(missions) || !Array.isArray(missions.list) || !Array.isArray(missions.chests) || !isCount(missions.seed) || missions.seed > 0xffffffff ||
       ![0, perDay].includes(missions.list.length) || !missions.list.every((m) => isRec(m) && typeof m.id === 'string' && Object.hasOwn(pool, m.id) &&

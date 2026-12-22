@@ -1,14 +1,14 @@
 import type { Attributes } from '../../content/battle/types';
 import type { HeroId } from '../../content/heroes/roster';
 import type { GameRules } from '../../content/game/types';
-import type { ActiveSetup, PassiveSetup } from '../battle/types';
+import type { ActiveSetup, CommandSetup, PassiveSetup } from '../battle/types';
 import { heroLevel } from './hero-level';
 import { heroJoined, postOf, tutorOf } from './posts';
 import type { GameState, Outcome } from './state';
 
-export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup; readonly passives: readonly PassiveSetup[] }
+export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup; readonly command?: CommandSetup; readonly passives: readonly PassiveSetup[] }
 
-/** SYS §9 attributes at the hero's level and stars, and the SYS §11 skills at skill level 1: active from the start, passive from level 10. */
+/** SYS §9 attributes at the hero's level and stars, and the SYS §11 skills: active from the start, passive from level 10, command from level 20. */
 export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Commander {
   const r = rules.heroes;
   const { heroClass, rarity } = r.roster[id];
@@ -19,10 +19,13 @@ export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Comman
     return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1));
   };
   const skill = r.active[heroClass];
+  const command = level >= r.commandLevel ? r.command[heroClass] : undefined;
+  const skills = s.heroSkills[id];
   return {
     attributes: { lakas: at('lakas'), tatag: at('tatag'), liksi: at('liksi'), talino: at('talino'), pamumuno: at('pamumuno') },
-    ...(skill ? { active: { id: skill, level: 1, rarityScale: skillScale } } : {}),
-    passives: level >= r.passiveLevel ? [{ id: r.passive[heroClass], level: 1, rarityScale: skillScale, holder: 'commander' }] : [],
+    ...(skill ? { active: { id: skill, level: skills.active, rarityScale: skillScale } } : {}),
+    ...(command ? { command: { id: command, level: skills.command, rarityScale: skillScale } } : {}),
+    passives: level >= r.passiveLevel ? [{ id: r.passive[heroClass], level: skills.passive, rarityScale: skillScale, holder: 'commander' }] : [],
   };
 }
 
