@@ -4,7 +4,7 @@ import { createNewSaveDocument, type SaveDocument } from '../../application/save
 import { H, NO_BONUSES, baseState, GAME_RULES as rules } from '../fixtures/economy';
 
 const doc = (over: Partial<SaveDocument> = {}): SaveDocument =>
-  ({ ...createNewSaveDocument(1_000_000, rules, 7), economy: baseState(), ...over });
+  ({ ...createNewSaveDocument(1_000_000, rules, 7, 0), economy: baseState(), ...over });
 
 describe('settleKingdom (SYS §27, Decision 12/14)', () => {
   it('credits min(elapsed, 8 h + 0.5 h x Kamalig L)', () => {

@@ -18,7 +18,7 @@ const repoFor = (store: BlobStore) =>
     store, hasher, currentSchemaVersion: SAVE_SCHEMA_VERSION, migrations: {},
     validate: (raw) => parseSaveDocument(raw, rules),
   });
-const doc = (t: number): SaveDocument => ({ ...createNewSaveDocument(t, rules, 7), economy: baseState() });
+const doc = (t: number): SaveDocument => ({ ...createNewSaveDocument(t, rules, 7, 0), economy: baseState() });
 const setup = () => {
   const factory = new IDBFactory();
   const store = new IndexedDbBlobStore(DB, factory);

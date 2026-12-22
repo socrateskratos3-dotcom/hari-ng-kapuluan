@@ -8,7 +8,7 @@ import type { ResourceId } from '../content/economy/types';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
-  consumptionPerHour, currentPetition, firstClearReward, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
+  consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   APTITUDES, aptitude, aralFor, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
@@ -48,6 +48,8 @@ export interface KingdomView {
     /** Small Aral needed for the next level and for the level cap; 0 = at the cap. */
     readonly aralToNext: number; readonly aralToCap: number;
     readonly attributes: Attributes; readonly skill: { readonly id: ActiveSkillId; readonly effect: number } | null }[];
+  /** Rewarded repeat wins left, and when more come. */
+  readonly repeat: { readonly left: number; readonly perDay: number; readonly max: number; readonly resetSeconds: number };
   readonly posts: {
     readonly seats: number; readonly seatsKL: readonly number[]; readonly used: number;
     /** 0 = the next appointment is free. */
@@ -128,7 +130,7 @@ function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomVie
   const { attributes, active: a } = commanderFor(rules, d, id);
   const level = heroLevel(rules, d, id);
   const levelCap = heroLevelCap(rules, d);
-  return { attributes, level, levelCap, xp: d.heroXp[id] - xpAt(rules, level), xpNeeded: xpToNext(rules, level),
+  return { attributes, level, levelCap, xp: Math.floor(d.heroXp[id] - xpAt(rules, level)), xpNeeded: xpToNext(rules, level),
     aralToNext: level < levelCap ? aralFor(rules, d, id, level + 1) : 0, aralToCap: aralFor(rules, d, id, levelCap), skill: a ? { id: a.id, effect: skillEffect(rules.battle.activeSkills[a.id].base, a.rarityScale, a.level, rules.battle.skillLevelGrowth) } : null };
 }
 
@@ -171,6 +173,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         id: petition.id as PetitionId, options: petition.options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })),
       },
     },
+    repeat: { left: d.sweep.bank, perDay: rules.repeat.perDay, max: rules.repeat.bankMax, resetSeconds: secondsLeft(nextResetUtcMs(rules, d.sweep), now) },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
       id, heroClass: rules.heroes.roster[id].heroClass, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, ...fighter(rules, d, id),
     })),
@@ -245,6 +248,8 @@ export type Outlook = 'likely' | 'close' | 'risky';
 export interface PrepView {
   readonly enemy: { readonly troops: TroopCounts; readonly total: number; readonly strength: number };
   readonly reward: StageReward | null; readonly cap: number; readonly starving: boolean;
+  /** Won with three stars and allowance left. */
+  readonly sweepable: boolean;
   readonly refusal: Refusal | null; readonly outlook: Outlook | null;
   readonly formations: readonly { readonly id: FormationId; readonly atk: number; readonly def: number; readonly unlockKL: number; readonly unlocked: boolean }[];
   /** Troop types the kingdom can train now. */
@@ -279,7 +284,7 @@ export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder):
   for (const t of TROOP_TYPES) beats[rules.battle.counters[t]] = t;
   return {
     enemy: { troops: enemy.troops, total: troopTotal(enemy.troops), strength: enemy.strength },
-    reward: (d.stageStars[order.stage - 1] ?? 0) > 0 ? null : firstClearReward(rules, order.stage),
+    reward: nextReward(rules, d, order.stage), sweepable: checkSweep(d, order.stage) === undefined,
     cap: armyCap(rules, d), starving: d.economy.starving, refusal, outlook, counters: beats,
     trainable: TROOP_TYPES.filter((t) => buildingLevel(d, 'sanayan') > 0 && buildingLevel(d, rules.troops[t].requires.building) >= rules.troops[t].requires.level),
     formations: (Object.keys(rules.battle.formations) as FormationId[]).map((id) => ({

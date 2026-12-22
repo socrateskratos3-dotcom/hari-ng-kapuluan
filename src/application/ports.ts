@@ -4,6 +4,8 @@ export interface Clock {
   nowUtcMs(): number;
   /** Monotonic milliseconds for in-session timing. */
   monotonicMs(): number;
+  /** Minutes from local time to UTC now (UTC+8 = -480). */
+  utcOffsetMin(): number;
 }
 
 /** Minimal key/value blob store (Decision 16F item 4). `put` is atomic per key where the backend allows. */

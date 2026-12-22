@@ -185,6 +185,16 @@ export class App {
       case 'send': this.send(a as TroopType, b); break;
       case 'form': this.formation = a as FormationId; break;
       case 'fight': this.fight(); break;
+      case 'sweep': {
+        const l = this.top();
+        if (l?.kind !== 'prep') break;
+        const r = this.game.sweep(l.stage, this.army, this.formation);
+        if (!this.did(r) || !r.ok) break;
+        this.report = r.report;
+        this.layers = [];
+        this.finishBattle();
+        return;
+      }
       case 'speed': this.speed = Number(a); this.schedule(); break;
       case 'skip': this.layers.pop(); this.finishBattle(); return;
       case 'report': this.open({ kind: 'report' }); break;
@@ -320,7 +330,7 @@ export class App {
     let body: string;
     if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
     else if (screen === 'results' && this.report) body = resultsScreen(this.report, this.report.result.stage < v.stages.length,
-      this.report.reward ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => HERO[h.id]) : []);
+      this.report.reward && !this.report.repeat ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => HERO[h.id]) : [], v.repeat);
     else if (screen === 'army') {
       const q = this.quote();
       if (this.count > q.max && !q.refusal) this.count = Math.max(0, q.max);

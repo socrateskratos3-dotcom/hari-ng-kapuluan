@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
+import { kingdomView, prepView } from '../../application/view';
+import { dayIndexAt, fightStage, newSweep, nextResetUtcMs, refreshSweep, repeatReward, sweepStage, type BattleReport, type Outcome } from '../../core/index';
+import { G, T0, TZ, army, fresh, harness, levels, repo, upgrade, withTroops } from '../fixtures/game';
+
+const H = 3_600_000;
+const DAY = 24 * H;
+const d: SaveDocument = { ...withTroops(levels(fresh(), { bahayHari: 2, kamalig: 3 }, 1), army(90, 90, 60)), stageStars: [3, 1, 0, 0] };
+const order = { stage: 1, troops: army(90, 90, 60), formation: 'hanay' as const };
+const bank = (n: number, s = d): SaveDocument => ({ ...s, sweep: { ...s.sweep, bank: n } });
+const run = (r: Outcome<SaveDocument, { report: BattleReport }>) => { if (!r.ok) throw new Error(r.code); return r; };
+
+describe('repeat wins (SYS §17)', () => {
+  it('give 40% resources and 25% XP and use one of the allowance', () => {
+    expect(repeatReward(G, 1)).toEqual({ resources: { palay: 34, kahoy: 34, ginto: 44 }, aralSmall: 0, panawagan: 0, heroXp: 17.5 });
+    expect(repeatReward(G, 4)).toEqual({ resources: { palay: 64, kahoy: 64, ginto: 80 }, aralSmall: 0, panawagan: 0, heroXp: 32.5 });
+    const r = run(fightStage(G, d, order, T0));
+    expect(r.report).toMatchObject({ repeat: true, reward: { heroXp: 17.5, resources: { ginto: 44 } } });
+    expect(r.state.sweep.bank).toBe(9);
+    expect(r.state.heroXp.bagwis).toBe(17.5);
+    expect(r.state.inventory).toEqual(d.inventory);
+    expect(r.state.economy.resources.ginto).toBe(d.economy.resources.ginto + 44);
+    expect(parseSaveDocument(r.state, G)).toEqual(r.state);
+  });
+  it('give nothing at 0, but still record stars; first wins never use the allowance', () => {
+    const weak = bank(0, { ...d, stageStars: [1, 0, 0, 0] });
+    const r = run(fightStage(G, weak, order, T0));
+    expect(r.report).toMatchObject({ repeat: true, reward: null });
+    expect(r.state.stageStars[0]).toBe(3);
+    expect([r.state.sweep.bank, r.state.heroXp.bagwis, r.state.economy.resources]).toEqual([0, 0, d.economy.resources]);
+    const first = run(fightStage(G, bank(0, { ...d, stageStars: [0, 0, 0, 0] }), order, T0));
+    expect(first.report).toMatchObject({ repeat: false, reward: { heroXp: 70 } });
+    expect(first.state.sweep.bank).toBe(0);
+  });
+  it('a defeat uses and gives nothing', () => {
+    const r = run(sweepStage(G, d, { ...order, troops: army(1) }, T0));
+    expect(r.report).toMatchObject({ reward: null, result: { winner: 'enemy' } });
+    expect([r.state.sweep, r.state.heroXp]).toEqual([d.sweep, d.heroXp]);
+  });
+});
+
+describe('Sweep', () => {
+  it('is the same battle as fighting it', () => expect(sweepStage(G, d, order, T0)).toEqual(fightStage(G, d, order, T0)));
+  it('needs three stars, allowance and a legal army', () => {
+    expect(sweepStage(G, d, { ...order, stage: 2 }, T0)).toMatchObject({ code: 'SWEEP_LOCKED' });
+    expect(sweepStage(G, d, { ...order, stage: 9 }, T0)).toMatchObject({ code: 'SWEEP_LOCKED' });
+    expect(sweepStage(G, bank(0), order, T0)).toMatchObject({ code: 'NO_ATTEMPTS' });
+    expect(sweepStage(G, d, { ...order, troops: army(91) }, T0)).toMatchObject({ code: 'NOT_ENOUGH_TROOPS' });
+    expect([prepView(G, d, order).sweepable, prepView(G, d, { ...order, stage: 2 }).sweepable, prepView(G, bank(0), order).sweepable]).toEqual([true, false, false]);
+  });
+});
+
+describe('daily reset (SYS §27)', () => {
+  it('is at 04:00 in the time zone the game began in', () => {
+    const at = (iso: string): number => dayIndexAt(G, TZ, Date.parse(iso));
+    expect(at('2026-12-23T04:00:00+08:00') - at('2026-12-23T03:59:59+08:00')).toBe(1);
+    expect(at('2026-12-24T03:59:59+08:00')).toBe(at('2026-12-23T04:00:00+08:00'));
+    const next = nextResetUtcMs(G, newSweep(G, TZ, Date.parse('2026-12-23T05:00:00+08:00')));
+    expect(next).toBe(Date.parse('2026-12-24T04:00:00+08:00'));
+    expect(nextResetUtcMs(G, newSweep(G, 300, Date.parse('2026-12-23T03:00:00-05:00')))).toBe(Date.parse('2026-12-23T04:00:00-05:00'));
+  });
+  it('adds 10 for each day up to 20, one day at most for time away, and ignores a clock set back', () => {
+    const after = (n: number, days: number, max: number): number => refreshSweep(G, bank(n), T0 + days * DAY, max).sweep.bank;
+    expect([after(0, 1, 1), after(4, 1, 1), after(15, 1, 1), after(0, 3, 1), after(0, 3, Infinity)]).toEqual([10, 14, 20, 10, 20]);
+    expect(refreshSweep(G, bank(3), T0 - 5 * DAY, 1)).toEqual(bank(3));
+    const jumped = refreshSweep(G, bank(0), T0 + 3 * DAY, 1);
+    expect(refreshSweep(G, jumped, T0 + 3 * DAY, 1)).toBe(jumped);
+  });
+  it('works in play, across a restart and in what the player sees', async () => {
+    const h = harness();
+    const s = h.make();
+    await s.start();
+    await s.importSave(await repo().exportText(bank(2)));
+    const wait = kingdomView(G, s.document).repeat.resetSeconds;
+    expect(kingdomView(G, s.document).repeat).toMatchObject({ left: 2, perDay: 10, max: 20 });
+    h.time.pass((wait - 1) * 1000); s.tick();
+    expect(s.document.sweep.bank).toBe(2);
+    h.time.pass(1000); s.tick();
+    expect(s.document.sweep.bank).toBe(12);
+    expect(s.sweep(1, order.troops, 'hanay')).toMatchObject({ ok: true, report: { repeat: true } });
+    await s.suspend();
+    h.time.wall += 5 * DAY;
+    const again = h.make();
+    await again.start();
+    expect(again.document.sweep.bank).toBe(20);
+    await again.suspend();
+    h.time.wall -= 3 * DAY;
+    const back = h.make();
+    await back.start();
+    expect(back.document.sweep).toEqual(again.document.sweep);
+  });
+});
+
+describe('saves', () => {
+  it('upgrades v8 with a full day and refuses bad values', () => {
+    const { sweep: _sweep, ...old } = d;
+    expect(parseSaveDocument(upgrade(old, 8), G)).toEqual(d);
+    const s = d.sweep;
+    for (const sweep of [undefined, {}, { ...s, bank: 21 }, { ...s, bank: -1 }, { ...s, bank: 1.5 }, { ...s, dayIndex: 0.5 }, { ...s, anchorOffsetMin: 9999 }]) {
+      expect(() => parseSaveDocument({ ...d, sweep }, G)).toThrow();
+    }
+    expect(() => parseSaveDocument({ ...d, heroXp: { ...d.heroXp, bagwis: 17.3 } }, G)).toThrow();
+  });
+});

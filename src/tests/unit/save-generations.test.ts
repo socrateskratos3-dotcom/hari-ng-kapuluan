@@ -14,7 +14,7 @@ const mk = (store = new MemoryBlobStore()) => ({
     validate: (raw) => parseSaveDocument(raw, rules),
   }),
 });
-const doc = (t: number): SaveDocument => ({ ...createNewSaveDocument(t, rules, 7), economy: baseState() });
+const doc = (t: number): SaveDocument => ({ ...createNewSaveDocument(t, rules, 7, 0), economy: baseState() });
 
 describe('save generations (Decision 16F item 4)', () => {
   it('hashes with SHA-256 (known vector)', async () => {

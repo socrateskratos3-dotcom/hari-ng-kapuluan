@@ -50,5 +50,6 @@ export const GAME_RULES: GameRules = {
     ginto: [80, 30], palayKahoy: [60, 25], aralBase: 2, aralStageDivisor: 3, panawagan: 1, panawaganCap: 999,
   },
   heroXp: { curve: [40, 1.5], maxLevel: 50, levelsPerKL: 5, aralSmall: 100, firstClear: [50, 20] }, // SYS §10
+  repeat: { perDay: 10, bankMax: 20, resetHour: 4, resources: 0.4, heroXp: 0.25 }, // SYS §17, §27
   startPanawagan: 3, // SYS §4
 };

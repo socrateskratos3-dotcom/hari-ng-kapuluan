@@ -7,6 +7,7 @@ import { migrateV4ToV5 } from './v4-to-v5';
 import { migrateV5ToV6 } from './v5-to-v6';
 import { migrateV6ToV7 } from './v6-to-v7';
 import { migrateV7ToV8 } from './v7-to-v8';
+import { migrateV8ToV9 } from './v8-to-v9';
 
-export const migrationsFor = (rules: GameRules): Readonly<Record<number, Migration>> =>
-  ({ 1: migrateV1ToV2(rules), 2: migrateV2ToV3, 3: migrateV3ToV4, 4: migrateV4ToV5, 5: migrateV5ToV6, 6: migrateV6ToV7, 7: migrateV7ToV8 });
+export const migrationsFor = (rules: GameRules, utcOffsetMin: number): Readonly<Record<number, Migration>> =>
+  ({ 1: migrateV1ToV2(rules), 2: migrateV2ToV3, 3: migrateV3ToV4, 4: migrateV4ToV5, 5: migrateV5ToV6, 6: migrateV6ToV7, 7: migrateV7ToV8, 8: migrateV8ToV9(rules, utcOffsetMin) });

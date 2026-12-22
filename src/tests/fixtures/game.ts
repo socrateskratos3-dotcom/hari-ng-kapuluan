@@ -11,8 +11,10 @@ import { WebCryptoHasher } from '../../infrastructure/persistence/sha256-hasher'
 
 export const G = GAME_RULES;
 export const T0 = 1_800_000_000_000;
+/** UTC+8 */
+export const TZ = -480;
 export const army = (bantay = 0, talim = 0, mamamana = 0, sagwan = 0): TroopCounts => ({ bantay, talim, mamamana, sagwan });
-export const fresh = (over: Partial<SaveDocument> = {}): SaveDocument => ({ ...createNewSaveDocument(T0, G, 42), ...over });
+export const fresh = (over: Partial<SaveDocument> = {}): SaveDocument => ({ ...createNewSaveDocument(T0, G, 42, TZ), ...over });
 export const withTroops = (d: SaveDocument, a: TroopCounts): SaveDocument => ({
   ...d, army: { available: a, wounded: [] }, economy: { ...d.economy, troops: a.bantay + a.talim + a.mamamana + a.sagwan },
 });
@@ -24,19 +26,19 @@ export const levels = (d: SaveDocument, b: Partial<SaveDocument['economy']['buil
 });
 
 /** Upgrades a raw document written by an older version. */
-export const upgrade = (raw: object, from: number): unknown => migrateDocument({ ...raw, schemaVersion: from }, from, SAVE_SCHEMA_VERSION, migrationsFor(G));
+export const upgrade = (raw: object, from: number): unknown => migrateDocument({ ...raw, schemaVersion: from }, from, SAVE_SCHEMA_VERSION, migrationsFor(G, TZ));
 
 export function repo(store: BlobStore = new MemoryBlobStore()): SaveGenerationStore<SaveDocument> {
   return new SaveGenerationStore<SaveDocument>({
     store, hasher: new WebCryptoHasher(), currentSchemaVersion: SAVE_SCHEMA_VERSION,
-    migrations: migrationsFor(G), validate: (r) => parseSaveDocument(r, G),
+    migrations: migrationsFor(G, TZ), validate: (r) => parseSaveDocument(r, G),
   });
 }
 export function harness(store: BlobStore = new MemoryBlobStore()) {
   const time = { wall: T0, mono: 0, pass(ms: number) { this.wall += ms; this.mono += ms; } };
   const make = (): GameSession => new GameSession({
     rules: G, saves: repo(store), seeds: { nextSeed: () => 42 },
-    clock: { nowUtcMs: () => time.wall, monotonicMs: () => time.mono },
+    clock: { nowUtcMs: () => time.wall, monotonicMs: () => time.mono, utcOffsetMin: () => TZ },
   });
   return { time, store, make };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  armyCap, cancelUpgrade, checkBattle, completeUpgrade, earn, fightStage, firstClearReward, recoverWounded, stageUnlocked,
+  armyCap, cancelUpgrade, checkBattle, completeUpgrade, earn, fightStage, firstClearReward, recoverWounded, repeatReward, stageUnlocked,
   startTraining, startUpgrade, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeTimeMs, woundedTotal,
   type Outcome,
 } from '../../core/index';
@@ -115,9 +115,9 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
     expect(stageUnlocked(r.state, 2)).toBe(true);
     const again = fightStage(G, withTroops(r.state, army(200)), { ...order, troops: army(200) }, T0);
     if (!again.ok) throw new Error(again.code);
-    expect(again.report.reward).toBeNull();
+    expect(again.report).toMatchObject({ repeat: true, reward: repeatReward(G, 1) });
     expect(again.state.inventory).toEqual(r.state.inventory);
-    expect(again.state.economy.resources).toEqual(r.state.economy.resources);
+    expect(again.state.economy.resources.ginto).toBe(r.state.economy.resources.ginto + 44);
     expect(again.state.stageStars[0]).toBe(Math.max(r.report.result.stars, again.report.result.stars));
   });
   it('a loss pays nothing and unlocks nothing', () => {

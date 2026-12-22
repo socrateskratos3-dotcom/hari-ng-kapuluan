@@ -4,12 +4,12 @@ import type { Aptitude } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  APTITUDES, TROOP_TYPES, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, TROOP_TYPES, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. */
-export const SAVE_SCHEMA_VERSION = 8;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. */
+export const SAVE_SCHEMA_VERSION = 9;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -27,13 +27,14 @@ export class SaveValidationError extends Error {
   }
 }
 
-export function createNewSaveDocument(nowUtcMs: number, rules: GameRules, battleSeed: number): SaveDocument {
+export function createNewSaveDocument(nowUtcMs: number, rules: GameRules, battleSeed: number, utcOffsetMin: number): SaveDocument {
   return {
     schemaVersion: SAVE_SCHEMA_VERSION,
     lastSavedUtcMs: nowUtcMs,
     clockChangeFlag: false,
     settleRemainderMs: 0,
     ...createInitialGameState(rules, createInitialEconomyState(rules.economy), battleSeed),
+    sweep: newSweep(rules, utcOffsetMin, nowUtcMs),
   };
 }
 
@@ -72,7 +73,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, heroXp, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, heroXp, sweep, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -109,7 +110,9 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (typeof leader !== 'string' || !Object.hasOwn(rules.heroes.roster, leader) || !heroJoined(rules.heroes, g, leader as HeroId)) return fail('leader');
   const roster = Object.keys(rules.heroes.roster) as HeroId[];
   if (!isRec(heroXp) || Object.keys(heroXp).length !== roster.length ||
-      !roster.every((id) => isCount(heroXp[id]) && (heroXp[id] === 0 || heroJoined(rules.heroes, g, id)))) return fail('heroXp');
+      !roster.every((id) => typeof heroXp[id] === 'number' && isCount(heroXp[id] / rules.repeat.heroXp) && (heroXp[id] === 0 || heroJoined(rules.heroes, g, id)))) return fail('heroXp');
+  if (!isRec(sweep) || !isCount(sweep.bank) || sweep.bank > rules.repeat.bankMax || !Number.isSafeInteger(sweep.dayIndex) ||
+      !Number.isSafeInteger(sweep.anchorOffsetMin) || Math.abs(sweep.anchorOffsetMin as number) > 24 * 60) return fail('sweep');
   if (!isRec(consorts) || Object.keys(consorts).length !== Object.keys(rules.consorts.people).length) return fail('consorts');
   for (const id of Object.keys(rules.consorts.people) as ConsortId[]) {
     const b = consorts[id];

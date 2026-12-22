@@ -23,7 +23,7 @@ async function main(root: HTMLElement): Promise<void> {
     seeds: new CryptoSeedSource(),
     saves: new SaveGenerationStore<SaveDocument>({
       store: new IndexedDbBlobStore(), hasher: new WebCryptoHasher(), currentSchemaVersion: SAVE_SCHEMA_VERSION,
-      migrations: migrationsFor(GAME_RULES), validate: (raw) => parseSaveDocument(raw, GAME_RULES),
+      migrations: migrationsFor(GAME_RULES, new SystemClock().utcOffsetMin()), validate: (raw) => parseSaveDocument(raw, GAME_RULES),
     }),
   });
   const play = (): void => {

@@ -82,6 +82,8 @@ const STAGE_AREA = [[12, 76, 34, 15], [66, 47, 32, 19], [11, 24, 50, 16], [57, 5
 /** The way by river from each stage to the next, on the picture's own 1024 x 1536 field. */
 const TRAIL = ['M480 1330Q760 1290 800 1160T800 1010', 'M640 950Q360 900 350 780T480 610', 'M600 590Q770 500 730 420T745 330'] as const;
 
+const moreIn = (r: KingdomView['repeat']): string => `${r.perDay} more come in ${clock(r.resetSeconds)}.`;
+
 export function campaignScreen(v: KingdomView): string {
   const done = v.stages.every((s) => s.stars > 0);
   const nodes = v.stages.map((s, i) => {
@@ -93,7 +95,8 @@ export function campaignScreen(v: KingdomView): string {
   return `<div class="map"><img class="land" src="${riverArt}" alt=""><svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
     <div class="chapter"><h2>Campaign</h2><p>Chapter 1 · Paglalatag, the founding</p></div>${nodes}</div>
     <div class="body">${done ? note('good', 'You have won every stage in this release. The river is safe, for now.') : note('info', 'Beat each stage to open the next.')}
-    <p class="sub">The campaign ends at Stage 4 in this release. You can replay any stage for a better star rating, but only the first win gives rewards.</p></div>`;
+    <p class="sub">The campaign ends at Stage 4 in this release. </p>
+    <section class="panel"><div class="row"><b class="gold">Repeat rewards</b><b>${v.repeat.left} left</b></div><p class="sub">Winning a stage again gives 40% of its first Palay, Kahoy and Ginto, and 25% of the XP. ${moreIn(v.repeat)} You can save up to ${v.repeat.max}.</p><p class="sub">With three stars, you can sweep a stage: the same battle, without watching it.</p></section></div>`;
 }
 
 export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, formation: FormationId, p: PrepView): [string, string] {
@@ -110,15 +113,21 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
     return `<button type="button" class="form${f.id === formation ? ' on' : ''}" data-act="form:${f.id}" aria-pressed="${f.id === formation}"${f.unlocked ? '' : ' disabled'}><b>${FRM[f.id][0]}</b><small>${FRM[f.id][1]}</small>
       <small>${f.unlocked ? [pct(f.atk, 'Attack'), pct(f.def, 'Defense')].filter(Boolean).join(', ') || 'Balanced' : `Kingdom ${f.unlockKL}`}</small></button>`;
   }).join('');
-  const reward = p.reward ? `<b>First win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.panawagan} Panawagan Token, ${p.reward.aralSmall} Small Aral, ${p.reward.heroXp} XP for your leader</p>`
-    : `<div class="row"><span>Best result</span>${stars(starsWon)}</div><p class="sub">Already won. Replays give stars but no rewards.</p>`;
+  const best = `<div class="row"><span>Best result</span>${stars(starsWon)}</div>`;
+  const reward = starsWon > 0 ? p.reward
+    ? `${best}<b>Repeat win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.heroXp} XP for your leader. Repeat rewards: ${v.repeat.left} left.</p>${starsWon < 3 ? '<p class="sub">Three stars open Sweep, which skips watching the battle.</p>' : ''}`
+    : `${best}<p class="sub">No repeat rewards left. A replay gives no rewards, but stars still count. ${moreIn(v.repeat)}</p>`
+    : p.reward ? `<b>First win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.panawagan} Panawagan Token, ${p.reward.aralSmall} Small Aral, ${p.reward.heroXp} XP for your leader</p>`
+    : '';
   const leader = v.heroes.find((h) => h.leads)!;
   const leaders = v.heroes.filter((h) => h.joined).map((h) => {
     const busy = h.post !== null || h.teaches !== null;
     return `<button type="button" class="leader" data-act="lead:${h.id}" aria-pressed="${h.leads}"${busy && !h.leads ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? 'At court' : `Lv ${h.level}`}</small></button>`;
   }).join('');
   const skill = leader.skill ? `<b class="gold">${SKILL[leader.skill.id][0]}:</b> in rounds 2 and 6, ${SKILL[leader.skill.id][1](Math.round(leader.skill.effect * 100))}.` : '';
-  const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button(`Call ${HERO[leader.id]} back`, 'recall-commander', { kind: 'primary', wide: true }) : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
+  const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button(`Call ${HERO[leader.id]} back`, 'recall-commander', { kind: 'primary', wide: true }) : starsWon === 3
+    ? `<div class="pair">${button('Battle!', 'fight', { kind: 'primary', off: p.refusal !== null })}${button(`Sweep (${v.repeat.left})`, 'sweep', { off: p.refusal !== null || !p.sweepable })}</div>`
+    : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
   return [`Stage ${stage}`, `<section class="panel foe"><div class="row"><b>River bandits</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
     ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
     <section><h3>Leader</h3><div class="leaders">${leaders}</div><p class="sub">${skill}</p></section>
@@ -128,7 +137,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
     <div class="stick">${p.outlook ? note(look[p.outlook][0], look[p.outlook][1]) : ready > 0 && p.refusal ? note('warn', refusalText(p.refusal)) : ''}${act}</div>`];
 }
 
-export function resultsScreen(r: BattleReport, hasNext: boolean, joined: readonly string[]): string {
+export function resultsScreen(r: BattleReport, hasNext: boolean, joined: readonly string[], repeat: KingdomView['repeat']): string {
   const { result: b, reward } = r;
   const won = b.winner === 'player';
   const sent = TROOP_TYPES.filter((t) => b.player.startTroops[t] > 0);
@@ -138,9 +147,9 @@ export function resultsScreen(r: BattleReport, hasNext: boolean, joined: readonl
     <div class="panel"><div class="row"><span>Your army’s strength left</span><b>${Math.round(b.player.hpPct * 100)}%</b></div>${bar(b.player.hpPct, 'Your strength left')}<div class="row"><span>Enemy strength left</span><b>${Math.round(b.enemy.hpPct * 100)}%</b></div>${bar(b.enemy.hpPct, 'Enemy strength left', 'red')}</div>
     <div class="panel"><table><thead><tr><th><span class="sr">Group</span></th>${sent.map((t) => `<th scope="col">${TRP[t][0]}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${row('Standing', b.player.remainingTroops)}${row('Wounded', b.player.wounded)}${row('Dead', b.player.dead, 'bad')}</tbody></table>
     ${wounded > 0 ? `<p class="sub">The ${wounded} wounded can fight again in 20 minutes.</p>` : ''}</div>
-    ${joined.map((n) => note('good', `${n} has heard of your victory and joins your court.`)).join('')}${reward ? `<div class="panel"><b class="gold">First win rewards</b>${costRow(reward.resources)}<p class="sub">${reward.panawagan} Panawagan Token, ${reward.aralSmall} Small Aral</p><p><b>${HERO[r.leader]}</b> gains ${reward.heroXp} XP${r.levels[1] > r.levels[0] ? ` and reaches <b class="gold">level ${r.levels[1]}</b>` : ''}.</p></div>`
-      : won ? '<p class="sub">Replays give no rewards.</p>' : note('info', 'Try troops that beat the enemy’s largest groups, a different formation, or a bigger army.')}
-    ${won ? hasNext ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', 'Stage 4 is the last stage in this release.')
+    ${joined.map((n) => note('good', `${n} has heard of your victory and joins your court.`)).join('')}${reward ? `<div class="panel"><b class="gold">${r.repeat ? 'Repeat rewards' : 'First win rewards'}</b>${costRow(reward.resources)}${r.repeat ? '' : `<p class="sub">${reward.panawagan} Panawagan Token, ${reward.aralSmall} Small Aral</p>`}<p><b>${HERO[r.leader]}</b> gains ${reward.heroXp} XP${r.levels[1] > r.levels[0] ? ` and reaches <b class="gold">level ${r.levels[1]}</b>` : ''}.</p>${r.repeat ? `<p class="sub">Repeat rewards: ${repeat.left} left.</p>` : ''}</div>`
+      : won ? `<p class="sub">No repeat rewards were left, but stars still count. ${moreIn(repeat)}</p>` : note('info', 'Try troops that beat the enemy’s largest groups, a different formation, or a bigger army.')}
+    ${won && r.repeat ? button(`Stage ${b.stage} again`, `prep:${b.stage}`, { kind: 'primary', wide: true }) : won ? hasNext ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', 'Stage 4 is the last stage in this release.')
       : `${button('Improve army', 'army', { kind: 'primary', wide: true })}${button('Try again', `prep:${b.stage}`, { wide: true })}`}
     <div class="pair">${button('Battle report', 'report')}${button('Kingdom', 'tab:kingdom')}</div></div>`;
 }

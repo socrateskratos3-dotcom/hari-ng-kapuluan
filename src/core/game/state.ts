@@ -1,3 +1,4 @@
+import type { SweepState } from './sweep';
 import type { TroopCounts } from '../../content/battle/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
 import type { ConsortId } from '../../content/court/consorts';
@@ -40,6 +41,8 @@ export interface GameState {
   readonly leader: HeroId;
   /** Total XP earned; the level follows from it. */
   readonly heroXp: Readonly<Record<HeroId, number>>;
+  /** Daily Sweep Allowance, shared by Sweep and manual replays. */
+  readonly sweep: SweepState;
 }
 export interface Heir {
   /** null until the player has chosen. */
@@ -82,7 +85,7 @@ export type RefusalCode =
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
   | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY'
-  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL';
+  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -128,7 +131,7 @@ export function shortfall(e: EconomyState, cost: Cost): Cost | undefined {
   return Object.keys(missing).length > 0 ? missing : undefined;
 }
 
-export function createInitialGameState(rules: GameRules, economy: EconomyState, battleSeed: number): GameState {
+export function createInitialGameState(rules: GameRules, economy: EconomyState, battleSeed: number): Omit<GameState, 'sweep'> {
   return {
     economy, facilities: { sanayan: 0, pandayan: 0 }, builder: null, training: null,
     army: { available: NO_TROOPS, wounded: [] },

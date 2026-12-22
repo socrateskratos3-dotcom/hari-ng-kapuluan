@@ -61,15 +61,15 @@ describe('Small Aral', () => {
 
 describe('battle XP', () => {
   const win = { stage: 1, troops: army(60, 60), formation: 'hanay' as const };
-  it('goes to the leader on a first win only', () => {
+  it('goes to the leader in full on a first win and a quarter after', () => {
     const first = fightStage(G, { ...d, stageStars: [0, 0, 0, 0] }, win, T0);
     if (!first.ok) throw new Error(first.code);
     expect(first.report).toMatchObject({ leader: 'bagwis', reward: { heroXp: 70 }, levels: [1, 2] });
     expect(first.state.heroXp).toEqual({ bagwis: 70, lapuLapu: 0, marikit: 0, habagat: 0 });
     const again = fightStage(G, d, win, T0);
     if (!again.ok) throw new Error(again.code);
-    expect(again.report).toMatchObject({ reward: null, levels: [1, 1] });
-    expect(again.state.heroXp).toEqual(d.heroXp);
+    expect(again.report).toMatchObject({ repeat: true, reward: { heroXp: 17.5 }, levels: [1, 1] });
+    expect(again.state.heroXp).toEqual({ ...d.heroXp, bagwis: 17.5 });
   });
 });
 
@@ -79,7 +79,7 @@ describe('saves', () => {
     expect(parseSaveDocument(upgrade(old, 7), G).heroXp).toEqual({ bagwis: 0, lapuLapu: 0, marikit: 70 + 90, habagat: 0 });
   });
   it('checks XP on load and keeps it', async () => {
-    for (const heroXp of [undefined, {}, { ...d.heroXp, bagwis: -1 }, { ...d.heroXp, bagwis: 1.5 }, { ...d.heroXp, habagat: 10 }, { ...d.heroXp, x: 0 }]) {
+    for (const heroXp of [undefined, {}, { ...d.heroXp, bagwis: -1 }, { ...d.heroXp, bagwis: 1.3 }, { ...d.heroXp, habagat: 10 }, { ...d.heroXp, x: 0 }]) {
       expect(() => parseSaveDocument({ ...d, heroXp }, G)).toThrow();
     }
     const h = harness();

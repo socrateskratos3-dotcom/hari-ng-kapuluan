@@ -95,6 +95,8 @@ export function refusalText(r: Refusal): string {
     case 'NO_HEIR': return 'That is no longer possible for this heir.';
     case 'TOO_YOUNG': return 'This heir is still too young.';
     case 'HERO_BUSY': return 'That hero already has a duty at court.';
+    case 'SWEEP_LOCKED': return 'Win this stage with three stars to sweep it.';
+    case 'NO_ATTEMPTS': return 'No repeat rewards left today.';
     case 'HERO_AT_CAP': return `Heroes can reach level ${r.amount} at most until Bahay-Hari is upgraded.`;
     case 'NOT_ENOUGH_ARAL': return 'You do not have enough Small Aral.';
     case 'ROLE_TAKEN': return 'Another heir already has this role.';

@@ -98,8 +98,20 @@ export function firstClearReward(rules: GameRules, stage: number): StageReward {
   };
 }
 
+/** SYS §17 reward of a repeat win while the allowance lasts. Its hero XP can end in a half. */
+export function repeatReward(rules: GameRules, stage: number): StageReward {
+  const first = firstClearReward(rules, stage);
+  const resources = Object.fromEntries(Object.entries(first.resources).map(([k, v]) => [k, Math.round(v * rules.repeat.resources)]));
+  return { resources, aralSmall: 0, panawagan: 0, heroXp: first.heroXp * rules.repeat.heroXp };
+}
+/** What winning this stage now would give; null = nothing. */
+export const nextReward = (rules: GameRules, s: GameState, stage: number): StageReward | null =>
+  (s.stageStars[stage - 1] ?? 0) === 0 ? firstClearReward(rules, stage) : s.sweep.bank > 0 ? repeatReward(rules, stage) : null;
+
 export interface BattleOrder { readonly stage: number; readonly troops: TroopCounts; readonly formation: FormationId }
 export interface BattleReport { readonly result: BattleResult; readonly leader: HeroId; readonly reward: StageReward | null;
+  /** The stage had been won before. */
+  readonly repeat: boolean;
   /** The leader's level before and after. */
   readonly levels: readonly [before: number, after: number] }
 
@@ -115,7 +127,7 @@ export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Ref
   return troopTotal(o.troops) > cap ? { ok: false, code: 'OVER_ARMY_CAP', amount: cap } : undefined;
 }
 
-/** One transaction: battle, casualties, best stars and the first-clear reward. Repeat clears grant nothing in Release 1. */
+/** One transaction: battle, casualties, best stars and the reward. A rewarded repeat win uses one of the allowance; a defeat uses none. */
 export function fightStage<G extends GameState>(
   rules: GameRules, s: G, o: BattleOrder, nowUtcMs: number,
 ): Outcome<G, { readonly report: BattleReport }> {
@@ -137,13 +149,13 @@ export function fightStage<G extends GameState>(
   });
   const best = s.stageStars[o.stage - 1] ?? 0;
   let reward: StageReward | null = null;
-  if (result.stars > 0 && best === 0) {
-    const r = firstClearReward(rules, o.stage);
+  const r = result.stars > 0 ? nextReward(rules, s, o.stage) : null;
+  if (r) {
     const { economy, credited } = earn(rules, state.economy, r.resources);
     const panawagan = Math.min(r.panawagan, rules.rewards.panawaganCap - s.inventory.panawagan);
     reward = { resources: credited, aralSmall: r.aralSmall, panawagan, heroXp: r.heroXp };
     state = {
-      ...addHeroXp(state, s.leader, r.heroXp), economy,
+      ...addHeroXp(state, s.leader, r.heroXp), economy, sweep: { ...s.sweep, bank: s.sweep.bank - (best > 0 ? 1 : 0) },
       inventory: { panawagan: s.inventory.panawagan + panawagan, aralSmall: s.inventory.aralSmall + r.aralSmall },
     };
   }
@@ -152,5 +164,12 @@ export function fightStage<G extends GameState>(
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };
-  return { ok: true, state, report: { result, leader: s.leader, reward, levels: [heroLevel(rules, s, s.leader), heroLevel(rules, state, s.leader)] } };
+  return { ok: true, state, report: { result, leader: s.leader, reward, repeat: best > 0, levels: [heroLevel(rules, s, s.leader), heroLevel(rules, state, s.leader)] } };
 }
+
+/** Why this stage cannot be swept now; undefined = it can. */
+export const checkSweep = (s: GameState, stage: number): Refusal | undefined =>
+  (s.stageStars[stage - 1] ?? 0) < 3 ? { ok: false, code: 'SWEEP_LOCKED' } : s.sweep.bank < 1 ? { ok: false, code: 'NO_ATTEMPTS' } : undefined;
+/** SYS §17: the same battle with the same casualties, for stages won with three stars. */
+export const sweepStage = <G extends GameState>(rules: GameRules, s: G, o: BattleOrder, nowUtcMs: number): Outcome<G, { readonly report: BattleReport }> =>
+  checkSweep(s, o.stage) ?? fightStage(rules, s, o, nowUtcMs);

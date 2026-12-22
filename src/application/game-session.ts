@@ -5,7 +5,7 @@ import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshSweep, sweepStage, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -73,7 +73,7 @@ export class GameSession {
 
   /** Starts over. Earlier saves are left to age out of the retained generations; none is deleted here. */
   async newGame(): Promise<void> {
-    this.open(createNewSaveDocument(this.d.clock.nowUtcMs(), this.d.rules, this.d.seeds.nextSeed()));
+    this.open(createNewSaveDocument(this.d.clock.nowUtcMs(), this.d.rules, this.d.seeds.nextSeed(), this.d.clock.utcOffsetMin()));
     await this.save();
   }
 
@@ -93,7 +93,7 @@ export class GameSession {
   private settleTo(now: number, offline: boolean): void {
     const before = this.document;
     const r = settleKingdom(before, now, this.d.rules, productionBonuses(this.d.rules, before, before.lastSavedUtcMs));
-    this.doc = r.document;
+    this.doc = refreshSweep(this.d.rules, r.document, r.document.lastSavedUtcMs, offline ? 1 : Infinity);
     if (r.clockWentBackwards) this.clockWarning = true;
     const family = this.familyNews(before, r.document);
     if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
@@ -141,10 +141,10 @@ export class GameSession {
 
   /** Call about once a second while visible. */
   tick(): void {
-    const { builder, training, army, court, heirs } = this.document;
+    const { builder, training, army, court, heirs, sweep } = this.document;
     this.advance();
     const d = this.document;
-    const completed = builder !== d.builder || training !== d.training || army !== d.army || court !== d.court || heirs !== d.heirs;
+    const completed = builder !== d.builder || training !== d.training || army !== d.army || court !== d.court || heirs !== d.heirs || sweep !== d.sweep;
     if (completed || this.d.clock.monotonicMs() - this.lastSaveMono >= AUTOSAVE_MS) void this.save();
   }
   /** Call when the app becomes visible again. */
@@ -173,6 +173,10 @@ export class GameSession {
   /** The result, casualties and reward are committed together before the battle is shown. */
   fight(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
     return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation }, now));
+  }
+  /** The same battle without the playback. */
+  sweep(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
+    return this.commit((s, now) => sweepStage(this.d.rules, s, { stage, troops, formation }, now));
   }
   judge(petitionId: string, option: number): Refusal | { ok: true; verdict: Verdict } {
     return this.commit((s, now) => judge(this.d.rules, s, petitionId, option, now));

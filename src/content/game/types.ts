@@ -60,5 +60,10 @@ export interface GameRules {
     readonly aralSmall: number;
     readonly firstClear: readonly [base: number, perStage: number];
   };
+  /** Daily Sweep Allowance; `resources` and `heroXp` are fractions of the first-win reward. */
+  readonly repeat: {
+    readonly perDay: number; readonly bankMax: number; readonly resetHour: number;
+    readonly resources: number; readonly heroXp: number;
+  };
   readonly startPanawagan: number;
 }
