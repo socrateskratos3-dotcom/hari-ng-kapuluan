@@ -1,11 +1,11 @@
 import type { Cost, ResourceId, TroopType } from '../../application';
-import { RES, TRP, num } from '../text';
+import { TROOP_ART } from '../art';
+import { RES, num } from '../text';
 
 export const icon = (id: string, size = 20, cls = ''): string =>
   `<svg class="ic ${cls}" width="${size}" height="${size}" aria-hidden="true"><use href="#${id}"/></svg>`;
-export const portrait = (id: string, cls = ''): string =>
-  `<svg class="portrait ${cls}" viewBox="0 0 108 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#${id}" width="108" height="112"/></svg>`;
-export const troopArt = (t: TroopType, cls = ''): string => portrait(TRP[t][2], cls);
+/** Decorative: the troop's name is always written beside it. */
+export const troopArt = (t: TroopType): string => `<img class="portrait ${t}" src="${TROOP_ART[t]}" alt="" decoding="async">`;
 
 export function button(label: string, act: string, o: { kind?: 'primary' | 'plain' | 'danger'; off?: boolean; wide?: boolean } = {}): string {
   return `<button type="button" class="btn ${o.kind ?? 'plain'}${o.wide ? ' wide' : ''}" data-act="${act}"${o.off ? ' disabled' : ''}>${label}</button>`;

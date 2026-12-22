@@ -15,9 +15,9 @@ export const BLD: Record<GameBuildingId, readonly [name: string, gloss: string, 
   sanayan: ['Sanayan', 'training ground', 'Trains troops and lets you send a larger army.'],
   bulwagan: ['Bulwagan', 'council hall', 'Earns Dangal and lets you hold more of it. Petitions are heard in the throne room.'],
 };
-export const TRP: Record<TroopType, readonly [name: string, gloss: string, art: string]> = {
-  bantay: ['Bantay', 'shield guards', 't-bantay'], talim: ['Talim', 'blade fighters', 't-talim'],
-  mamamana: ['Mamamana', 'archers', 't-mama'], sagwan: ['Sagwan', 'paddle crews', 't-sagwan'],
+export const TRP: Record<TroopType, readonly [name: string, gloss: string]> = {
+  bantay: ['Bantay', 'shield guards'], talim: ['Talim', 'blade fighters'],
+  mamamana: ['Mamamana', 'archers'], sagwan: ['Sagwan', 'paddle crews'],
 };
 export const FRM: Record<FormationId, readonly [name: string, gloss: string]> = {
   hanay: ['Hanay', 'line'], pader: ['Pader', 'wall'], sibat: ['Sibat', 'spear'],

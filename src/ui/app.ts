@@ -4,6 +4,7 @@ import {
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
+import { preloadBattle } from './art';
 import { button, icon, note } from './components/parts';
 import { morph } from './components/morph';
 import { battleFrames, battleScreen } from './screens/battle';
@@ -212,6 +213,7 @@ export class App {
     this.army = suggestedArmy(v.army.available, v.army.cap);
     this.tab = 'campaign';
     this.layers = [];
+    preloadBattle();
     this.open({ kind: 'prep', stage });
   }
   private lead(id: HeroId): void {
