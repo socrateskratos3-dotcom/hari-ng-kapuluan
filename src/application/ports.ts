@@ -46,7 +46,7 @@ export interface SaveRepository<T> {
 export interface SeedSource { nextSeed(): number }
 
 /** Why something online did not work. `offline` covers no connection and a server that does not answer. */
-export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'bad_name' | 'name_taken' | 'refused';
+export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'bad_name' | 'name_taken' | 'old_link' | 'same_password' | 'refused';
 export class OnlineError extends Error {
   constructor(readonly problem: OnlineProblem) { super(problem); this.name = 'OnlineError'; }
 }
@@ -60,6 +60,10 @@ export interface Account {
   /** Null when the player must first open the link in an email. */
   signUp(email: string, password: string): Promise<Player | null>;
   signOut(): Promise<void>;
+  /** Sends a link for choosing a new password. Does not tell whether the email has an account. */
+  forgot(email: string, backTo: string): Promise<void>;
+  /** Uses the link the player opened, and signs them in. */
+  setPassword(password: string): Promise<Player>;
   /** Deletes the account and its kingdom for good. */
   deleteAccount(): Promise<void>;
 }
