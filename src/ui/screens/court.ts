@@ -43,9 +43,9 @@ export function heroesScreen(v: KingdomView): string {
     const h = v.heroes.find((x) => x.id === id);
     return !h?.joined ? `Joins after Stage ${h?.joinsAfterStage}` : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : 'Free for a post';
   };
-  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="people-grid">${v.heroes.map((h) => card(h.id, HERO[h.id], role(h.id))).join('')}</div>
+  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="people-grid">${v.heroes.map((h) => card(h.id, HERO[h.id], h.joined ? `Lv ${h.level} · ${role(h.id)}` : role(h.id))).join('')}</div>
     <div class="panel"><b class="gold">Heroes still to be painted</b><p>Rajah Humabon, Rajah Sulayman, Lakandula, Sultan Kudarat, Diego Silang, Gabriela Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio.</p></div>
-    <div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div><div class="row"><span>Small Aral</span><b>${inv.aralSmall}</b></div></div>
+    <div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div><div class="row"><span>Small Aral</span><b>${inv.aralSmall}</b></div><p class="sub">Tap a hero to use Small Aral. Each gives 100 XP.</p></div>
     ${button('Court posts', 'posts', { wide: true })}<p class="sub">Some of these heroes lived in different ages, some only in epics, and some were imagined for this game. The game gathers them in a fictional archipelago.</p></div>`;
 }
 
@@ -58,7 +58,14 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
   if (!h) return ['', ''];
   const names: [keyof typeof h.attributes, string][] = [['lakas', 'Lakas'], ['liksi', 'Liksi'], ['tatag', 'Tatag'], ['talino', 'Talino'], ['pamumuno', 'Pamumuno']];
   const busy = h.post !== null || h.teaches !== null;
-  const war = `<div class="attrs">${names.map(([k, n]) => `<div><small>${n}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
+  const have = v.inventory.aralSmall;
+  const next = Math.min(h.aralToNext, have);
+  const all = Math.min(h.aralToCap, have);
+  const training = !h.joined ? '' : `<div class="panel growth"><div class="row"><b class="gold">Level ${h.level}</b><span>${h.aralToCap === 0 ? `Limit: ${h.levelCap}` : `${num(h.xp)} / ${num(h.xpNeeded)} XP`}</span></div>
+    ${bar(h.aralToCap === 0 ? 1 : h.xp / h.xpNeeded, 'Progress to the next level')}
+    ${h.aralToCap === 0 ? `<p class="sub">${h.level >= 50 ? 'This is the highest level.' : `Heroes can grow 5 levels for each Kingdom Level.${h.xp > 0 ? ' Extra XP is kept until then.' : ''}`}</p>${h.level >= 50 ? '' : button('See Bahay-Hari', 'building:bahayHari', { wide: true })}`
+      : `<p class="sub">You have ${have} Small Aral. Each gives 100 XP. First wins also train the leader.</p>${have > 0 ? `<div class="pair">${button(`Use ${next}`, `aral:${id}:${next}`, { kind: 'primary' })}${all > next ? button(`Use ${all}`, `aral:${id}:${all}`) : ''}</div>` : ''}`}</div>`;
+  const war = `${training}<div class="attrs">${names.map(([k, n]) => `<div><small>${n}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
     ${h.skill ? `<div class="panel"><b class="gold">${SKILL[h.skill.id][0]}</b><p>When leading, in rounds 2 and 6: ${SKILL[h.skill.id][1](Math.round(h.skill.effect * 100))}.</p></div>` : ''}
     ${!h.joined ? note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`) : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { kind: 'primary', wide: true, off: busy })}
     ${h.joined && busy ? `<p class="sub">${HERO[id]} has a duty at court and cannot go to battle until called back.</p>` : ''}`;
@@ -74,7 +81,7 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
       <div class="panel"><b class="gold">At court</b><p>Best posted at ${best}.${h.subject ? ` Can teach an heir ${APT[h.subject][0]} (${APT[h.subject][1]}).` : ''}</p></div>
       ${war}<p class="sub">An original character, imagined for this game.</p>${button('Court posts', 'posts', { wide: true })}`];
   }
-  return ['Bagwis', `${painting('bagwis', 'large', 'Bagwis, a young captain in blue with a spear and shield')}<div class="row"><span class="sub">River-guard captain · Mandirigma · Ilaya</span><span><b class="lv">Lv 1</b> ${icon('i-star', 18, 'gold')}</span></div>
+  return ['Bagwis', `${painting('bagwis', 'large', 'Bagwis, a young captain in blue with a spear and shield')}<p class="sub">River-guard captain · Mandirigma · Ilaya</p>
     ${war}${button('Open army', 'army', { wide: true })}`];
 }
 

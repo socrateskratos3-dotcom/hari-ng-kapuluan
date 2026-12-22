@@ -9,7 +9,7 @@ import {
 } from '../core/index';
 
 /** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. */
-export const SAVE_SCHEMA_VERSION = 7;
+export const SAVE_SCHEMA_VERSION = 8;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -72,7 +72,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, leader, heroXp, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -107,6 +107,9 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
       !seated.every(([b, h]) => Object.hasOwn(rules.heroes.posts, b) && buildingLevel(g, b as GameBuildingId) > 0 &&
         typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h as HeroId))) return fail('posts');
   if (typeof leader !== 'string' || !Object.hasOwn(rules.heroes.roster, leader) || !heroJoined(rules.heroes, g, leader as HeroId)) return fail('leader');
+  const roster = Object.keys(rules.heroes.roster) as HeroId[];
+  if (!isRec(heroXp) || Object.keys(heroXp).length !== roster.length ||
+      !roster.every((id) => isCount(heroXp[id]) && (heroXp[id] === 0 || heroJoined(rules.heroes, g, id)))) return fail('heroXp');
   if (!isRec(consorts) || Object.keys(consorts).length !== Object.keys(rules.consorts.people).length) return fail('consorts');
   for (const id of Object.keys(rules.consorts.people) as ConsortId[]) {
     const b = consorts[id];

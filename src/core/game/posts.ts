@@ -2,6 +2,7 @@ import type { HeroId, HeroRules } from '../../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../../content/game/types';
 import { NO_BONUSES, type ProductionBonuses } from '../economy/types';
 import { trySpend } from '../economy/rates';
+import { heroLevel } from './hero-level';
 import { buildingLevel, kingdomLevel, shortfall, type GameState, type Outcome } from './state';
 
 export const heroJoined = (r: HeroRules, s: GameState, id: HeroId): boolean => {
@@ -19,19 +20,20 @@ export const tutorOf = (s: GameState, id: HeroId): number | null => {
 };
 
 /** SYS §13: A = min(0.30, (RarityBase + 0.0005 × HeroLevel) × AffinityMult). */
-export function advisorBonus(r: HeroRules, id: HeroId, building: GameBuildingId): number {
+export function advisorBonus(r: HeroRules, id: HeroId, building: GameBuildingId, level: number): number {
   const post = r.posts[building];
   if (!post) return 0;
   const h = r.roster[id];
   const mult = h.heroClass === post.affinity ? r.affinityMult : r.otherMult;
-  return Math.min(r.maxBonus, (r.rarityBase[h.rarity] + r.perLevel * h.level) * mult);
+  return Math.min(r.maxBonus, (r.rarityBase[h.rarity] + r.perLevel * level) * mult);
 }
 
-export function postBonuses(r: HeroRules, s: GameState): { production: ProductionBonuses; trainingTime: number } {
+export function postBonuses(rules: GameRules, s: GameState): { production: ProductionBonuses; trainingTime: number } {
+  const r = rules.heroes;
   const all = { ...NO_BONUSES, trainingTime: 0 };
   for (const [b, id] of Object.entries(s.posts.seats) as [GameBuildingId, HeroId][]) {
     const post = r.posts[b];
-    if (post) all[post.bonus] += advisorBonus(r, id, b);
+    if (post) all[post.bonus] += advisorBonus(r, id, b, heroLevel(rules, s, id));
   }
   const { trainingTime, ...production } = all;
   return { production, trainingTime };

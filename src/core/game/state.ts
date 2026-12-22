@@ -38,6 +38,8 @@ export interface GameState {
   readonly heirs: readonly Heir[];
   /** The hero who leads the army. */
   readonly leader: HeroId;
+  /** Total XP earned; the level follows from it. */
+  readonly heroXp: Readonly<Record<HeroId, number>>;
 }
 export interface Heir {
   /** null until the player has chosen. */
@@ -80,7 +82,7 @@ export type RefusalCode =
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
   | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY'
-  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN';
+  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -135,5 +137,6 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
     court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader,
+    heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,
   };
 }

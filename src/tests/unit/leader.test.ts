@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { prepView } from '../../application/view';
-import { appoint, armyCap, checkBattle, commanderFor, fightStage, setLeader, type Outcome } from '../../core/index';
+import { appoint, armyCap, checkBattle, commanderFor, fightStage, setLeader, xpAt, type Outcome } from '../../core/index';
 import { BAGWIS_ACTIVE, BAGWIS_ATTRIBUTES } from '../fixtures/battle';
 import { G, T0, army, fresh, harness, levels, upgrade, withTroops } from '../fixtures/game';
 
@@ -11,14 +11,14 @@ const order = { stage: 1, troops: army(60, 60), formation: 'hanay' as const };
 
 describe('army leader', () => {
   it('has SYS §9 attributes and the SYS §11 skill of the class', () => {
-    expect(commanderFor(G, 'bagwis')).toEqual({ attributes: BAGWIS_ATTRIBUTES, active: BAGWIS_ACTIVE });
-    expect(commanderFor(G, 'lapuLapu')).toEqual({ attributes: { lakas: 16, liksi: 16, tatag: 10, talino: 10, pamumuno: 10 }, active: { id: 'sugod', level: 1, rarityScale: 1.1 } });
-    expect(commanderFor(G, 'marikit')).toEqual({ attributes: { lakas: 10, liksi: 10, tatag: 10, talino: 16, pamumuno: 16 }, active: { id: 'tuso', level: 1, rarityScale: 1.1 } });
-    expect(commanderFor(G, 'habagat')).toEqual({ attributes: { lakas: 10, liksi: 16, tatag: 10, talino: 10, pamumuno: 16 }, active: { id: 'daluyong', level: 1, rarityScale: 1.1 } });
+    expect(commanderFor(G, d, 'bagwis')).toEqual({ attributes: BAGWIS_ATTRIBUTES, active: BAGWIS_ACTIVE });
+    expect(commanderFor(G, d, 'lapuLapu')).toEqual({ attributes: { lakas: 16, liksi: 16, tatag: 10, talino: 10, pamumuno: 10 }, active: { id: 'sugod', level: 1, rarityScale: 1.1 } });
+    expect(commanderFor(G, d, 'marikit')).toEqual({ attributes: { lakas: 10, liksi: 10, tatag: 10, talino: 16, pamumuno: 16 }, active: { id: 'tuso', level: 1, rarityScale: 1.1 } });
+    expect(commanderFor(G, d, 'habagat')).toEqual({ attributes: { lakas: 10, liksi: 16, tatag: 10, talino: 10, pamumuno: 16 }, active: { id: 'daluyong', level: 1, rarityScale: 1.1 } });
     // SYS §23 example: Bihira L20 Mandaragat has Liksi 40.7 and Talino 25.2.
-    const l20 = { ...G, heroes: { ...G.heroes, roster: { ...G.heroes.roster, habagat: { ...G.heroes.roster.habagat, level: 20 } } } };
-    expect(commanderFor(l20, 'habagat').attributes.liksi).toBeCloseTo(40.7, 10);
-    expect(commanderFor(l20, 'habagat').attributes.talino).toBeCloseTo(25.2, 10);
+    const l20 = { ...levels(d, { bahayHari: 4 }), heroXp: { ...d.heroXp, habagat: xpAt(G, 20) } };
+    expect(commanderFor(G, l20, 'habagat').attributes.liksi).toBeCloseTo(40.7, 10);
+    expect(commanderFor(G, l20, 'habagat').attributes.talino).toBeCloseTo(25.2, 10);
   });
   it('changes the army size limit, the battle and the skill that is used', () => {
     expect([armyCap(G, d), armyCap(G, ok(setLeader(G, d, 'marikit')))]).toEqual([240, 280]);
@@ -41,7 +41,7 @@ describe('army leader', () => {
     expect(checkBattle(G, ok(setLeader(G, posted, 'lapuLapu')), order)).toBeUndefined();
   });
   it('is saved, defaults to Bagwis in older saves, and is checked on load', async () => {
-    const { leader: _leader, ...rest } = fresh();
+    const { leader: _leader, heroXp: _heroXp, ...rest } = fresh();
     expect(parseSaveDocument(upgrade(rest, 6), G)).toEqual(fresh());
     for (const leader of ['x', 'toString', null, 'habagat']) expect(() => parseSaveDocument({ ...fresh(), leader }, G)).toThrow();
     const h = harness();

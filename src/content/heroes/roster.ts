@@ -7,7 +7,6 @@ export type HeroClass = 'mandirigma' | 'mandaragat' | 'babaylan' | 'panday' | 'p
 export interface HeroDef {
   readonly heroClass: HeroClass;
   readonly rarity: 'karaniwan' | 'bihira' | 'dakila' | 'alamat';
-  readonly level: number;
   /** Joins on the first win of this stage; 0 = from the start. */
   readonly joinsAfterStage: number;
 }
@@ -35,12 +34,12 @@ export interface HeroRules {
 
 export const HERO_RULES: HeroRules = {
   roster: {
-    bagwis: { heroClass: 'mandirigma', rarity: 'karaniwan', level: 1, joinsAfterStage: 0 }, // Bible §14 H01
+    bagwis: { heroClass: 'mandirigma', rarity: 'karaniwan', joinsAfterStage: 0 }, // Bible §14 H01
     // PROVISIONAL - NOT CANON: class, rarity and joining.
-    lapuLapu: { heroClass: 'mandirigma', rarity: 'bihira', level: 1, joinsAfterStage: 1 },
-    marikit: { heroClass: 'pantas', rarity: 'bihira', level: 1, joinsAfterStage: 1 }, // Bible §14 H02, SYS §8
+    lapuLapu: { heroClass: 'mandirigma', rarity: 'bihira', joinsAfterStage: 1 },
+    marikit: { heroClass: 'pantas', rarity: 'bihira', joinsAfterStage: 1 }, // Bible §14 H02, SYS §8
     // Bible §14 H06. PROVISIONAL - NOT CANON: joins after Stage 3 (SYS §8: summons or a Guest Hero, not built yet).
-    habagat: { heroClass: 'mandaragat', rarity: 'bihira', level: 1, joinsAfterStage: 3 },
+    habagat: { heroClass: 'mandaragat', rarity: 'bihira', joinsAfterStage: 3 },
   },
   firstLeader: 'bagwis',
   attributes: { // SYS §9

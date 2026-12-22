@@ -70,7 +70,7 @@ export function shareMeal<S extends GameState>(rules: GameRules, s: S, id: Conso
 
 /** Everything that raises production: court posts (SYS §13), consorts and a regent (SYS §23). Additive (SYS §6). */
 export function productionBonuses(rules: GameRules, s: GameState, now: number): ProductionBonuses {
-  const all = { ...postBonuses(rules.heroes, s).production };
+  const all = { ...postBonuses(rules, s).production };
   for (const id of Object.keys(s.consorts) as ConsortId[]) {
     if (s.consorts[id].status !== 'consort') continue;
     for (const [k, v] of Object.entries(rules.consorts.people[id].bonus) as [keyof ProductionBonuses, number][]) all[k] += v;

@@ -89,8 +89,8 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
   const order = { stage: 1, troops: army(40, 40), formation: 'hanay' as const };
   it('ArmyCap is 150 + 5 x Pamumuno + 50 x Sanayan level', () => expect(armyCap(G, ready)).toBe(240));
   it('rewards follow the first-clear table', () => {
-    expect(firstClearReward(G, 1)).toEqual({ resources: { palay: 85, kahoy: 85, ginto: 110 }, aralSmall: 2, panawagan: 1 });
-    expect(firstClearReward(G, 4)).toEqual({ resources: { palay: 160, kahoy: 160, ginto: 200 }, aralSmall: 3, panawagan: 1 });
+    expect(firstClearReward(G, 1)).toEqual({ resources: { palay: 85, kahoy: 85, ginto: 110 }, aralSmall: 2, panawagan: 1, heroXp: 70 });
+    expect(firstClearReward(G, 4)).toEqual({ resources: { palay: 160, kahoy: 160, ginto: 200 }, aralSmall: 3, panawagan: 1, heroXp: 130 });
   });
   it('refuses locked stages, locked formations and impossible armies', () => {
     const c = (o: object) => checkBattle(G, ready, { ...order, ...o })?.code;

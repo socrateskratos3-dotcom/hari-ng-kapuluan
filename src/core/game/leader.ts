@@ -2,15 +2,17 @@ import type { Attributes } from '../../content/battle/types';
 import type { HeroId } from '../../content/heroes/roster';
 import type { GameRules } from '../../content/game/types';
 import type { ActiveSetup } from '../battle/types';
+import { heroLevel } from './hero-level';
 import { heroJoined, postOf, tutorOf } from './posts';
 import type { GameState, Outcome } from './state';
 
 export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup }
 
-/** SYS §9 attributes at star 1, and the SYS §11 active skill at skill level 1 (18C item 3). */
-export function commanderFor(rules: GameRules, id: HeroId): Commander {
+/** SYS §9 attributes at the hero's level and star 1, and the SYS §11 active skill at skill level 1 (18C item 3). */
+export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Commander {
   const r = rules.heroes;
-  const { heroClass, rarity, level } = r.roster[id];
+  const { heroClass, rarity } = r.roster[id];
+  const level = heroLevel(rules, s, id);
   const { primary, secondary, skillScale } = r.attributes[rarity];
   const at = (k: keyof Attributes): number => {
     const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;

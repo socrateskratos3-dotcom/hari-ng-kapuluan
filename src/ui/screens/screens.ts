@@ -110,12 +110,12 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
     return `<button type="button" class="form${f.id === formation ? ' on' : ''}" data-act="form:${f.id}" aria-pressed="${f.id === formation}"${f.unlocked ? '' : ' disabled'}><b>${FRM[f.id][0]}</b><small>${FRM[f.id][1]}</small>
       <small>${f.unlocked ? [pct(f.atk, 'Attack'), pct(f.def, 'Defense')].filter(Boolean).join(', ') || 'Balanced' : `Kingdom ${f.unlockKL}`}</small></button>`;
   }).join('');
-  const reward = p.reward ? `<b>First win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.panawagan} Panawagan Token, ${p.reward.aralSmall} Small Aral</p>`
+  const reward = p.reward ? `<b>First win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.panawagan} Panawagan Token, ${p.reward.aralSmall} Small Aral, ${p.reward.heroXp} XP for your leader</p>`
     : `<div class="row"><span>Best result</span>${stars(starsWon)}</div><p class="sub">Already won. Replays give stars but no rewards.</p>`;
   const leader = v.heroes.find((h) => h.leads)!;
   const leaders = v.heroes.filter((h) => h.joined).map((h) => {
     const busy = h.post !== null || h.teaches !== null;
-    return `<button type="button" class="leader" data-act="lead:${h.id}" aria-pressed="${h.leads}"${busy && !h.leads ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b>${busy ? '<small>At court</small>' : ''}</button>`;
+    return `<button type="button" class="leader" data-act="lead:${h.id}" aria-pressed="${h.leads}"${busy && !h.leads ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? 'At court' : `Lv ${h.level}`}</small></button>`;
   }).join('');
   const skill = leader.skill ? `<b class="gold">${SKILL[leader.skill.id][0]}:</b> in rounds 2 and 6, ${SKILL[leader.skill.id][1](Math.round(leader.skill.effect * 100))}.` : '';
   const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button(`Call ${HERO[leader.id]} back`, 'recall-commander', { kind: 'primary', wide: true }) : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
@@ -138,7 +138,7 @@ export function resultsScreen(r: BattleReport, hasNext: boolean, joined: readonl
     <div class="panel"><div class="row"><span>Your army’s strength left</span><b>${Math.round(b.player.hpPct * 100)}%</b></div>${bar(b.player.hpPct, 'Your strength left')}<div class="row"><span>Enemy strength left</span><b>${Math.round(b.enemy.hpPct * 100)}%</b></div>${bar(b.enemy.hpPct, 'Enemy strength left', 'red')}</div>
     <div class="panel"><table><thead><tr><th><span class="sr">Group</span></th>${sent.map((t) => `<th scope="col">${TRP[t][0]}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${row('Standing', b.player.remainingTroops)}${row('Wounded', b.player.wounded)}${row('Dead', b.player.dead, 'bad')}</tbody></table>
     ${wounded > 0 ? `<p class="sub">The ${wounded} wounded can fight again in 20 minutes.</p>` : ''}</div>
-    ${joined.map((n) => note('good', `${n} has heard of your victory and joins your court.`)).join('')}${reward ? `<div class="panel"><b class="gold">First win rewards</b>${costRow(reward.resources)}<p class="sub">${reward.panawagan} Panawagan Token, ${reward.aralSmall} Small Aral</p></div>`
+    ${joined.map((n) => note('good', `${n} has heard of your victory and joins your court.`)).join('')}${reward ? `<div class="panel"><b class="gold">First win rewards</b>${costRow(reward.resources)}<p class="sub">${reward.panawagan} Panawagan Token, ${reward.aralSmall} Small Aral</p><p><b>${HERO[r.leader]}</b> gains ${reward.heroXp} XP${r.levels[1] > r.levels[0] ? ` and reaches <b class="gold">level ${r.levels[1]}</b>` : ''}.</p></div>`
       : won ? '<p class="sub">Replays give no rewards.</p>' : note('info', 'Try troops that beat the enemy’s largest groups, a different formation, or a bigger army.')}
     ${won ? hasNext ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', 'Stage 4 is the last stage in this release.')
       : `${button('Improve army', 'army', { kind: 'primary', wide: true })}${button('Try again', `prep:${b.stage}`, { wide: true })}`}

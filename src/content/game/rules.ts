@@ -49,5 +49,6 @@ export const GAME_RULES: GameRules = {
   rewards: { // SYS §17 first clear
     ginto: [80, 30], palayKahoy: [60, 25], aralBase: 2, aralStageDivisor: 3, panawagan: 1, panawaganCap: 999,
   },
+  heroXp: { curve: [40, 1.5], maxLevel: 50, levelsPerKL: 5, aralSmall: 100, firstClear: [50, 20] }, // SYS §10
   startPanawagan: 3, // SYS §4
 };

@@ -7,6 +7,7 @@ import { TROOP_TYPES } from '../battle/troops';
 import type { HeroId } from '../../content/heroes/roster';
 import type { BattleResult } from '../battle/types';
 import { roleBonus } from './heirs';
+import { addHeroXp, heroLevel } from './hero-level';
 import { commanderFor, heroBusy } from './leader';
 import { postBonuses } from './posts';
 import {
@@ -48,7 +49,7 @@ export function startTraining<G extends GameState>(
   const cost = trainingCost(rules, troops);
   const economy = trySpend(s.economy, cost);
   if (!economy) return { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing: shortfall(s.economy, cost) ?? {} };
-  const endUtcMs = nowUtcMs + (muster ? 0 : trainingTimeMs(rules, troops, buildingLevel(s, 'sanayan'), postBonuses(rules.heroes, s).trainingTime));
+  const endUtcMs = nowUtcMs + (muster ? 0 : trainingTimeMs(rules, troops, buildingLevel(s, 'sanayan'), postBonuses(rules, s).trainingTime));
   const next = { ...s, economy, training: { troops, startUtcMs: nowUtcMs, endUtcMs } };
   return { ok: true, state: muster ? completeTraining({ ...next, flags: { ...s.flags, firstMusterUsed: true } }) : next };
 }
@@ -79,24 +80,28 @@ function withArmy<G extends GameState>(s: G, army: GameState['army']): G {
 /** SYS §15. Applied to the deployed army only; whether wounded count toward it is still open and is not needed here. */
 export function armyCap(rules: GameRules, s: GameState): number {
   const c = rules.armyCap;
-  return c.base + c.perPamumuno * commanderFor(rules, s.leader).attributes.pamumuno + c.perSanayanLevel * buildingLevel(s, 'sanayan');
+  // Whole troops only: rounded down (PROVISIONAL - NOT CANON); the small addend absorbs floating-point error.
+  return Math.floor(c.base + c.perPamumuno * commanderFor(rules, s, s.leader).attributes.pamumuno + c.perSanayanLevel * buildingLevel(s, 'sanayan') + 1e-9);
 }
 export const stageUnlocked = (s: GameState, stage: number): boolean =>
   stage >= 1 && stage <= s.stageStars.length && (stage === 1 || (s.stageStars[stage - 2] ?? 0) > 0);
 
-export interface StageReward { readonly resources: Cost; readonly aralSmall: number; readonly panawagan: number }
-/** SYS §17 first-clear reward (hero, equipment and XP parts are not in Release 1). */
+export interface StageReward { readonly resources: Cost; readonly aralSmall: number; readonly panawagan: number; readonly heroXp: number }
+/** SYS §17 first-clear reward and SYS §10 hero XP (equipment is not built yet). */
 export function firstClearReward(rules: GameRules, stage: number): StageReward {
   const r = rules.rewards;
   const pk = r.palayKahoy[0] + r.palayKahoy[1] * stage;
   return {
     resources: { palay: pk, kahoy: pk, ginto: r.ginto[0] + r.ginto[1] * stage },
     aralSmall: r.aralBase + Math.floor(stage / r.aralStageDivisor), panawagan: r.panawagan,
+    heroXp: rules.heroXp.firstClear[0] + rules.heroXp.firstClear[1] * stage,
   };
 }
 
 export interface BattleOrder { readonly stage: number; readonly troops: TroopCounts; readonly formation: FormationId }
-export interface BattleReport { readonly result: BattleResult; readonly leader: HeroId; readonly reward: StageReward | null }
+export interface BattleReport { readonly result: BattleResult; readonly leader: HeroId; readonly reward: StageReward | null;
+  /** The leader's level before and after. */
+  readonly levels: readonly [before: number, after: number] }
 
 export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Refusal | undefined {
   if (!Number.isInteger(o.stage) || !stageUnlocked(s, o.stage)) return { ok: false, code: 'STAGE_LOCKED' };
@@ -116,7 +121,7 @@ export function fightStage<G extends GameState>(
 ): Outcome<G, { readonly report: BattleReport }> {
   const refused = checkBattle(rules, s, o);
   if (refused) return refused;
-  const { attributes, active } = commanderFor(rules, s.leader);
+  const { attributes, active } = commanderFor(rules, s, s.leader);
   const result = simulate(rules.battle, {
     stage: o.stage,
     player: {
@@ -136,9 +141,9 @@ export function fightStage<G extends GameState>(
     const r = firstClearReward(rules, o.stage);
     const { economy, credited } = earn(rules, state.economy, r.resources);
     const panawagan = Math.min(r.panawagan, rules.rewards.panawaganCap - s.inventory.panawagan);
-    reward = { resources: credited, aralSmall: r.aralSmall, panawagan };
+    reward = { resources: credited, aralSmall: r.aralSmall, panawagan, heroXp: r.heroXp };
     state = {
-      ...state, economy,
+      ...addHeroXp(state, s.leader, r.heroXp), economy,
       inventory: { panawagan: s.inventory.panawagan + panawagan, aralSmall: s.inventory.aralSmall + r.aralSmall },
     };
   }
@@ -147,5 +152,5 @@ export function fightStage<G extends GameState>(
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };
-  return { ok: true, state, report: { result, leader: s.leader, reward } };
+  return { ok: true, state, report: { result, leader: s.leader, reward, levels: [heroLevel(rules, s, s.leader), heroLevel(rules, state, s.leader)] } };
 }

@@ -9,7 +9,7 @@ import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, firstClearReward, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, commanderFor, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -42,6 +42,11 @@ export interface KingdomView {
   readonly heroes: readonly { readonly id: HeroId; readonly heroClass: HeroClass; readonly joined: boolean; readonly joinsAfterStage: number; readonly post: GameBuildingId | null;
     /** Index of the heir this hero teaches. */
     readonly teaches: number | null; readonly subject: Aptitude | null; readonly leads: boolean;
+    readonly level: number; readonly levelCap: number;
+    /** XP into this level, and what the next one needs. */
+    readonly xp: number; readonly xpNeeded: number;
+    /** Small Aral needed for the next level and for the level cap; 0 = at the cap. */
+    readonly aralToNext: number; readonly aralToCap: number;
     readonly attributes: Attributes; readonly skill: { readonly id: ActiveSkillId; readonly effect: number } | null }[];
   readonly posts: {
     readonly seats: number; readonly seatsKL: readonly number[]; readonly used: number;
@@ -119,9 +124,12 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId): [Effect
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
-function fighter(rules: GameRules, id: HeroId): Pick<KingdomView['heroes'][number], 'attributes' | 'skill'> {
-  const { attributes, active: a } = commanderFor(rules, id);
-  return { attributes, skill: a ? { id: a.id, effect: skillEffect(rules.battle.activeSkills[a.id].base, a.rarityScale, a.level, rules.battle.skillLevelGrowth) } : null };
+function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'attributes' | 'skill' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
+  const { attributes, active: a } = commanderFor(rules, d, id);
+  const level = heroLevel(rules, d, id);
+  const levelCap = heroLevelCap(rules, d);
+  return { attributes, level, levelCap, xp: d.heroXp[id] - xpAt(rules, level), xpNeeded: xpToNext(rules, level),
+    aralToNext: level < levelCap ? aralFor(rules, d, id, level + 1) : 0, aralToCap: aralFor(rules, d, id, levelCap), skill: a ? { id: a.id, effect: skillEffect(rules.battle.activeSkills[a.id].base, a.rarityScale, a.level, rules.battle.skillLevelGrowth) } : null };
 }
 
 export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
@@ -164,14 +172,14 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       },
     },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
-      id, heroClass: rules.heroes.roster[id].heroClass, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, ...fighter(rules, id),
+      id, heroClass: rules.heroes.roster[id].heroClass, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, ...fighter(rules, d, id),
     })),
     posts: {
       seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,
       freeInSeconds: Math.ceil(freeMoveIn(rules.heroes, d, now) / 1000), moveDangal: rules.heroes.moveDangal,
       list: (Object.keys(rules.heroes.posts) as GameBuildingId[]).flatMap((building) => {
         const p = rules.heroes.posts[building];
-        const worth = Object.fromEntries((Object.keys(rules.heroes.roster) as HeroId[]).map((h) => [h, advisorBonus(rules.heroes, h, building)])) as Record<HeroId, number>;
+        const worth = Object.fromEntries((Object.keys(rules.heroes.roster) as HeroId[]).map((h) => [h, advisorBonus(rules.heroes, h, building, heroLevel(rules, d, h))])) as Record<HeroId, number>;
         return p ? [{ building, built: buildingLevel(d, building) > 0, ...p, holder: d.posts.seats[building] ?? null, worth }] : [];
       }),
     },
@@ -228,7 +236,7 @@ export function trainQuote(rules: GameRules, d: SaveDocument, type: TroopType, c
   const max = Math.min(...(Object.entries(rules.troops[type].cost) as [ResourceId, number][])
     .map(([k, v]) => Math.floor(d.economy.resources[k] / v)));
   return {
-    cost, timeMs: trainingTimeMs(rules, troops, Math.max(1, level), postBonuses(rules.heroes, d).trainingTime), missing: shortfall(d.economy, cost) ?? null, refusal, max,
+    cost, timeMs: trainingTimeMs(rules, troops, Math.max(1, level), postBonuses(rules, d).trainingTime), missing: shortfall(d.economy, cost) ?? null, refusal, max,
     bakalAfter: d.economy.resources.bakal - (cost.bakal ?? 0),
   };
 }
@@ -250,7 +258,7 @@ const OUTLOOK_SAMPLES = 24;
 export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder): PrepView {
   const enemy = buildStageEnemy(rules.battle, order.stage);
   const refusal = checkBattle(rules, d, order) ?? null;
-  const { attributes, active } = commanderFor(rules, d.leader);
+  const { attributes, active } = commanderFor(rules, d, d.leader);
   let outlook: Outlook | null = null;
   if (!refusal) {
     let wins = 0;

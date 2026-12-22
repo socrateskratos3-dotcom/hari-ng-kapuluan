@@ -12,17 +12,17 @@ const kl = (n: number, won = 1): SaveDocument => ({ ...rich(levels(fresh(), { ba
 
 describe('advisor bonus (SYS §13)', () => {
   it('matches the formula, the worked example and the 30% limit', () => {
-    expect(advisorBonus(R, 'bagwis', 'sanayan')).toBeCloseTo(0.04575, 10);
-    expect(advisorBonus(R, 'bagwis', 'palayan')).toBeCloseTo(0.01525, 10);
+    expect(advisorBonus(R, 'bagwis', 'sanayan', 1)).toBeCloseTo(0.04575, 10);
+    expect(advisorBonus(R, 'bagwis', 'palayan', 1)).toBeCloseTo(0.01525, 10);
     const at = (h: object) => ({ ...R, roster: { ...R.roster, bagwis: { ...R.roster.bagwis, ...h } } });
-    expect(advisorBonus(at({ heroClass: 'babaylan', rarity: 'dakila', level: 30 }), 'bagwis', 'palayan')).toBeCloseTo(0.1425, 10);
-    expect(advisorBonus(at({ heroClass: 'babaylan', rarity: 'alamat', level: 500 }), 'bagwis', 'palayan')).toBe(0.3);
-    expect(advisorBonus(R, 'bagwis', 'pandayan')).toBe(0);
+    expect(advisorBonus(at({ heroClass: 'babaylan', rarity: 'dakila' }), 'bagwis', 'palayan', 30)).toBeCloseTo(0.1425, 10);
+    expect(advisorBonus(at({ heroClass: 'babaylan', rarity: 'alamat' }), 'bagwis', 'palayan', 500)).toBe(0.3);
+    expect(advisorBonus(R, 'bagwis', 'pandayan', 1)).toBe(0);
   });
   it('raises production and shortens training, in the game and in what the player is shown', () => {
     const wood = ok(appoint(G, kl(2), 'kahuyan', 'lapuLapu', T0));
     const low = { ...wood, economy: { ...wood.economy, resources: { ...wood.economy.resources, kahoy: 0 } } };
-    const after = settleKingdom(low, T0 + H, G, postBonuses(R, low).production).document.economy.resources.kahoy;
+    const after = settleKingdom(low, T0 + H, G, postBonuses(G, low).production).document.economy.resources.kahoy;
     expect(after).toBeCloseTo(70 * 1.02525, 6);
     expect(kingdomView(G, low).resources.find((r) => r.id === 'kahoy')?.perHour).toBeCloseTo(after, 6);
     const drill = ok(appoint(G, kl(2), 'sanayan', 'lapuLapu', T0));
@@ -36,8 +36,8 @@ describe('Marikit and Habagat', () => {
     expect(joined([0, 0, 0, 0])).toEqual(['bagwis']);
     expect(joined([1, 1, 0, 0])).toEqual(['bagwis', 'lapuLapu', 'marikit']);
     expect(joined([1, 1, 1, 0])).toEqual(['bagwis', 'lapuLapu', 'marikit', 'habagat']);
-    expect(advisorBonus(R, 'marikit', 'bulwagan')).toBeCloseTo(0.07575, 10);
-    expect(advisorBonus(R, 'habagat', 'pantalan')).toBeCloseTo(0.07575, 10);
+    expect(advisorBonus(R, 'marikit', 'bulwagan', 1)).toBeCloseTo(0.07575, 10);
+    expect(advisorBonus(R, 'habagat', 'pantalan', 1)).toBeCloseTo(0.07575, 10);
     expect([tutorSubject(G, 'marikit'), tutorSubject(G, 'habagat')]).toEqual(['pamamahala', 'kalakalan']);
   });
 });

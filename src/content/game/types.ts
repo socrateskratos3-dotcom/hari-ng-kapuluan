@@ -51,5 +51,14 @@ export interface GameRules {
     readonly panawagan: number;
     readonly panawaganCap: number;
   };
+  readonly heroXp: {
+    /** XP to the next level = [factor, exponent]. */
+    readonly curve: readonly [factor: number, exponent: number];
+    readonly maxLevel: number;
+    readonly levelsPerKL: number;
+    /** XP from one Small Aral. */
+    readonly aralSmall: number;
+    readonly firstClear: readonly [base: number, perStage: number];
+  };
   readonly startPanawagan: number;
 }

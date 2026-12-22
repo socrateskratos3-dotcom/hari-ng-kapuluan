@@ -131,6 +131,11 @@ export class App {
       case 'post': this.open({ kind: 'post', id: a as GameBuildingId }); break;
       case 'appoint': if (this.did(this.game.appoint(a as GameBuildingId, b as HeroId), `${HERO[b as HeroId]} now looks after ${BLD[a as GameBuildingId][0]}`)) this.layers.pop(); break;
       case 'recall': if (this.did(this.game.recall(a as GameBuildingId), 'The post is empty again')) this.layers.pop(); break;
+      case 'aral': {
+        const r = this.game.useAral(a as HeroId, Number(b));
+        this.did(r, r.ok ? `${HERO[a as HeroId]} is now level ${r.level}` : undefined);
+        break;
+      }
       case 'lead': this.lead(a as HeroId); break;
       case 'recall-commander': {
         const lead = kingdomView(this.game.rules, this.game.document).heroes.find((h) => h.leads);
