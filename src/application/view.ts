@@ -6,14 +6,14 @@ import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { ChestReward, MissionId } from '../content/game/missions';
-import type { FactionId, TradeGood } from '../content/game/diplomacy';
+import type { FactionId, House, RequestDef, TradeGood, TrialId } from '../content/game/diplomacy';
 import type { DestinationDef, DestinationId, Season, ShipKind } from '../content/game/sea';
 import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -75,6 +75,7 @@ export interface KingdomView {
   readonly neighbors: {
     readonly open: boolean; readonly unlockKL: number; readonly limit: number; readonly dailyGain: number;
     readonly giftGinto: number; readonly envoyDangal: number; readonly envoyMs: number; readonly festivalDangal: number; readonly festivalDays: number;
+    readonly requestAt: number; readonly requestLoss: number; readonly pactAt: number; readonly pactDangal: number; readonly guestDangal: number;
     readonly decayAbove: number; readonly decayDays: number;
     readonly list: readonly {
       readonly id: FactionId; readonly ugnayan: number; readonly status: TieStatus; readonly specialty: ResourceId;
@@ -85,6 +86,17 @@ export interface KingdomView {
       readonly envoySent: boolean;
       readonly envoy: { readonly hero: HeroId; readonly worth: number; readonly secondsLeft: number; readonly progress: number } | null;
       readonly festival: { readonly gain: number; readonly refusal: Refusal | null };
+      readonly request: (RequestDef & { readonly gain: number; readonly refusal: Refusal | null }) | null;
+      readonly trials: readonly { readonly id: TrialId; readonly house: House | null; readonly cost: Cost; readonly stage: number | null;
+        /** Petitions judged so far, and needed. */
+        readonly judged: readonly [number, number] | null; readonly done: boolean; readonly refusal: Refusal | null }[];
+      readonly trialsNeeded: number;
+      readonly pact: boolean; readonly pactRefusal: Refusal | null;
+      /** A pact and enough Ugnayan. */
+      readonly allied: boolean;
+      /** Who has come, or who could be invited. */
+      readonly guest: { readonly hero: HeroId; readonly here: boolean; readonly refusal: Refusal | null } | null;
+      readonly aid: { readonly troops: TroopType; readonly count: number };
     }[];
   };
   readonly trade: {
@@ -243,14 +255,23 @@ function neighborsView(rules: GameRules, d: SaveDocument): KingdomView['neighbor
   const r = rules.diplomacy;
   return {
     open: kingdomLevel(d) >= r.unlockKL, unlockKL: r.unlockKL, limit: r.limit, dailyGain: r.dailyGain, giftGinto: r.gift.ginto,
-    envoyDangal: r.envoy.dangal, envoyMs: r.envoy.ms, festivalDangal: r.festival.dangal, festivalDays: r.festival.everyDays, decayAbove: r.decay.above, decayDays: r.decay.afterDays,
+    envoyDangal: r.envoy.dangal, envoyMs: r.envoy.ms, festivalDangal: r.festival.dangal, festivalDays: r.festival.everyDays, requestAt: r.status.friendlyFrom, requestLoss: -r.request.decline, pactAt: r.pact.ugnayan, pactDangal: r.pact.dangal, guestDangal: r.guest.dangal, decayAbove: r.decay.above, decayDays: r.decay.afterDays,
     list: factionIds(rules).map((id) => {
       const t = d.ties[id];
+      const asks = openRequest(rules, d, id);
+      const hero = t.guest ?? guestOf(rules, d, id);
       return {
         id, ugnayan: t.ugnayan, status: tieStatus(rules, t.ugnayan), specialty: r.specialty[id], gained: t.gained, room: tieRoom(rules, t),
         gifts: Array.from({ length: maxGift(rules, d, id) }, (_, i) => giftGain(rules, d, id, i + 1)), envoySent: t.envoyDay === d.sweep.dayIndex,
         envoy: t.envoy && { hero: t.envoy.hero, worth: t.envoy.worth, secondsLeft: secondsLeft(t.envoy.endUtcMs, now), progress: Math.min(1, fraction(t.envoy, now)) },
         festival: { gain: Math.min(r.festival.gain, tieRoom(rules, t)), refusal: refusalOf(holdFestival(rules, d, id)) },
+        request: asks && { ...asks, gain: Math.min(r.request.accept, tieRoom(rules, t)), refusal: refusalOf(answerRequest(rules, d, id, true)) },
+        trials: r.trials[id].list.map((x) => ({
+          id: x.id, house: x.house ?? null, cost: x.cost ?? {}, stage: x.stage ?? null, judged: x.judged === undefined ? null : [Math.min(d.court.judged, x.judged), x.judged] as const,
+          done: t.trials.includes(x.id), refusal: refusalOf(passTrial(rules, d, id, x.id)),
+        })),
+        trialsNeeded: r.trials[id].needed, pact: t.pact, pactRefusal: refusalOf(signPact(rules, d, id)), allied: isAllied(rules, d, id),
+        guest: hero && { hero, here: t.guest !== null, refusal: refusalOf(inviteGuest(rules, d, id)) }, aid: { troops: r.aid.troops[id], count: r.aid.count },
       };
     }),
   };

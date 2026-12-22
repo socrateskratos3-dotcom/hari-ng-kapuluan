@@ -26,6 +26,8 @@ import habagat from './assets/art/habagat.webp';
 import hiyas from './assets/art/hiyas.webp';
 import ligaya from './assets/art/ligaya.webp';
 import lapuLapu from './assets/art/lapu-lapu.webp';
+import agum from './assets/art/agum.webp';
+import salihah from './assets/art/salihah.webp';
 import alon from './assets/art/alon.webp';
 import gabriela from './assets/art/gabriela.webp';
 import kudarat from './assets/art/kudarat.webp';
@@ -39,7 +41,7 @@ import sagwan from './assets/art/sagwan.webp';
 import talim from './assets/art/talim.webp';
 import throneRoom from './assets/art/throne-room.webp';
 
-export const ART = { alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 export const TROOP_ART = { bantay, talim, mamamana, sagwan } as const;
 /** A painted portrait, cropped by CSS around the face. `alt` is empty where the name is written beside it. */
 export const painting = (id: keyof typeof ART, cls = '', alt = ''): string => `<img class="paint ${cls}" src="${ART[id]}" alt="${alt}" decoding="async">`;

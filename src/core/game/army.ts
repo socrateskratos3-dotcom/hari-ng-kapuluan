@@ -1,9 +1,12 @@
-import type { FormationId, TroopCounts } from '../../content/battle/types';
+import type { FactionId } from '../../content/game/diplomacy';
+import type { FormationId, TroopCounts, TroopType } from '../../content/battle/types';
 import type { ResourceId } from '../../content/economy/types';
 import type { Cost, GameRules } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
 import { simulate } from '../battle/api';
+import { splitCasualties } from '../battle/casualties';
 import { TROOP_TYPES } from '../battle/troops';
+import { isAllied } from './diplomacy';
 import type { HeroId } from '../../content/heroes/roster';
 import type { BattleResult, SideSetup } from '../battle/types';
 import { dropGear, type GearItem } from './gear';
@@ -112,8 +115,13 @@ export function repeatReward(rules: GameRules, stage: number): StageReward {
 export const nextReward = (rules: GameRules, s: GameState, stage: number): StageReward | null =>
   (s.stageStars[stage - 1] ?? 0) === 0 ? firstClearReward(rules, stage) : s.sweep.bank > 0 ? repeatReward(rules, stage) : null;
 
-export interface BattleOrder { readonly stage: number; readonly troops: TroopCounts; readonly formation: FormationId }
-export interface BattleReport { readonly result: BattleResult; readonly leader: HeroId; readonly reward: StageReward | null;
+export interface BattleOrder { readonly stage: number; readonly troops: TroopCounts; readonly formation: FormationId;
+  /** The ally who sends troops. PROVISIONAL - NOT CANON: one ally a battle, on top of the army limit. */
+  readonly ally?: FactionId | null }
+/** The player's own part of the battle; an ally's troops go home by themselves. */
+export interface OwnTroops { readonly sent: TroopCounts; readonly standing: TroopCounts; readonly wounded: TroopCounts; readonly dead: TroopCounts }
+export interface BattleReport { readonly result: BattleResult; readonly own: OwnTroops;
+  readonly aid: { readonly from: FactionId; readonly sent: number; readonly lost: number } | null; readonly leader: HeroId; readonly reward: StageReward | null;
   /** An item found on the first win. */
   readonly found: GearItem | null;
   /** The stage had been won before. */
@@ -130,8 +138,21 @@ export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Ref
   if (!validCounts(o.troops)) return { ok: false, code: 'INVALID_AMOUNT' };
   if (TROOP_TYPES.some((t) => o.troops[t] > s.army.available[t])) return { ok: false, code: 'NOT_ENOUGH_TROOPS' };
   if (troopTotal(o.troops) === 0) return { ok: false, code: 'EMPTY_ARMY' };
+  if (o.ally && !isAllied(rules, s, o.ally)) return { ok: false, code: 'NOT_ALLIED' };
   const cap = armyCap(rules, s);
   return troopTotal(o.troops) > cap ? { ok: false, code: 'OVER_ARMY_CAP', amount: cap } : undefined;
+}
+
+/** SYS §19: 100 troops of the ally's own kind. */
+export const aidTroops = (rules: GameRules, ally: FactionId | null | undefined): TroopCounts =>
+  (ally ? { ...NO_TROOPS, [rules.diplomacy.aid.troops[ally]]: rules.diplomacy.aid.count } : NO_TROOPS);
+
+/** Shares each type's losses between the player and the ally by numbers. Nobody pays for the ally's losses. */
+function ownPart(rules: GameRules, sent: TroopCounts, aid: TroopCounts, result: BattleResult): { own: OwnTroops; lost: TroopCounts } {
+  const all = result.player.lost;
+  const lost = { ...NO_TROOPS } as Record<TroopType, number>;
+  for (const t of TROOP_TYPES) lost[t] = aid[t] === 0 ? all[t] : all[t] - Math.round((all[t] * aid[t]) / (sent[t] + aid[t]));
+  return { lost, own: { sent, standing: addTroops(sent, lost, -1), ...splitCasualties(lost, rules.battle.woundedSharePercent) } };
 }
 
 /** The player's army for a battle: leader, lieutenants (SYS §11, §16: their passives count half), troops and marshal. */
@@ -139,7 +160,7 @@ export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUt
   const { attributes, active, command, passives } = commanderFor(rules, s, s.leader);
   const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
   return {
-    troops: o.troops, commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
+    troops: addTroops(o.troops, aidTroops(rules, o.ally)), commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
     strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}), ...(command ? { command } : {}),
     passives: [...passives, ...aides.flatMap((a) => a.passives.map((p) => ({ ...p, holder: 'lieutenant' as const })))],
   };
@@ -152,7 +173,9 @@ export function fightStage<G extends GameState>(
   const refused = checkBattle(rules, s, o);
   if (refused) return refused;
   const result = simulate(rules.battle, { stage: o.stage, player: playerSide(rules, s, o, nowUtcMs) }, s.battleSeed);
-  const { lost, wounded } = result.player;
+  const aid = aidTroops(rules, o.ally);
+  const { own, lost } = ownPart(rules, o.troops, aid, result);
+  const { wounded } = own;
   let state = withArmy(s, {
     available: addTroops(s.army.available, lost, -1),
     wounded: troopTotal(wounded) > 0
@@ -178,7 +201,7 @@ export function fightStage<G extends GameState>(
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };
-  return { ok: true, state, report: { result, leader: s.leader, reward, found: drop?.item ?? null, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
+  return { ok: true, state, report: { result, own, aid: o.ally ? { from: o.ally, sent: troopTotal(aid), lost: troopTotal(result.player.lost) - troopTotal(lost) } : null, leader: s.leader, reward, found: drop?.item ?? null, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
 }
 
 /** Why this stage cannot be swept now; undefined = it can. */

@@ -12,7 +12,7 @@ export type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 export type { ActiveSkillId, CommandSkillId, PassiveSkillId } from '../content/battle/types';
 export type { AralSize, Called, GearItem, Granted, Landing } from '../core/index';
 export type { GearRarity, GearSlot } from '../content/game/gear';
-export type { FactionId, TradeGood } from '../content/game/diplomacy';
+export type { FactionId, House, RequestId, TradeGood, TrialId } from '../content/game/diplomacy';
 export type { DestinationId, ShipKind } from '../content/game/sea';
 export type { ItemId, MissionId } from '../content/game/missions';
 export type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';

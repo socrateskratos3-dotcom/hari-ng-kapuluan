@@ -32,7 +32,7 @@ export const FRM: Record<FormationId, readonly [name: string, gloss: string]> = 
 };
 
 export const HERO: Record<HeroId, string> = { bagwis: 'Bagwis', lapuLapu: 'Lapu-Lapu', marikit: 'Marikit', habagat: 'Habagat',
-  alon: 'Alon', lagud: 'Lagud', sulayman: 'Rajah Sulayman', lakandula: 'Lakandula', gabriela: 'Gabriela Silang', kudarat: 'Sultan Kudarat' };
+  salihah: 'Salihah', agum: 'Agum', alon: 'Alon', lagud: 'Lagud', sulayman: 'Rajah Sulayman', lakandula: 'Lakandula', gabriela: 'Gabriela Silang', kudarat: 'Sultan Kudarat' };
 export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = {
   mandirigma: ['Mandirigma', 'warrior'], mandaragat: ['Mandaragat', 'navigator'], babaylan: ['Babaylan', 'healer'],
   panday: ['Panday', 'smith'], pantas: ['Pantas', 'sage'],
@@ -126,6 +126,10 @@ export function refusalText(r: Refusal): string {
     case 'NO_ATTEMPTS': return 'No repeat rewards left today.';
     case 'NOT_ENOUGH_TOKENS': return 'You do not have enough Panawagan Tokens.';
     case 'DAILY_LIMIT': return 'Ugnayan with them cannot rise any further today.';
+    case 'NO_REQUEST': return 'They are not asking for this now.';
+    case 'NEEDS_UGNAYAN': return `This needs ${r.amount} Ugnayan.`;
+    case 'TRIAL_NOT_MET': return 'You have not passed their trial yet.';
+    case 'NOT_ALLIED': return 'They are not your allies now.';
     case 'ENVOY_SENT': return 'You have already sent them an envoy today.';
     case 'FESTIVAL_SOON': return `You can hold another festival with them in ${r.amount} ${r.amount === 1 ? 'day' : 'days'}.`;
     case 'TRADE_CLOSED': return 'They refuse to trade with you.';

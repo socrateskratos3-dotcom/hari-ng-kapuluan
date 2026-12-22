@@ -126,10 +126,21 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - From SYS §19: Ugnayan, status ranges, gifts, envoys, festivals, the +15 daily limit and the slow cooling above +40. From SYS §21: traders, rates, limits and the 1.10 maximum. From SYS §23: an adult heir can serve as Envoy. From SYS §24: the last three daily missions.
 - PROVISIONAL: days follow the daily reset; an envoy's Ugnayan counts on the day they are welcomed home; a gift that could add nothing is refused; half points round down; gifts are Ginto only, so only Ilaya gets the ×1.5; trade counts as contact; a trade that would overflow storage is refused; the best rested trader is used by itself.
 - Heroes from history belong to no invented people, so only the original heroes get the +2 for an envoy at home.
-- Not built: Founding Traditions (everyone starts at 0), requests, trials, pacts, allies, Guest Heroes, helping troops, separate paths for the three houses of the Kasultanan, and Ugnayan from judgments (petitions name no people). Nothing lowers Ugnayan below 0 yet.
+- Not built: Founding Traditions (everyone starts at 0), and Ugnayan from judgments (petitions name no people). Alliances came later; see below.
 - SYS §21 still asks for an economy simulation of trade. It has not been done.
 - The five paintings and the texts about each people need the cultural review.
 - Save version 19.
+
+### Alliances (PROVISIONAL — NOT CANON where marked)
+
+- From SYS §19 and §8: requests (+10 for help, −8 for a refusal), a pact at 50 Ugnayan for 150 Dangal after a trial, a Guest Hero for 150 Dangal, and 100 troops in each battle. The Kasultanan has a trial for each of its three houses and needs two of them.
+- PROVISIONAL: every request and trial, its cost and its words; one request a day from a friendly people, which passes without loss if it is not answered; one ally in each battle, on top of the army limit; losses of each troop type are shared by numbers, and the ally's part costs nothing; each people's troop type (from the Bible's troop flavor); a pact rests while Ugnayan is below 50.
+- Salihah (Bible H14, Pantas) and Agum (H17, Mandaragat) join the game as Karaniwan heroes, because two peoples had no hero to send. They can also be summoned, so each of the four Karaniwan heroes now comes half as often. PROVISIONAL: their ages, looks and words.
+- Ilaya has no Guest Hero: Bagwis and Marikit, its only Karaniwan and Bihira heroes, join for free.
+- SYS §19's "+5% faction-specialty trade" for allies is left out because it could never be felt: at 50 Ugnayan the rate is already at the 1.10 maximum of SYS §21.
+- Not built: the three endings that count allies (the finale does not exist yet), and marriage pacts (SYS §23).
+- Salihah's portrait, the three houses and all request texts need the cultural review.
+- Save version 20.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

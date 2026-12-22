@@ -1,4 +1,4 @@
-import type { BattleReport, FormationId, KingdomView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
+import type { FactionId, BattleReport, FormationId, KingdomView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
 import { neighborArt, seaArt, gearArt, MAPS, painting } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { gearName } from './gear';
@@ -35,7 +35,9 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   if (home) return [`${HERO[home.captain]} is home from the sea.`, 'sea', 'Welcome'];
   const news = v.neighbors.list.find((f) => f.envoy?.secondsLeft === 0);
   if (news?.envoy) return [`${HERO[news.envoy.hero]} is home with news from ${FOLK[news.id].short}.`, `folk:${news.id}`, 'Listen'];
+  const asks = v.neighbors.list.find((f) => f.request && !f.request.refusal);
   if (v.missions.ready > 0) return ['You finished a daily mission. Your reward is waiting.', 'missions', 'Claim'];
+  if (asks) return [`${FOLK[asks.id].name} asks for your help.`, `folk:${asks.id}`, 'Listen'];
   return null;
 }
 
@@ -128,7 +130,7 @@ export function campaignScreen(v: KingdomView, chapter: number): string {
 }
 
 const tokens = (n: number): string => `${n} Panawagan ${n === 1 ? 'Token' : 'Tokens'}`;
-export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, formation: FormationId, p: PrepView): [string, string] {
+export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, formation: FormationId, p: PrepView, ally: FactionId | null): [string, string] {
   const total = troopTotal(army);
   const ready = troopTotal(v.army.available);
   const enemy = TROOP_TYPES.filter((t) => p.enemy.troops[t] > 0);
@@ -166,6 +168,8 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   const aideSkills = others.filter((h) => h.lieutenant).map((h) => (h.busy ? `<p class="sub">${HERO[h.id]} is ${h.sails ? 'at sea' : h.envoyTo ? 'on an envoy journey' : 'busy at court'} and will not fight.</p>`
     : h.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[h.passive.id][0]}:</b> in every round, ${PASSIVE[h.passive.id][1](half(h.passive.aideEffect))} (${HERO[h.id]}, half strength).</p>` : '')).join('');
   const team = others.length === 0 ? '' : `<section><div class="row"><h3>Lieutenants</h3><b>${chosen} / ${p.maxLieutenants}</b></div><div class="leaders">${aides}</div>${aideSkills}${chosen === 0 ? '<p class="sub">Lieutenants add half of their strength to your army and gain the same XP as the leader.</p>' : ''}</section>`;
+  const allies = v.neighbors.list.filter((f) => f.allied);
+  const help = allies.length === 0 ? '' : `<section><h3>Ally</h3><div class="leaders">${allies.map((f) => `<button type="button" class="leader" data-act="ally:${f.id === ally ? '' : f.id}" aria-pressed="${f.id === ally}">${neighborArt(f.id, '')}<b>${FOLK[f.id].short}</b><small>${f.aid.count} ${TRP[f.aid.troops][0]}</small></button>`).join('')}</div><p class="sub">One ally can join each battle. Their troops do not count toward your army limit, and their losses cost you nothing.</p></section>`;
   const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' && leader.sails ? button('See your ships', 'sea', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' && leader.envoyTo ? button('See your envoys', 'neighbors', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button(`Call ${HERO[leader.id]} back`, 'recall-commander', { kind: 'primary', wide: true }) : starsWon === 3
     ? `<div class="pair">${button('Battle!', 'fight', { kind: 'primary', off: p.refusal !== null })}${button(`Sweep (${v.repeat.left})`, 'sweep', { off: p.refusal !== null || !p.sweepable })}</div>`
     : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
@@ -176,7 +180,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   return [`Stage ${stage}`, `${story}${chief}<section class="panel foe"><div class="row"><b>${boss ? `${boss.name}’s ${chapterOf(stage).they}` : chapterOf(stage).foe}</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
     ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}${tough ? `<div class="row"><span>Extra health</span><b>+${Math.round(tough.health * 100)}%</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
     <section><h3>Leader</h3><div class="leaders">${leaders}</div><p class="sub">${skill}</p>${passive}${command}</section>${team}
-    <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}</section>
+    <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}</section>${help}
     ${troopTotal(v.army.wounded) > 0 ? note('info', `${troopTotal(v.army.wounded)} wounded cannot fight yet${v.army.nextHealSeconds !== null ? `. Next ready in ${clock(v.army.nextHealSeconds)}` : ''}.`) : ''}${p.starving ? note('warn', 'Troops fight 10% weaker because Palay is 0.') : ''}
     <section><h3>Formation</h3><div class="forms">${forms}</div></section><section class="panel">${reward}</section>
     <div class="stick">${p.outlook ? note(look[p.outlook][0], look[p.outlook][1]) : ready > 0 && p.refusal ? note('warn', refusalText(p.refusal)) : ''}${act}</div>`];
@@ -185,12 +189,12 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
 export function resultsScreen(r: BattleReport, next: KingdomView['stages'][number] | undefined, joined: readonly string[], repeat: KingdomView['repeat']): string {
   const { result: b, reward } = r;
   const won = b.winner === 'player';
-  const sent = TROOP_TYPES.filter((t) => b.player.startTroops[t] > 0);
+  const sent = TROOP_TYPES.filter((t) => r.own.sent[t] > 0);
   const row = (label: string, c: TroopCounts, cls = ''): string => `<tr class="${cls}"><th scope="row">${label}</th>${sent.map((t) => `<td>${num(c[t])}</td>`).join('')}<td><b>${num(troopTotal(c))}</b></td></tr>`;
-  const wounded = troopTotal(b.player.wounded);
+  const wounded = troopTotal(r.own.wounded);
   return `<div class="body results ${won ? 'won' : 'lost'}"><h2>${won ? 'Victory' : 'Defeat'}</h2><p>Stage ${b.stage} · ${b.rounds} ${b.rounds === 1 ? 'round' : 'rounds'}${b.reason === 'round_limit' ? ' · time ran out' : ''}</p>${won ? stars(b.stars, 44) : ''}
     <div class="panel"><div class="row"><span>Your army’s strength left</span><b>${Math.round(b.player.hpPct * 100)}%</b></div>${bar(b.player.hpPct, 'Your strength left')}<div class="row"><span>Enemy strength left</span><b>${Math.round(b.enemy.hpPct * 100)}%</b></div>${bar(b.enemy.hpPct, 'Enemy strength left', 'red')}</div>
-    <div class="panel"><table><thead><tr><th><span class="sr">Group</span></th>${sent.map((t) => `<th scope="col">${TRP[t][0]}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${row('Standing', b.player.remainingTroops)}${row('Wounded', b.player.wounded)}${row('Dead', b.player.dead, 'bad')}</tbody></table>
+    <div class="panel"><table><thead><tr><th><span class="sr">Group</span></th>${sent.map((t) => `<th scope="col">${TRP[t][0]}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${row('Standing', r.own.standing)}${row('Wounded', r.own.wounded)}${row('Dead', r.own.dead, 'bad')}</tbody></table>${r.aid ? `<p class="sub">${FOLK[r.aid.from].short} sent ${r.aid.sent} troops, and ${r.aid.sent - r.aid.lost} go home standing.</p>` : ''}
     ${wounded > 0 ? `<p class="sub">The ${wounded} wounded can fight again in 20 minutes.</p>` : ''}</div>
     ${won && !r.repeat && BOSS[b.stage] ? `<section class="boss">${painting(BOSS[b.stage]!.art, 'large')}<p>${BOSS[b.stage]!.beaten}</p><p><b class="gold">Chapter ${chapterOf(b.stage) === CHAPTER[0] ? 1 : 2} is complete.</b></p></section>` : ''}${won && !r.repeat && STORY[b.stage] ? `<p>${STORY[b.stage]!.after}</p>` : ''}${joined.map((n) => note('good', n)).join('')}${r.found ? `<div class="panel found">${gearArt(r.found.slot, r.found.rarity)}<div><b class="gold">You found a ${gearName(r.found)}</b><p class="sub">Give it to a hero from their page.</p></div></div>` : ''}${reward ? `<div class="panel"><b class="gold">${r.repeat ? 'Repeat rewards' : 'First win rewards'}</b>${costRow(reward.resources)}${r.repeat ? '' : `<p class="sub">${tokens(reward.panawagan)}, ${reward.aralSmall} Small Aral</p>`}${r.party.map((h) => `<p><b>${HERO[h.id]}</b> gains ${reward.heroXp} XP${h.after > h.before ? ` and reaches <b class="gold">level ${h.after}</b>` : ''}.</p>`).join('')}${r.repeat ? `<p class="sub">Repeat rewards: ${repeat.left} left.</p>` : ''}</div>`
       : won ? `<p class="sub">No repeat rewards were left, but stars still count. ${moreIn(repeat)}</p>` : note('info', 'Try troops that beat the enemy’s largest groups, a different formation, or a bigger army.')}

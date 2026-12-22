@@ -7,6 +7,8 @@ export const RARITY: Record<HeroRarity, readonly [name: string, gloss: string]> 
 export const ANSWER: Partial<Record<HeroId, string>> = {
   alon: '“I would have come sooner, but there was a wave. You understand. It was a very good wave.”',
   lagud: '“Your wall leans. I noticed from the road. I will fix it first, and then we can talk.”',
+  salihah: '“I have three questions about your kingdom. The first will take all afternoon. Is there tea?”',
+  agum: '“A fair price is one that both of us complain about. Good. I think I will like it here.”',
   sulayman: 'He looks over your walls and your river, as a man who has defended both.',
   lakandula: 'He enters slowly, greets every person in the hall, and only then sits down beside you.',
   gabriela: 'She rides in with the morning. The guards open the gate before anyone tells them to.',
@@ -26,6 +28,14 @@ export const IMAGINED: Partial<Record<HeroId, Imagined>> = {
   alon: {
     alt: 'Alon, a grinning young man in teal with a carved paddle over his shoulder', role: 'Paddle captain · Mandaragat · Dagat-Pulo',
     about: 'At 23 he is the youngest captain his island has trusted with a warboat. His crew sings off-key on purpose, because it makes the other boats lose their rhythm.',
+  },
+  salihah: {
+    alt: 'Salihah, a woman of 36 in deep green with a gold head cloth, writing in a notebook by a lake', role: 'Scholar of the lake house · Pantas · Tatlong Kasultanan',
+    about: 'She collects songs, family histories and good arguments from every house around the lake. People tell her things they have not told their own cousins, because she always writes them down correctly.',
+  },
+  agum: {
+    alt: 'Agum, a weathered man of 44 in white and indigo cotton, carrying a bolt of cloth and a rope', role: 'Coastal trader-sailor · Mandaragat · Amihan',
+    about: 'For thirty years he has sailed the windy coast with cloth, salt and news. He has never broken a promise, and he will tell you exactly what each of them cost him.',
   },
   lagud: {
     alt: 'Lagud, a strong man in earth brown, holding a squared stone', role: 'Terrace wall builder · Panday · Hagdanan',

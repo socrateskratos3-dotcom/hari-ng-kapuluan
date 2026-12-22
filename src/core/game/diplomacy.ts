@@ -1,6 +1,6 @@
-import type { FactionId, TradeGood } from '../../content/game/diplomacy';
+import type { FactionId, RequestDef, TradeGood, TrialDef, TrialId } from '../../content/game/diplomacy';
 import type { HeroId } from '../../content/heroes/roster';
-import type { GameRules } from '../../content/game/types';
+import type { Cost, GameRules } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
 import { aptitude } from './heirs';
 import { commanderFor, heroBusy } from './leader';
@@ -15,6 +15,12 @@ export interface Tie {
   readonly gained: number; readonly gifted: number;
   /** Days (as in `sweep.dayIndex`) of the last envoy, festival and contact of any kind. */
   readonly envoyDay: number | null; readonly festivalDay: number | null; readonly contactDay: number | null;
+  /** Day of the last answered request, and how many were answered. */
+  readonly requestDay: number | null; readonly answered: number;
+  readonly trials: readonly TrialId[];
+  readonly pact: boolean;
+  /** The hero who came to the player's court after the pact. */
+  readonly guest: HeroId | null;
   readonly envoy: { readonly hero: HeroId; readonly startUtcMs: number; readonly endUtcMs: number; readonly worth: number } | null;
 }
 export type Ties = Readonly<Record<FactionId, Tie>>;
@@ -22,8 +28,8 @@ export type Ties = Readonly<Record<FactionId, Tie>>;
 export interface TradeState { readonly slots: readonly { readonly readyUtcMs: number; readonly sent: number }[] }
 
 export const factionIds = (rules: GameRules): FactionId[] => Object.keys(rules.diplomacy.specialty) as FactionId[];
-const STRANGER: Tie = { ugnayan: 0, gained: 0, gifted: 0, envoyDay: null, festivalDay: null, contactDay: null, envoy: null };
-export const newTies = (rules: GameRules): Ties => Object.fromEntries(factionIds(rules).map((f) => [f, STRANGER])) as Record<FactionId, Tie>;
+export const STRANGER_TIE: Tie = { ugnayan: 0, gained: 0, gifted: 0, envoyDay: null, festivalDay: null, contactDay: null, requestDay: null, answered: 0, trials: [], pact: false, guest: null, envoy: null };
+export const newTies = (rules: GameRules): Ties => Object.fromEntries(factionIds(rules).map((f) => [f, STRANGER_TIE])) as Record<FactionId, Tie>;
 export const newTrade = (rules: GameRules): TradeState => ({ slots: rules.trade.slotLevels.map(() => ({ readyUtcMs: 0, sent: 0 })) });
 
 export type TieStatus = 'hostile' | 'wary' | 'neutral' | 'friendly';
@@ -41,7 +47,7 @@ function closed(rules: GameRules, s: GameState, f: FactionId): Refusal | null {
   if (!Object.hasOwn(rules.diplomacy.specialty, f)) return { ok: false, code: 'NOT_READY' };
   return kingdomLevel(s) < rules.diplomacy.unlockKL ? { ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: rules.diplomacy.unlockKL } : null;
 }
-const pay = <S extends GameState>(s: S, cost: { ginto?: number; dangal?: number }): S | Refusal => {
+const pay = <S extends GameState>(s: S, cost: Cost): S | Refusal => {
   const economy = trySpend(s.economy, cost);
   return economy ? { ...s, economy } : { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing: shortfall(s.economy, cost) ?? {} };
 };
@@ -106,6 +112,68 @@ export function holdFestival<S extends GameState>(rules: GameRules, s: S, f: Fac
   const paid = pay(s, { dangal });
   if (refused(paid)) return paid;
   return { ok: true, gain, state: withTie(paid, f, { ugnayan: t.ugnayan + gain, gained: t.gained + gain, festivalDay: s.sweep.dayIndex }) };
+}
+
+/** SYS §19: allied = a pact and Ugnayan of 50 or more. */
+export const isAllied = (rules: GameRules, s: GameState, f: FactionId): boolean =>
+  Object.hasOwn(s.ties, f) && s.ties[f].pact && s.ties[f].ugnayan >= rules.diplomacy.pact.ugnayan;
+
+/** PROVISIONAL - NOT CANON: a friendly people has one request a day; it passes with the day, at no cost, if left unanswered. */
+export function openRequest(rules: GameRules, s: GameState, f: FactionId): RequestDef | null {
+  const t = s.ties[f];
+  const chain = rules.diplomacy.requests[f];
+  if (closed(rules, s, f) || t.ugnayan < rules.diplomacy.status.friendlyFrom || t.requestDay === s.sweep.dayIndex) return null;
+  return chain[t.answered % chain.length] ?? null;
+}
+export function answerRequest<S extends GameState>(rules: GameRules, s: S, f: FactionId, help: boolean): Outcome<S, { readonly change: number }> {
+  const q = Object.hasOwn(s.ties, f) ? openRequest(rules, s, f) : null;
+  if (!q) return { ok: false, code: 'NO_REQUEST' };
+  const t = s.ties[f];
+  const answered = { requestDay: s.sweep.dayIndex, answered: t.answered + 1 };
+  if (!help) {
+    const ugnayan = Math.max(-rules.diplomacy.limit, t.ugnayan + rules.diplomacy.request.decline);
+    return { ok: true, change: ugnayan - t.ugnayan, state: withTie(s, f, { ...answered, ugnayan }) };
+  }
+  const paid = pay(s, q.cost);
+  if (refused(paid)) return paid;
+  const gain = Math.min(rules.diplomacy.request.accept, tieRoom(rules, t));
+  return { ok: true, change: gain, state: withTie(paid, f, { ...answered, ugnayan: t.ugnayan + gain, gained: t.gained + gain }) };
+}
+
+/** How far a trial that is not paid for has come. */
+export const trialProgress = (s: GameState, t: TrialDef): boolean =>
+  (t.stage === undefined || (s.stageStars[t.stage - 1] ?? 0) > 0) && (t.judged === undefined || s.court.judged >= t.judged);
+export function passTrial<S extends GameState>(rules: GameRules, s: S, f: FactionId, id: TrialId): Outcome<S> {
+  const no = closed(rules, s, f);
+  if (no) return no;
+  const t = rules.diplomacy.trials[f].list.find((x) => x.id === id);
+  if (!t || s.ties[f].trials.includes(id)) return { ok: false, code: 'NO_REQUEST' };
+  if (s.ties[f].ugnayan < rules.diplomacy.pact.ugnayan) return { ok: false, code: 'NEEDS_UGNAYAN', amount: rules.diplomacy.pact.ugnayan };
+  if (!trialProgress(s, t)) return { ok: false, code: 'TRIAL_NOT_MET' };
+  const paid = pay(s, t.cost ?? {});
+  return refused(paid) ? paid : { ok: true, state: withTie(paid, f, { trials: [...s.ties[f].trials, id] }) };
+}
+export function signPact<S extends GameState>(rules: GameRules, s: S, f: FactionId): Outcome<S> {
+  const no = closed(rules, s, f);
+  if (no) return no;
+  const { ugnayan, dangal } = rules.diplomacy.pact;
+  const t = s.ties[f];
+  if (t.pact) return { ok: false, code: 'NO_REQUEST' };
+  if (t.ugnayan < ugnayan) return { ok: false, code: 'NEEDS_UGNAYAN', amount: ugnayan };
+  if (t.trials.length < rules.diplomacy.trials[f].needed) return { ok: false, code: 'TRIAL_NOT_MET' };
+  const paid = pay(s, { dangal });
+  return refused(paid) ? paid : { ok: true, state: withTie(paid, f, { pact: true }) };
+}
+/** Who this people could send to the player's court: SYS §8, a Karaniwan or Bihira hero of theirs who has not joined yet. */
+export const guestOf = (rules: GameRules, s: GameState, f: FactionId): HeroId | null =>
+  s.ties[f].guest !== null ? null : (Object.keys(rules.diplomacy.homes) as HeroId[]).find((h) => rules.diplomacy.homes[h] === f &&
+    rules.heroes.roster[h].joinsAfterStage === null && rules.diplomacy.guest.rarities.includes(rules.heroes.roster[h].rarity) && !heroJoined(rules.heroes, s, h)) ?? null;
+export function inviteGuest<S extends GameState>(rules: GameRules, s: S, f: FactionId): Outcome<S, { readonly hero: HeroId }> {
+  if (!isAllied(rules, s, f)) return { ok: false, code: 'NOT_ALLIED' };
+  const hero = guestOf(rules, s, f);
+  if (!hero) return { ok: false, code: 'HERO_ABSENT' };
+  const paid = pay(s, { dangal: rules.diplomacy.guest.dangal });
+  return refused(paid) ? paid : { ok: true, hero, state: withTie(paid, f, { guest: hero }) };
 }
 
 /** Starts a new day: daily limits open again, and strong ties cool by 1 for each day after three without contact. */

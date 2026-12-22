@@ -4,12 +4,12 @@ import type { ConsortId } from '../content/court/consorts';
 import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId, SkillSlot } from '../content/heroes/roster';
 import type { GearRarity, GearSlot } from '../content/game/gear';
-import type { FactionId } from '../content/game/diplomacy';
+import type { FactionId, TrialId } from '../content/game/diplomacy';
 import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, upgradeSkill, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, upgradeSkill, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -186,13 +186,13 @@ export class GameSession {
     return this.commit((s, now) => startTraining(this.d.rules, s, order, now));
   }
   /** The result, casualties and reward are committed together before the battle is shown. */
-  fight(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
-    return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation }, now));
+  fight(stage: number, troops: TroopCounts, formation: FormationId, ally: FactionId | null = null): Refusal | { ok: true; report: BattleReport } {
+    return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation, ally }, now));
   }
   toggleLieutenant(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => toggleLieutenant(this.d.rules, s, hero)); }
   /** The same battle without the playback. */
-  sweep(stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
-    return this.commit((s, now) => sweepStage(this.d.rules, s, { stage, troops, formation }, now));
+  sweep(stage: number, troops: TroopCounts, formation: FormationId, ally: FactionId | null = null): Refusal | { ok: true; report: BattleReport } {
+    return this.commit((s, now) => sweepStage(this.d.rules, s, { stage, troops, formation, ally }, now));
   }
   judge(petitionId: string, option: number): Refusal | { ok: true; verdict: Verdict } {
     return this.commit((s, now) => judge(this.d.rules, s, petitionId, option, now));
@@ -226,6 +226,10 @@ export class GameSession {
   sendEnvoy(to: FactionId, hero: HeroId): Refusal | { ok: true } { return this.commit((s, now) => sendEnvoy(this.d.rules, s, to, hero, now)); }
   welcomeEnvoy(from: FactionId): Refusal | { ok: true; gain: number; hero: HeroId } { return this.commit((s, now) => welcomeEnvoy(this.d.rules, s, from, now)); }
   holdFestival(f: FactionId): Refusal | { ok: true; gain: number } { return this.commit((s) => holdFestival(this.d.rules, s, f)); }
+  answerRequest(f: FactionId, help: boolean): Refusal | { ok: true; change: number } { return this.commit((s) => answerRequest(this.d.rules, s, f, help)); }
+  passTrial(f: FactionId, id: TrialId): Refusal | { ok: true } { return this.commit((s) => passTrial(this.d.rules, s, f, id)); }
+  signPact(f: FactionId): Refusal | { ok: true } { return this.commit((s) => signPact(this.d.rules, s, f)); }
+  inviteGuest(f: FactionId): Refusal | { ok: true; hero: HeroId } { return this.commit((s) => inviteGuest(this.d.rules, s, f)); }
   trade(deal: TradeDeal): Refusal | { ok: true; received: number } { return this.commit((s, now) => trade(this.d.rules, s, deal, now)); }
   claimMission(id: MissionId): Refusal | { ok: true } { return this.commit((s) => claimMission(this.d.rules, s, id)); }
   claimChest(at: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => claimChest(this.d.rules, s, at)); }

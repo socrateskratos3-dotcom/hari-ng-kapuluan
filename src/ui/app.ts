@@ -1,7 +1,7 @@
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type BattleReport, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type TrialId, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -18,6 +18,7 @@ import {
   closingWords, courtScreen, exchangeAt, familyScreen, farewellSheet, heroesScreen, judgeSheet, mealWords, personSheet, talkSheet, verdictSheet, type Farewell, type Heard, type PersonId,
 } from './screens/court';
 import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './screens/gear';
+import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
 import { heirSheet } from './screens/heirs';
@@ -173,6 +174,17 @@ export class App {
       }
       case 'envoy': this.did(this.game.sendEnvoy(a as FactionId, b as HeroId), `${HERO[b as HeroId]} is on the way`); break;
       case 'envoy-home': { const r = this.game.welcomeEnvoy(a as FactionId); this.did(r, r.ok ? `${HERO[r.hero]} brings +${r.gain} Ugnayan` : undefined); break; }
+      case 'help': case 'decline': {
+        const f = a as FactionId;
+        const asked = kingdomView(this.game.rules, this.game.document).neighbors.list.find((x) => x.id === f)?.request;
+        const r = this.game.answerRequest(f, name === 'help');
+        this.did(r, r.ok && asked ? name === 'help' ? `${REQUEST[asked.id][1]} +${r.change} Ugnayan` : `They will manage without you. −${-r.change} Ugnayan` : undefined);
+        break;
+      }
+      case 'trial': this.did(this.game.passTrial(a as FactionId, b as TrialId), 'You have passed the trial'); break;
+      case 'pact': this.did(this.game.signPact(a as FactionId), PACT[a as FactionId]); break;
+      case 'guest': { const r = this.game.inviteGuest(a as FactionId); this.did(r, r.ok ? `${HERO[r.hero]} joins your court` : undefined); break; }
+      case 'ally': this.ally = a === '' ? null : a as FactionId; break;
       case 'gift': {
         const r = this.game.sendGift(a as FactionId, Number(b));
         this.did(r, r.ok ? `They are pleased: +${r.gain} Ugnayan` : undefined);
@@ -296,7 +308,7 @@ export class App {
       case 'sweep': {
         const l = this.top();
         if (l?.kind !== 'prep') break;
-        const r = this.game.sweep(l.stage, this.army, this.formation);
+        const r = this.game.sweep(l.stage, this.army, this.formation, this.ally);
         if (!this.did(r) || !r.ok) break;
         this.report = r.report;
         this.layers = [];
@@ -329,11 +341,15 @@ export class App {
   private quote() { return trainQuote(this.game.rules, this.game.document, this.pick, this.count); }
   private step(value: number, by: string, max: number): number { return by === 'max' ? Math.max(0, max) : Math.min(Math.max(0, max), Math.max(0, value + Number(by))); }
   private prep(stage: number) {
-    return prepView(this.game.rules, this.game.document, { stage, troops: this.army, formation: this.formation });
+    return prepView(this.game.rules, this.game.document, { stage, troops: this.army, formation: this.formation, ally: this.ally });
   }
+  /** Who sends troops to the next battle. */
+  private ally: FactionId | null = null;
   private prepare(stage: number): void {
     const v = kingdomView(this.game.rules, this.game.document);
     this.army = suggestedArmy(v.army.available, v.army.cap);
+    const allies = v.neighbors.list.filter((f) => f.allied);
+    if (!allies.some((f) => f.id === this.ally)) this.ally = allies[0]?.id ?? null;
     this.tab = 'campaign';
     this.layers = [];
     preloadBattle();
@@ -356,7 +372,7 @@ export class App {
   private fight(): void {
     const l = this.top();
     if (l?.kind !== 'prep') return;
-    const r = this.game.fight(l.stage, this.army, this.formation);
+    const r = this.game.fight(l.stage, this.army, this.formation, this.ally);
     if (!this.did(r) || !r.ok) return;
     this.report = r.report;
     this.frames = battleFrames(r.report);
@@ -484,7 +500,7 @@ export class App {
     else if (top?.kind === 'talk') sheet = talkSheet(v, top.id, top.scene, top.path);
     else if (top?.kind === 'farewell') sheet = farewellSheet(v, top.said);
     else if (top?.kind === 'people') sheet = peopleSheet(v);
-    else if (top?.kind === 'prep') sheet = prepSheet(v, top.stage, this.army, this.formation, this.prep(top.stage));
+    else if (top?.kind === 'prep') sheet = prepSheet(v, top.stage, this.army, this.formation, this.prep(top.stage), this.ally);
     else if (top?.kind === 'welcome') sheet = welcomeSheet(top.data);
     else if (top?.kind === 'report' && this.report) sheet = reportSheet(this.report);
     else if (top?.kind === 'ask') sheet = this.askSheet(top.what);

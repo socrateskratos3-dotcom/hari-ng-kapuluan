@@ -10,8 +10,8 @@ import {
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. */
-export const SAVE_SCHEMA_VERSION = 19;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. */
+export const SAVE_SCHEMA_VERSION = 20;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -117,6 +117,10 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (!isRec(ties) || Object.keys(ties).length !== factionIds(rules).length || !factionIds(rules).every((f) => {
     const t = ties[f];
     return isRec(t) && Number.isInteger(t.ugnayan) && Math.abs(t.ugnayan as number) <= dip.limit && isCount(t.gained) && t.gained <= dip.dailyGain && isCount(t.gifted) && t.gifted <= Math.min(t.gained, dip.gift.perDay) &&
+      isDay(t.requestDay) && isCount(t.answered) && typeof t.pact === 'boolean' && Array.isArray(t.trials) && new Set(t.trials).size === t.trials.length &&
+      t.trials.every((x) => dip.trials[f].list.some((y) => y.id === x)) && (!t.pact || t.trials.length >= dip.trials[f].needed) &&
+      (t.guest === null || (t.pact && typeof t.guest === 'string' && Object.hasOwn(dip.homes, t.guest) && dip.homes[t.guest as HeroId] === f &&
+        rules.heroes.roster[t.guest as HeroId].joinsAfterStage === null && !(isRec(summon) && Array.isArray(summon.called) && summon.called.includes(t.guest)))) &&
       isDay(t.envoyDay) && isDay(t.festivalDay) && isDay(t.contactDay) && (t.envoy === null || (isRec(t.envoy) && typeof t.envoy.hero === 'string' && Object.hasOwn(rules.heroes.roster, t.envoy.hero) &&
         isTime(t.envoy.startUtcMs) && isTime(t.envoy.endUtcMs) && isCount(t.envoy.worth) && t.envoy.worth <= dip.limit));
   })) return fail('ties');

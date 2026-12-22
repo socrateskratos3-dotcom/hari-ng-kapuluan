@@ -2,7 +2,7 @@
 import type { ActiveSkillId, Attributes, CommandSkillId, PassiveSkillId } from '../battle/types';
 import type { GameBuildingId } from '../game/types';
 
-export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat';
+export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat' | 'salihah' | 'agum';
 export type HeroRarity = 'karaniwan' | 'bihira' | 'dakila' | 'alamat';
 export type HeroClass = 'mandirigma' | 'mandaragat' | 'babaylan' | 'panday' | 'pantas';
 export interface HeroDef {
@@ -52,6 +52,8 @@ export const HERO_RULES: HeroRules = {
     habagat: { heroClass: 'mandaragat', rarity: 'bihira', joinsAfterStage: 3 },
     alon: { heroClass: 'mandaragat', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H05
     lagud: { heroClass: 'panday', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H09
+    salihah: { heroClass: 'pantas', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H14
+    agum: { heroClass: 'mandaragat', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H17
     // Decision 24 §2 heroes, approved by the user. PROVISIONAL - NOT CANON: their classes and rarities.
     sulayman: { heroClass: 'mandirigma', rarity: 'bihira', joinsAfterStage: null },
     lakandula: { heroClass: 'pantas', rarity: 'dakila', joinsAfterStage: null },

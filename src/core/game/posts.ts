@@ -7,7 +7,7 @@ import { buildingLevel, kingdomLevel, shortfall, type GameState, type Outcome } 
 
 export const heroJoined = (r: HeroRules, s: GameState, id: HeroId): boolean => {
   const { joinsAfterStage: n } = r.roster[id];
-  if (n === null) return s.summon.called.includes(id);
+  if (n === null) return s.summon.called.includes(id) || Object.values(s.ties).some((t) => t.guest === id);
   return n === 0 || (s.stageStars[n - 1] ?? 0) > 0;
 };
 export const seatCount = (r: HeroRules, s: GameState): number => r.seatsKL.filter((kl) => kingdomLevel(s) >= kl).length;
