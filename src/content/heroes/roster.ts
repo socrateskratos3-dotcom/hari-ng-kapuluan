@@ -12,7 +12,7 @@ export interface HeroDef {
   readonly joinsAfterStage: number | null;
 }
 export type SkillSlot = 'active' | 'passive' | 'command';
-export type PostBonus = 'palay' | 'kahoy' | 'bakal' | 'ginto' | 'dangal' | 'tahananTax' | 'trainingTime';
+export type PostBonus = 'palay' | 'kahoy' | 'bakal' | 'ginto' | 'dangal' | 'tahananTax' | 'trainingTime' | 'craftCost';
 export interface HeroRules {
   readonly roster: Readonly<Record<HeroId, HeroDef>>;
   /** Leads the army in a new game. */
@@ -25,7 +25,7 @@ export interface HeroRules {
   readonly passive: Readonly<Record<HeroClass, PassiveSkillId>>;
   /** Hero level that opens the passive skill. */
   readonly passiveLevel: number;
-  /** Only for the leader. Armas (Panday) waits for equipment, Pagpapala (Babaylan) for a Babaylan hero. */
+  /** Only for the leader. Pagpapala waits for a Babaylan hero. */
   readonly command: Readonly<Partial<Record<HeroClass, CommandSkillId>>>;
   readonly commandLevel: number;
   /** Husay Tokens to skill levels 2 to 5. */
@@ -70,15 +70,16 @@ export const HERO_RULES: HeroRules = {
   },
   active: { mandirigma: 'sugod', mandaragat: 'daluyong', panday: 'hasik', pantas: 'tuso' }, // SYS §11
   passive: { mandirigma: 'tapang', mandaragat: 'bihasa', babaylan: 'panalangin', panday: 'matibay', pantas: 'mapanuri' }, passiveLevel: 10, // SYS §11
-  command: { mandirigma: 'pangunguna', mandaragat: 'hangin', pantas: 'estratehiya' }, commandLevel: 20, skillCost: [5, 10, 20, 40], // SYS §11
+  command: { mandirigma: 'pangunguna', mandaragat: 'hangin', panday: 'armas', pantas: 'estratehiya' }, commandLevel: 20, skillCost: [5, 10, 20, 40], // SYS §11
   seatsKL: [2, 5, 8], // SYS §13
-  // SYS §13. Left out: Pandayan (no crafting yet) and Kamalig (storage bonus). Tahanan improves the tax only.
+  // SYS §13. Left out: Kamalig (storage bonus). Tahanan improves the tax only.
   posts: {
     palayan: { affinity: 'babaylan', bonus: 'palay' },
     tahanan: { affinity: 'babaylan', bonus: 'tahananTax' },
     kahuyan: { affinity: 'mandaragat', bonus: 'kahoy' },
     pantalan: { affinity: 'mandaragat', bonus: 'ginto' },
     minahan: { affinity: 'panday', bonus: 'bakal' },
+    pandayan: { affinity: 'panday', bonus: 'craftCost' },
     sanayan: { affinity: 'mandirigma', bonus: 'trainingTime' },
     bulwagan: { affinity: 'pantas', bonus: 'dangal' },
   },

@@ -29,15 +29,15 @@ export function advisorBonus(r: HeroRules, id: HeroId, building: GameBuildingId,
   return Math.min(r.maxBonus, (r.rarityBase[h.rarity] + r.perLevel * level) * mult);
 }
 
-export function postBonuses(rules: GameRules, s: GameState): { production: ProductionBonuses; trainingTime: number } {
+export function postBonuses(rules: GameRules, s: GameState): { production: ProductionBonuses; trainingTime: number; craftCost: number } {
   const r = rules.heroes;
-  const all = { ...NO_BONUSES, trainingTime: 0 };
+  const all = { ...NO_BONUSES, trainingTime: 0, craftCost: 0 };
   for (const [b, id] of Object.entries(s.posts.seats) as [GameBuildingId, HeroId][]) {
     const post = r.posts[b];
     if (post) all[post.bonus] += advisorBonus(r, id, b, heroLevel(rules, s, id));
   }
-  const { trainingTime, ...production } = all;
-  return { production, trainingTime };
+  const { trainingTime, craftCost, ...production } = all;
+  return { production, trainingTime, craftCost };
 }
 
 /** Milliseconds until the next free appointment; 0 = free now. */

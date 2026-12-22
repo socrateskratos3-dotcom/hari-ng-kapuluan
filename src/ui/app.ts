@@ -1,7 +1,7 @@
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, type Called, type MissionId, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type BattleReport, type Called, type MissionId, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -17,6 +17,7 @@ import {
 import {
   closingWords, courtScreen, exchangeAt, familyScreen, farewellSheet, heroesScreen, judgeSheet, mealWords, personSheet, talkSheet, verdictSheet, type Farewell, type Heard, type PersonId,
 } from './screens/court';
+import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './screens/gear';
 import { heirSheet } from './screens/heirs';
 import { postSheet, postsSheet } from './screens/posts';
 import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
@@ -31,6 +32,7 @@ type Layer =
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell }
   | { readonly kind: 'heir'; readonly index: number } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
+  | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'missions' } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
@@ -144,6 +146,17 @@ export class App {
       }
       case 'star': { const r = this.game.promote(a as HeroId); this.did(r, r.ok ? `${HERO[a as HeroId]} now has ${r.star} stars` : undefined); break; }
       case 'skill': { const r = this.game.upgradeSkill(a as HeroId, b as SkillSlot); this.did(r, r.ok ? `The skill is now level ${r.level}` : undefined); break; }
+      case 'smithy': this.open({ kind: 'smithy' }); break;
+      case 'place': this.open({ kind: 'place', hero: a as HeroId, slot: b as GearSlot }); break;
+      case 'item': case 'discard': this.open({ kind: name, item: Number(a) }); break;
+      case 'craft': {
+        const r = this.game.craft(a as GearSlot, b as GearRarity);
+        if (this.did(r, r.ok ? `${gearName(r.item)} is ready` : undefined) && r.ok) this.open({ kind: 'item', item: r.item.id });
+        break;
+      }
+      case 'improve': { const r = this.game.improve(Number(a)); this.did(r, r.ok ? `The item is now level ${r.level}` : undefined); break; }
+      case 'wear': if (this.did(this.game.wear(Number(a), b === '' ? null : b as HeroId), b === '' ? 'Back in the store' : `${HERO[b as HeroId]} wears it now`) && this.top()?.kind === 'place' && b !== '') this.layers.pop(); break;
+      case 'discard-now': if (this.did(this.game.discard(Number(a)), 'The item is gone')) this.layers = this.layers.filter((l) => l.kind !== 'item' && l.kind !== 'discard'); this.syncHistory(); break;
       case 'missions': this.open({ kind: 'missions' }); break;
       case 'claim': this.did(this.game.claimMission(a as MissionId), '20 points'); break;
       case 'chest': { const r = this.game.claimChest(Number(a)); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'nothing. Your storage is full'}` : undefined); break; }
@@ -380,6 +393,10 @@ export class App {
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
     else if (top?.kind === 'person') sheet = personSheet(v, top.id);
     else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
+    else if (top?.kind === 'smithy') sheet = smithySheet(v);
+    else if (top?.kind === 'item') sheet = itemSheet(v, top.item);
+    else if (top?.kind === 'discard') sheet = discardSheet(v, top.item);
+    else if (top?.kind === 'place') sheet = placeSheet(v, top.hero, top.slot);
     else if (top?.kind === 'missions') sheet = missionsSheet(v);
     else if (top?.kind === 'summon') sheet = summonSheet(v);
     else if (top?.kind === 'called') sheet = calledSheet(v, top.called);

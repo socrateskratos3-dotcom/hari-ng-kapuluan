@@ -90,7 +90,7 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - Stars follow SYS §9–10: 10/20/40/80 Fragments, +10% to every attribute per star, at most 5.
 - PROVISIONAL deviation: SYS §4 and §22 suggest Fragments belong to one hero each. The game keeps one shared count, so any hero can use any Fragments; otherwise the story heroes, who are never summoned, could not gain stars.
 - Daily missions follow SYS §24 and Decision 15: from Kingdom 2, five missions a day, 20 points each, chests at 20/40/60/80/100, 04:00 reset on the repeat-reward day index, owed rewards given once at the reset.
-- Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other five wait for expeditions, trade, envoys, gear and gifts.
+- Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other four wait for expeditions, trade, envoys and gifts. (Equipment joined the pool later.)
 - Medium and Large Aral work. Perlas are counted but have no use yet. The 30 Ruler XP per mission waits for Ruler Level. Weekly missions and the login calendar are not built.
 - Save version 15.
 
@@ -98,10 +98,19 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 
 - From SYS §11: levels 1–5 for 5/10/20/40 Husay Tokens, +15% of the base per level; the command skill opens at hero level 20 and works only for the leader.
 - Built: Pangunguna (army attack +5%), Hangin (first-round damage ×1.15), Estratehiya (formation bonuses ×1.5, penalties unchanged). All scale with rarity and skill level.
-- Not built: Armas needs equipment, so a Panday sees it as locked and cannot spend tokens on it. Pagpapala and Gamot wait for a Babaylan hero and for Gamot's restore rules.
+- Armas works since equipment was built (below). Pagpapala and Gamot wait for a Babaylan hero and for Gamot's restore rules.
 - PROVISIONAL: a skill must be open before it can be raised.
 - Husay Tokens come only from mission chests (2 a day), which Phase 1A already measured as far below demand.
 - Save version 16.
+
+### Equipment (PROVISIONAL — NOT CANON where marked)
+
+- From SYS §12: four places, three rarities, craft levels and costs, +12% per level to level 10, improvement costs, first-win drops of 30% Karaniwan and 8% Bihira. From SYS §13: a hero at the Pandayan lowers craft (not improvement) costs. From SYS §24: the "craft or enhance" mission.
+- Equipment is added after stars. Armas multiplies it by 1.10 (scaled by rarity and skill level) for the leader only.
+- PROVISIONAL: the minor attribute is drawn from the four that are not the main one; one drop roll per first win, with the place drawn evenly; improving needs a Pandayan; the store holds 100 items; discarding gives nothing back.
+- Not built: Dakila items from bosses, because SYS §12 names no chance; drops on repeat wins, which SYS §17 leaves open.
+- The twelve pictures are ordinary craft objects with no sacred meaning intended; include them in the cultural review.
+- Save version 17.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

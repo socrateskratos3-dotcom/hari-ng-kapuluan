@@ -16,11 +16,11 @@ export interface FormationDef { readonly atk: number; readonly def: number } // 
 export type ActiveSkillId = 'sugod' | 'daluyong' | 'hasik' | 'tuso';
 export type PassiveSkillId = 'tapang' | 'bihasa' | 'panalangin' | 'matibay' | 'mapanuri';
 
-/** Pagpapala (Babaylan) and Armas (Panday) are missing: no hero or no equipment uses them yet. */
-export type CommandSkillId = 'pangunguna' | 'hangin' | 'estratehiya';
+/** Pagpapala (Babaylan) is missing: no hero uses it yet. */
+export type CommandSkillId = 'pangunguna' | 'hangin' | 'armas' | 'estratehiya';
 export interface CommandSkillDef {
-  /** Army ATK, all damage in the first round, or the formation's bonuses (its penalties stay). */
-  readonly kind: 'atk' | 'firstRound' | 'formation';
+  /** Army ATK, all damage in the first round, the formation's bonuses (its penalties stay), or the attributes from equipment (applied before the battle). */
+  readonly kind: 'atk' | 'firstRound' | 'formation' | 'gear';
   readonly base: number;
 }
 

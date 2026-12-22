@@ -6,6 +6,7 @@ import { simulate } from '../battle/api';
 import { TROOP_TYPES } from '../battle/troops';
 import type { HeroId } from '../../content/heroes/roster';
 import type { BattleResult, SideSetup } from '../battle/types';
+import { dropGear, type GearItem } from './gear';
 import { roleBonus } from './heirs';
 import { addHeroXp, heroLevel } from './hero-level';
 import { commanderFor, heroBusy, lieutenantsReady } from './leader';
@@ -90,7 +91,7 @@ export const stageUnlocked = (rules: GameRules, s: GameState, stage: number): bo
   kingdomLevel(s) >= stageKL(rules, stage) && stage >= 1 && stage <= s.stageStars.length && (stage === 1 || (s.stageStars[stage - 2] ?? 0) > 0);
 
 export interface StageReward { readonly resources: Cost; readonly aralSmall: number; readonly panawagan: number; readonly heroXp: number }
-/** SYS §17 first-clear reward and SYS §10 hero XP (equipment is not built yet). */
+/** SYS §17 first-clear reward and SYS §10 hero XP. */
 export function firstClearReward(rules: GameRules, stage: number): StageReward {
   const r = rules.rewards;
   const pk = r.palayKahoy[0] + r.palayKahoy[1] * stage;
@@ -113,6 +114,8 @@ export const nextReward = (rules: GameRules, s: GameState, stage: number): Stage
 
 export interface BattleOrder { readonly stage: number; readonly troops: TroopCounts; readonly formation: FormationId }
 export interface BattleReport { readonly result: BattleResult; readonly leader: HeroId; readonly reward: StageReward | null;
+  /** An item found on the first win. */
+  readonly found: GearItem | null;
   /** The stage had been won before. */
   readonly repeat: boolean;
   /** Every hero who fought, the leader first, with the level before and after. Each gains the reward's hero XP. */
@@ -168,12 +171,14 @@ export function fightStage<G extends GameState>(
       inventory: { ...s.inventory, panawagan: s.inventory.panawagan + panawagan, aralSmall: s.inventory.aralSmall + r.aralSmall },
     };
   }
+  const drop = r && best === 0 ? dropGear(rules, state) : null;
+  if (drop) state = drop.state;
   state = {
     ...countMission(rules, state, 'win', result.stars > 0 ? 1 : 0),
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };
-  return { ok: true, state, report: { result, leader: s.leader, reward, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
+  return { ok: true, state, report: { result, leader: s.leader, reward, found: drop?.item ?? null, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
 }
 
 /** Why this stage cannot be swept now; undefined = it can. */

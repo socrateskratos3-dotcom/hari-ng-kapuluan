@@ -17,7 +17,7 @@ describe('advisor bonus (SYS §13)', () => {
     const at = (h: object) => ({ ...R, roster: { ...R.roster, bagwis: { ...R.roster.bagwis, ...h } } });
     expect(advisorBonus(at({ heroClass: 'babaylan', rarity: 'dakila' }), 'bagwis', 'palayan', 30)).toBeCloseTo(0.1425, 10);
     expect(advisorBonus(at({ heroClass: 'babaylan', rarity: 'alamat' }), 'bagwis', 'palayan', 500)).toBe(0.3);
-    expect(advisorBonus(R, 'bagwis', 'pandayan', 1)).toBe(0);
+    expect(advisorBonus(R, 'bagwis', 'kamalig', 1)).toBe(0);
   });
   it('raises production and shortens training, in the game and in what the player is shown', () => {
     const wood = ok(appoint(G, kl(2), 'kahuyan', 'lapuLapu', T0));
@@ -47,7 +47,7 @@ describe('appointing', () => {
     expect(appoint(G, kl(1), 'sanayan', 'bagwis', T0)).toMatchObject({ code: 'NEEDS_KINGDOM_LEVEL', amount: 2 });
     expect(appoint(G, kl(2, 0), 'sanayan', 'lapuLapu', T0)).toMatchObject({ code: 'HERO_ABSENT' });
     expect(appoint(G, kl(2), 'pantalan', 'bagwis', T0)).toMatchObject({ code: 'NEEDS_BUILDING' });
-    expect(appoint(G, kl(2), 'pandayan', 'bagwis', T0)).toMatchObject({ code: 'HERO_ABSENT' });
+    expect(appoint(G, kl(2), 'kamalig', 'bagwis', T0)).toMatchObject({ code: 'HERO_ABSENT' });
     const one = ok(appoint(G, kl(2), 'sanayan', 'bagwis', T0));
     expect(appoint(G, one, 'sanayan', 'bagwis', T0)).toMatchObject({ code: 'ALREADY_POSTED' });
     expect(appoint(G, one, 'palayan', 'lapuLapu', T0)).toMatchObject({ code: 'SEATS_FULL' });
@@ -83,7 +83,7 @@ describe('posts in saves', () => {
     const d = kl(5);
     const put = (seats: object, over: object = {}) => () => parseSaveDocument({ ...d, posts: { seats, lastFreeUtcMs: null }, ...over }, G);
     expect(put({ sanayan: 'bagwis', palayan: 'lapuLapu' })).not.toThrow();
-    for (const s of [{ sanayan: 'bagwis', palayan: 'bagwis' }, { pantalan: 'bagwis' }, { pandayan: 'bagwis' }, { sanayan: 'toString' }, { sanayan: 1 }]) {
+    for (const s of [{ sanayan: 'bagwis', palayan: 'bagwis' }, { pantalan: 'bagwis' }, { kamalig: 'bagwis' }, { sanayan: 'toString' }, { sanayan: 1 }]) {
       expect(put(s), JSON.stringify(s)).toThrow();
     }
     expect(put({ sanayan: 'lapuLapu' }, { stageStars: won() })).toThrow();

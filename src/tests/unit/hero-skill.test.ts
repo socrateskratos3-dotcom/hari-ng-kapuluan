@@ -37,7 +37,7 @@ describe('skill levels', () => {
     expect(code(at(20), 'bagwis', 'toString' as never)).toBe('SKILL_LOCKED');
     const lagud = { ...at(20), summon: { ...base.summon, called: ['lagud' as const], total: 1, sinceDakila: 1, sinceAlamat: 1 }, heroXp: { ...at(20).heroXp, lagud: xpAt(G, 20) } };
     expect(code(lagud, 'lagud', 'passive')).toBe('ok');
-    expect(code(lagud, 'lagud', 'command')).toBe('SKILL_LOCKED');
+    expect(code(lagud, 'lagud', 'command')).toBe('ok');
   });
   it('reach battle: the leader’s command only, a lieutenant’s passive at its level', () => {
     let s = up(at(20), 'marikit', 'passive', 2);
@@ -65,7 +65,7 @@ describe('command skills in battle', () => {
   });
   /** Damage dealt and taken in rounds 1 and 2. */
   const hits = (over: Partial<SideSetup>): number[] => simulate(G.battle, { stage: 5, player: side(over) }, 7).events.flatMap((e) => (e.type === 'attack' && e.round <= 2 ? [e.damage] : []));
-  const cmd = (id: 'pangunguna' | 'hangin' | 'estratehiya', level = 1) => ({ command: { id, level, rarityScale: 1 } });
+  const cmd = (id: 'pangunguna' | 'hangin' | 'armas' | 'estratehiya', level = 1) => ({ command: { id, level, rarityScale: 1 } });
 
   it('Pangunguna adds 5% attack in every round', () => {
     const [a, b] = [hits({}), hits(cmd('pangunguna'))];
@@ -90,6 +90,6 @@ describe('command skills in battle', () => {
     expect(hits({ ...cmd('estratehiya') })).toEqual(hits({}));
   });
   it('refuses an unknown command skill or level', () => {
-    for (const bad of [cmd('armas' as never), cmd('hangin', 6), cmd('hangin', 0)]) expect(() => hits(bad)).toThrow();
+    for (const bad of [cmd('pagpapala' as never), cmd('hangin', 6), cmd('hangin', 0)]) expect(() => hits(bad)).toThrow();
   });
 });

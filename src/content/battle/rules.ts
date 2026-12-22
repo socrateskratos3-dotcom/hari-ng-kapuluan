@@ -44,6 +44,7 @@ export const BATTLE_RULES: BattleRules = {
   commandSkills: { // SYS §11
     pangunguna: { kind: 'atk', base: 0.05 },
     hangin: { kind: 'firstRound', base: 0.15 },
+    armas: { kind: 'gear', base: 0.1 },
     estratehiya: { kind: 'formation', base: 0.5 },
   },
   stars: { twoStarMinHp: 0.6, threeStarMinHp: 0.6, threeStarMaxRounds: 6 }, // SYS §16

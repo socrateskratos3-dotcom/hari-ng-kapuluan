@@ -1,10 +1,11 @@
 import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, SkillSlot, SkillView, Verdict } from '../../application';
+import { gearPlaces } from './gear';
 import { painting, petitionerFace } from '../art';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
 import { HISTORICAL, IMAGINED, RARITY } from '../hero-text';
-import { APT, BLD, CLASS, COMMAND, HERO, PASSIVE, SKILL, RES, clock, num } from '../text';
+import { APT, ATTR, BLD, CLASS, COMMAND, HERO, PASSIVE, SKILL, RES, clock, num } from '../text';
 import { heirsSection } from './heirs';
 import { guide } from './screens';
 
@@ -53,7 +54,7 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
   if (isConsort(id)) return consortSheet(v, id);
   const h = v.heroes.find((x) => x.id === id);
   if (!h) return ['', ''];
-  const names: [keyof typeof h.attributes, string][] = [['lakas', 'Lakas'], ['liksi', 'Liksi'], ['tatag', 'Tatag'], ['talino', 'Talino'], ['pamumuno', 'Pamumuno']];
+  const names: (keyof typeof ATTR)[] = ['lakas', 'liksi', 'tatag', 'talino', 'pamumuno'];
   const busy = h.post !== null || h.teaches !== null;
   const have = v.inventory.aralSmall;
   const next = Math.min(h.aralToNext, have);
@@ -70,11 +71,10 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
     return `<div class="panel growth"><div class="row"><b class="gold">${name}</b><span>${k.unlocked ? `Skill level ${k.level}` : `${icon('i-lock', 16)} Level ${k.unlockLevel}`}</span></div><p>${when}: ${says(pct(k.effect))}.</p>
       ${!h.joined || !k.unlocked ? '' : k.cost === null || k.next === null ? '<p class="sub">This is the highest level.</p>' : button(`Raise to ${pct(k.next)}% for ${k.cost} Husay`, `skill:${id}:${slot}`, { wide: true, kind: v.inventory.husay >= k.cost ? 'primary' : 'plain', off: v.inventory.husay < k.cost })}</div>`;
   };
-  const war = `${training}<div class="attrs">${names.map(([k, n]) => `<div><small>${n}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
-    <h3>Skills</h3>${h.joined ? `<div class="row"><span>Husay Tokens</span><b>${v.inventory.husay}</b></div>` : ''}
+  const war = `${training}<div class="attrs">${names.map((k) => `<div><small>${ATTR[k]}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
+    ${h.joined ? gearPlaces(v, id) : ''}<h3>Skills</h3>${h.joined ? `<div class="row"><span>Husay Tokens</span><b>${v.inventory.husay}</b></div>` : ''}
     ${h.skill ? skillPanel('active', h.skill, SKILL[h.skill.id][0], 'When leading, in rounds 2 and 6', SKILL[h.skill.id][1]) : ''}${skillPanel('passive', h.passive, PASSIVE[h.passive.id][0], 'When leading, in every round', PASSIVE[h.passive.id][1])}
-    ${h.command ? skillPanel('command', h.command, COMMAND[h.command.id][0], 'Only when leading', COMMAND[h.command.id][1])
-      : h.heroClass === 'panday' ? `<div class="panel"><div class="row"><b class="gold">Armas</b><span>${icon('i-lock', 16)}</span></div><p>Strengthens equipment. It opens when equipment comes to the game.</p></div>` : ''}
+    ${h.command ? skillPanel('command', h.command, COMMAND[h.command.id][0], 'Only when leading', COMMAND[h.command.id][1]) : ''}
     ${h.joined ? '<p class="sub">A lieutenant’s every-round skill works at half strength. Husay Tokens come from daily missions.</p>' : ''}
     ${!h.joined ? h.joinsAfterStage === null ? button('Call heroes', 'summons', { kind: 'primary', wide: true }) : note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`) : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { kind: 'primary', wide: true, off: busy })}
     ${h.joined && busy ? `<p class="sub">${HERO[id]} has a duty at court and cannot go to battle until called back.</p>` : ''}`;

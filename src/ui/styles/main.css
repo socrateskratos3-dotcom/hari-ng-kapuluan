@@ -169,3 +169,11 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 .missions { display: grid; gap: 12px; } .mission { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 12px; align-items: center; } .mission .btn { width: 100%; padding-inline: 6px; } .mission.over { opacity: .65; }
 .mission small { color: var(--text); } .mission .row small { white-space: nowrap; } .tick { position: relative; justify-self: center; display: grid; }
 .stars { color: var(--gold); font-size: 20px; letter-spacing: 2px; } .stars i { color: #3d5488; font-style: normal; }
+.places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.place { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 2px; padding: 5px 2px 8px; border: 2px solid var(--c, #2b4274); border-radius: 14px; background: #ffffff0d; color: inherit; font: inherit; }
+.place .item, .gear-large .item { width: 100%; height: auto; aspect-ratio: 1; border: 0; } .place b { font-size: 12px; } .place small { font-size: 12px; } .place.bare .item { opacity: .3; filter: grayscale(1); } .place:disabled { opacity: .5; }
+.gear { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 12px; align-items: center; width: 100%; padding: 6px; border: 1.5px solid var(--c); border-radius: 14px; background: #ffffff0d; color: inherit; font: inherit; text-align: left; }
+.gear .item, .found .item { width: 66px; height: 66px; border: 0; } .gear span { display: grid; gap: 2px; } .gear b { color: var(--c); }
+.forge { display: grid; gap: 10px; } .gear-large { justify-self: center; margin-inline: auto; width: min(46%, 190px); border: 2px solid var(--c); border-radius: 14px; }
+.found { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 12px; align-items: center; }
+@media (max-width: 359px) { .forge .places { grid-template-columns: repeat(2, minmax(0, 1fr)); } .forge .place .item { width: 72%; } }

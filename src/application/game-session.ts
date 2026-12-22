@@ -3,10 +3,11 @@ import type { ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
 import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId, SkillSlot } from '../content/heroes/roster';
+import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { MissionId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, upgradeSkill, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, upgradeSkill, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -204,6 +205,10 @@ export class GameSession {
   useAral(hero: HeroId, count: number, size: AralSize = 'small'): Refusal | { ok: true; level: number } { return this.commit((s) => useAral(this.d.rules, s, hero, count, size)); }
   promote(hero: HeroId): Refusal | { ok: true; star: number } { return this.commit((s) => promoteHero(this.d.rules, s, hero)); }
   upgradeSkill(hero: HeroId, slot: SkillSlot): Refusal | { ok: true; level: number } { return this.commit((s) => upgradeSkill(this.d.rules, s, hero, slot)); }
+  craft(slot: GearSlot, rarity: GearRarity): Refusal | { ok: true; item: GearItem } { return this.commit((s) => craftGear(this.d.rules, s, slot, rarity)); }
+  improve(item: number): Refusal | { ok: true; level: number } { return this.commit((s) => improveGear(this.d.rules, s, item)); }
+  wear(item: number, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s) => wearGear(this.d.rules, s, item, hero)); }
+  discard(item: number): Refusal | { ok: true } { return this.commit((s) => discardGear(s, item)); }
   claimMission(id: MissionId): Refusal | { ok: true } { return this.commit((s) => claimMission(this.d.rules, s, id)); }
   claimChest(at: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => claimChest(this.d.rules, s, at)); }
   claimAll(): Refusal | { ok: true; granted: Granted; chests: number } { return this.commit((s) => claimAll(this.d.rules, s)); }

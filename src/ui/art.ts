@@ -1,4 +1,4 @@
-import type { GameBuildingId, HeirStage } from '../application';
+import type { GearRarity, GearSlot, GameBuildingId, HeirStage } from '../application';
 import baha from './assets/art/baha.webp';
 import bagwis from './assets/art/bagwis.webp';
 import bahayHari from './assets/art/b-bahayHari.webp';
@@ -7,6 +7,7 @@ import kahuyan from './assets/art/b-kahuyan.webp';
 import kamalig from './assets/art/b-kamalig.webp';
 import minahan from './assets/art/b-minahan.webp';
 import palayan from './assets/art/b-palayan.webp';
+import gearSheet from './assets/art/gear.webp';
 import pandayan from './assets/art/b-pandayan.webp';
 import pantalan from './assets/art/b-pantalan.webp';
 import sanayan from './assets/art/b-sanayan.webp';
@@ -60,6 +61,9 @@ export function petitionerFace(id: PetitionerId, cls = ''): string {
   const i = PETITIONERS.indexOf(id);
   return face(petitionerFaces, 3, 4, i % 3, Math.floor(i / 3), `asker ${cls}`);
 }
+const SLOTS: readonly GearSlot[] = ['sandata', 'panangga', 'kasuotan', 'alahas'];
+const GRADES: readonly GearRarity[] = ['karaniwan', 'bihira', 'dakila'];
+export const gearArt = (slot: GearSlot, rarity: GearRarity): string => face(gearSheet, 4, 3, SLOTS.indexOf(slot), GRADES.indexOf(rarity), 'item');
 const AGES: readonly HeirStage[] = ['infant', 'child', 'youth', 'adult'];
 /** The nth heir keeps the same looks while growing up. */
 export const heirFace = (nth: number, stage: HeirStage, cls = ''): string => face(heirFaces, 4, 3, AGES.indexOf(stage), nth % 3, `heir ${cls}`);

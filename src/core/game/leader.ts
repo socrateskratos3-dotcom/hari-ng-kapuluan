@@ -2,25 +2,30 @@ import type { Attributes } from '../../content/battle/types';
 import type { HeroId } from '../../content/heroes/roster';
 import type { GameRules } from '../../content/game/types';
 import type { ActiveSetup, CommandSetup, PassiveSetup } from '../battle/types';
+import { skillEffect } from '../battle/skills';
+import { gearBonus } from './gear';
 import { heroLevel } from './hero-level';
 import { heroJoined, postOf, tutorOf } from './posts';
 import type { GameState, Outcome } from './state';
 
 export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup; readonly command?: CommandSetup; readonly passives: readonly PassiveSetup[] }
 
-/** SYS §9 attributes at the hero's level and stars, and the SYS §11 skills: active from the start, passive from level 10, command from level 20. */
+/** SYS §9 attributes at the hero's level and stars plus equipment (SYS §12), which Armas strengthens for the leader; and the SYS §11 skills: active from the start, passive from level 10, command from level 20. */
 export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Commander {
   const r = rules.heroes;
   const { heroClass, rarity } = r.roster[id];
   const level = heroLevel(rules, s, id);
   const { primary, secondary, skillScale } = r.attributes[rarity];
-  const at = (k: keyof Attributes): number => {
-    const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;
-    return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1));
-  };
-  const skill = r.active[heroClass];
   const command = level >= r.commandLevel ? r.command[heroClass] : undefined;
   const skills = s.heroSkills[id];
+  const c = command && s.leader === id ? rules.battle.commandSkills[command] : undefined;
+  const armas = 1 + (c?.kind === 'gear' ? skillEffect(c.base, skillScale, skills.command, rules.battle.skillLevelGrowth) : 0);
+  const worn = gearBonus(rules, s, id);
+  const at = (k: keyof Attributes): number => {
+    const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;
+    return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1)) + worn[k] * armas;
+  };
+  const skill = r.active[heroClass];
   return {
     attributes: { lakas: at('lakas'), tatag: at('tatag'), liksi: at('liksi'), talino: at('talino'), pamumuno: at('pamumuno') },
     ...(skill ? { active: { id: skill, level: skills.active, rarityScale: skillScale } } : {}),

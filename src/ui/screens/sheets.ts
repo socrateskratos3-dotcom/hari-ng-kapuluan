@@ -9,12 +9,13 @@ export function buildingSheet(v: KingdomView, id: GameBuildingId): [title: strin
   const b = v.buildings.find((x) => x.id === id);
   if (!b) return ['', ''];
   const [name, gloss, about] = BLD[id];
+  const smithy = id === 'pandayan' && b.level > 0 ? button('Make equipment', 'smithy', { wide: true }) : '';
   const head = `<p class="sub">${gloss} · ${b.level > 0 ? `level ${b.level}` : 'not built yet'}</p><p>${about}</p>`;
   if (b.secondsLeft !== null) {
     return [name, `${head}<div class="panel"><div class="row"><b>${b.level > 0 ? `Raising to level ${b.level + 1}` : 'Building'}</b><b class="gold">${clock(b.secondsLeft)}</b></div>
-      <div class="bar"><i style="width:${(b.progress * 100).toFixed(1)}%"></i></div></div>${button('Stop work', 'ask:cancel', { wide: true })}`];
+      <div class="bar"><i style="width:${(b.progress * 100).toFixed(1)}%"></i></div></div>${button('Stop work', 'ask:cancel', { wide: true })}${smithy}`];
   }
-  if (!b.next) return [name, `${head}${note('good', 'This building is at its highest level.')}`];
+  if (!b.next) return [name, `${head}${note('good', 'This building is at its highest level.')}${smithy}`];
   const n = b.next;
   const effects = n.effect.map(([k, a, c]) => `<div class="row"><span>${EFFECT[k][0]}</span><b>${fmt(a)}${EFFECT[k][1]} <span class="gold">→ ${fmt(c)}${EFFECT[k][1]}</span></b></div>`).join('');
   const missing = n.refusal?.code === 'NOT_ENOUGH_RESOURCES' ? n.refusal.missing : null;
@@ -24,7 +25,7 @@ export function buildingSheet(v: KingdomView, id: GameBuildingId): [title: strin
   return [name, `${head}<div class="panel">${effects}${costRow(n.cost, missing)}<div class="row"><span>Time</span><b>${n.instant ? 'Ready at once (first time only)' : span(n.timeMs)}</b></div></div>
     ${n.instant ? note('good', 'Your founders left 150 Bakal here. You receive it when Sanayan is finished.') : ''}${n.refusal ? note('warn', refusalText(n.refusal)) : ''}${reserve}
     ${button(verb, `upgrade:${id}`, { kind: 'primary', wide: true, off: n.refusal !== null })}
-    ${id === 'sanayan' && b.level > 0 ? button('Open army', 'army', { wide: true }) : ''}`];
+    ${id === 'sanayan' && b.level > 0 ? button('Open army', 'army', { wide: true }) : ''}${smithy}`];
 }
 export const bakalWarning = (n: number): string =>
   note('warn', `Keep ${n} Bakal for Bahay-Hari level 2. You need it to unlock the Minahan, and there is no other steady source of Bakal.`);

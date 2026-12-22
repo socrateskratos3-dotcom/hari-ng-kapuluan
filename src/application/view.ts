@@ -6,11 +6,12 @@ import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { ChestReward, MissionId } from '../content/game/missions';
+import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -59,7 +60,7 @@ export interface KingdomView {
     /** Small Aral needed for the next level and for the level cap; 0 = at the cap. */
     readonly aralToNext: number; readonly aralToCap: number;
     readonly attributes: Attributes; readonly skill: (SkillView & { readonly id: ActiveSkillId }) | null;
-    /** Works only while leading; null = it needs something that is not built yet. */
+    /** Works only while leading; null = this class has none yet. */
     readonly command: (SkillView & { readonly id: CommandSkillId }) | null;
     readonly passive: SkillView & { readonly id: PassiveSkillId; /** Its strength when a lieutenant. */ readonly aideEffect: number } }[];
   readonly summon: {
@@ -68,6 +69,18 @@ export interface KingdomView {
     readonly dakilaIn: number; readonly alamatIn: number;
     readonly choice: { readonly after: number; readonly left: number; readonly used: boolean };
     readonly fragments: number; readonly duplicateFragments: number; readonly maxAtOnce: number;
+  };
+  readonly gear: {
+    /** Pandayan level. */
+    readonly smithy: number; readonly limit: number; readonly maxLevel: number;
+    /** What the hero at the Pandayan saves, as a fraction. */
+    readonly saving: number;
+    readonly slots: Readonly<Record<GearSlot, keyof Attributes>>;
+    readonly craft: readonly { readonly rarity: GearRarity; readonly level: number; readonly cost: Cost; readonly main: number; readonly minor: number; readonly refusal: Refusal | null }[];
+    readonly items: readonly (Omit<GearItem, 'minor'> & {
+      readonly main: readonly [keyof Attributes, number]; readonly minor: readonly [keyof Attributes, number];
+      readonly next: { readonly main: number; readonly minor: number } | null; readonly cost: Cost | null; readonly refusal: Refusal | null;
+    })[];
   };
   readonly missions: {
     readonly unlockKL: number; readonly points: number; readonly pointsEach: number; readonly resetSeconds: number;
@@ -191,6 +204,20 @@ function missionsView(rules: GameRules, d: SaveDocument, resetSeconds: number): 
   return { unlockKL, points, pointsEach, resetSeconds, list, chests: boxes, ready: list.filter((m) => m.done && !m.claimed).length + boxes.filter((c) => c.state === 'ready').length };
 }
 
+function gearView(rules: GameRules, d: SaveDocument): KingdomView['gear'] {
+  const { slots, rarity, limit, maxLevel } = rules.gear;
+  const refused = (r: Refusal | { ok: true }): Refusal | null => (r.ok ? null : r);
+  return {
+    slots, limit, maxLevel, smithy: buildingLevel(d, 'pandayan'), saving: postBonuses(rules, d).craftCost,
+    craft: (Object.keys(rarity) as GearRarity[]).map((r) => ({ rarity: r, level: rarity[r].craftLevel, cost: craftCost(rules, d, r), main: rarity[r].main, minor: rarity[r].minor, refusal: refused(craftGear(rules, d, 'sandata', r)) })),
+    items: d.gear.items.map((i) => {
+      const now = gearStats(rules, i);
+      const cost = improveCost(rules, i);
+      return { ...i, main: [slots[i.slot], now.main], minor: [i.minor, now.minor], cost, next: cost && gearStats(rules, { ...i, level: i.level + 1 }), refusal: refused(improveGear(rules, d, i.id)) };
+    }),
+  };
+}
+
 export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
   const now = d.lastSavedUtcMs;
   const make = productionPerHour(rules.economy, d.economy, productionBonuses(rules, d, now));
@@ -236,6 +263,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       choice: { after: rules.summon.choiceAfter, left: Math.max(0, rules.summon.choiceAfter - d.summon.total), used: d.summon.choiceUsed },
       fragments: d.summon.fragments, duplicateFragments: rules.summon.duplicateFragments, maxAtOnce: rules.summon.maxAtOnce,
     },
+    gear: gearView(rules, d),
     missions: missionsView(rules, d, secondsLeft(nextResetUtcMs(rules, d.sweep), now)),
     repeat: { left: d.sweep.bank, perDay: rules.repeat.perDay, max: rules.repeat.bankMax, resetSeconds: secondsLeft(nextResetUtcMs(rules, d.sweep), now) },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({

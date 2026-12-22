@@ -1,4 +1,5 @@
 // Data definitions only (no logic). Values and sources are in ./rules.ts.
+import type { GearRules } from './gear';
 import type { MissionRules } from './missions';
 import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
@@ -71,6 +72,7 @@ export interface GameRules {
   /** Fragments for stars 2 to 5, and what each star adds to every attribute. */
   readonly heroStars: { readonly cost: readonly number[]; readonly bonus: number };
   readonly missions: MissionRules;
+  readonly gear: GearRules;
   readonly summon: {
     readonly rates: Readonly<Record<HeroRarity, number>>;
     /** The latest summon that brings a Dakila or better, and an Alamat. */

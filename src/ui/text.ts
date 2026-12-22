@@ -1,4 +1,4 @@
-import type { Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
 export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
   palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
@@ -8,7 +8,7 @@ export const BLD: Record<GameBuildingId, readonly [name: string, gloss: string, 
   palayan: ['Palayan', 'rice fields', 'Grows the Palay that feeds your people and troops.'],
   kahuyan: ['Kahuyan', 'woodland', 'Supplies Kahoy for building and training.'],
   minahan: ['Minahan', 'mine', 'Your only steady source of Bakal.'],
-  pandayan: ['Pandayan', 'smithy', 'Equipment is not part of this release. For now it only counts toward raising Bahay-Hari.'],
+  pandayan: ['Pandayan', 'smithy', 'Makes and improves equipment for your heroes.'],
   pantalan: ['Pantalan', 'harbor', 'Earns Ginto and lets you train Sagwan.'],
   kamalig: ['Kamalig', 'storehouse', 'Stores more, and keeps the kingdom working longer while you are away.'],
   tahanan: ['Tahanan', 'homes', 'Houses your people. More people pay more Ginto.'],
@@ -31,7 +31,7 @@ export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = 
 };
 export const POST: Record<PostBonus, string> = {
   palay: 'more Palay', kahoy: 'more Kahoy', bakal: 'more Bakal', ginto: 'more harbor Ginto', dangal: 'more Dangal',
-  tahananTax: 'more Ginto from your people', trainingTime: 'less training time',
+  tahananTax: 'more Ginto from your people', trainingTime: 'less training time', craftCost: 'cheaper equipment',
 };
 /** Skill name, what it does for a round, and the battle line when a leader uses it. */
 export const SKILL: Record<ActiveSkillId, readonly [name: string, effect: (pct: number) => string, call: string]> = {
@@ -50,7 +50,12 @@ export const PASSIVE: Record<PassiveSkillId, readonly [name: string, effect: (pc
 export const COMMAND: Record<CommandSkillId, readonly [name: string, effect: (pct: number) => string]> = {
   pangunguna: ['Pangunguna', (n) => `your whole army attacks ${n}% harder in every round`],
   hangin: ['Hangin', (n) => `your army does ${n}% more damage in the first round`],
+  armas: ['Armas', (n) => `your own equipment gives ${n}% more`],
   estratehiya: ['Estratehiya', (n) => `the bonus of your formation is ${n}% larger`],
+};
+export const ATTR: Record<keyof Attributes, string> = { lakas: 'Lakas', liksi: 'Liksi', tatag: 'Tatag', talino: 'Talino', pamumuno: 'Pamumuno' };
+export const GEAR: Record<GearSlot, readonly [name: string, gloss: string]> = {
+  sandata: ['Sandata', 'weapon'], panangga: ['Panangga', 'shield'], kasuotan: ['Kasuotan', 'garment'], alahas: ['Alahas', 'ornament'],
 };
 export const STAGE: Record<HeirStage, string> = { infant: 'Infant', child: 'Child', youth: 'Youth', adult: 'Adult' };
 export const APT: Record<Aptitude, readonly [name: string, gloss: string]> = {
@@ -112,6 +117,8 @@ export function refusalText(r: Refusal): string {
     case 'SWEEP_LOCKED': return 'Win this stage with three stars to sweep it.';
     case 'NO_ATTEMPTS': return 'No repeat rewards left today.';
     case 'NOT_ENOUGH_TOKENS': return 'You do not have enough Panawagan Tokens.';
+    case 'NO_ITEM': return 'That item is not available.';
+    case 'GEAR_FULL': return `Your store holds ${r.amount} items. Discard one first.`;
     case 'NOT_READY': return 'That is not ready to claim.';
     case 'MAX_STAR': return 'This hero already has every star.';
     case 'NOT_ENOUGH_FRAGMENTS': return 'You do not have enough Alaala Fragments.';
