@@ -1,4 +1,4 @@
-import type { Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
 export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
   palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
@@ -22,6 +22,17 @@ export const TRP: Record<TroopType, readonly [name: string, gloss: string, art: 
 export const FRM: Record<FormationId, readonly [name: string, gloss: string]> = {
   hanay: ['Hanay', 'line'], pader: ['Pader', 'wall'], sibat: ['Sibat', 'spear'],
 };
+
+export const HERO: Record<HeroId, string> = { bagwis: 'Bagwis', lapuLapu: 'Lapu-Lapu' };
+export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = {
+  mandirigma: ['Mandirigma', 'warrior'], mandaragat: ['Mandaragat', 'navigator'], babaylan: ['Babaylan', 'healer'],
+  panday: ['Panday', 'smith'], pantas: ['Pantas', 'sage'],
+};
+export const POST: Record<PostBonus, string> = {
+  palay: 'more Palay', kahoy: 'more Kahoy', bakal: 'more Bakal', ginto: 'more harbor Ginto', dangal: 'more Dangal',
+  tahananTax: 'more Ginto from your people', trainingTime: 'less training time',
+};
+export const percent = (v: number): string => `${(v * 100).toFixed(1)}%`;
 
 export const num = (v: number): string => Math.floor(v + 1e-9).toLocaleString('en-US');
 export const compact = (v: number): string => (v >= 100_000 ? `${Math.floor(v / 1000)}k` : v >= 10_000 ? `${(Math.floor(v / 100) / 10).toFixed(1)}k` : num(v));
@@ -61,6 +72,10 @@ export function refusalText(r: Refusal): string {
     case 'EMPTY_ARMY': return 'Choose at least one troop to send.';
     case 'NO_PETITION': return 'That petition has already been heard.';
     case 'NEEDS_REPUTATION': return `Your people do not know you well enough for this yet. It needs ${r.amount}.`;
+    case 'HERO_ABSENT': return 'That hero is not free for this post.';
+    case 'SEATS_FULL': return 'Every court seat is taken. Call someone back first.';
+    case 'ALREADY_POSTED': return 'That hero already holds this post.';
+    case 'COMMANDER_AWAY': return 'Bagwis holds a court post, so your army has no leader.';
     case 'OVER_ARMY_CAP': return `You can send ${r.amount} troops at most.`;
   }
 }

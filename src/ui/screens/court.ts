@@ -1,8 +1,8 @@
-import type { Cost, JudgmentOption, KingdomView, ResourceId, Verdict } from '../../application';
+import type { Cost, HeroId, JudgmentOption, KingdomView, ResourceId, Verdict } from '../../application';
 import { painting } from '../art';
 import { button, icon, note } from '../components/parts';
 import { PETITION } from '../petition-text';
-import { RES, clock, num } from '../text';
+import { BLD, RES, clock, num } from '../text';
 import { guide } from './screens';
 
 export type PersonId = 'bagwis' | 'lapuLapu' | 'hiyas';
@@ -15,7 +15,7 @@ export function courtScreen(v: KingdomView): string {
   const next = v.stages.find((s) => s.stars === 0);
   return `<div class="court">${painting('throneRoom', 'hall')}<div class="throne"><h2>Throne room</h2></div>
     <div class="dock">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
-    <div class="doors">${door('tab:kingdom', 't-kingdom', 'Kingdom', 'Build and gather')}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
+    <div class="doors">${door('posts', 't-heroes', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`)}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
     ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door('person:hiyas', 'i-people', 'Hiyas', 'Waits to speak')}
     ${door('tab:campaign', 't-campaign', 'Campaign', next ? `Stage ${next.stage} awaits` : 'All stages won')}${door('tab:more', 't-more', 'More', 'Save and settings')}</div></div></div>`;
 }
@@ -23,17 +23,22 @@ export function courtScreen(v: KingdomView): string {
 const card = (id: PersonId, name: string, role: string): string =>
   `<button type="button" class="person" data-act="person:${id}">${painting(id)}<span><b>${name}</b><small>${role}</small></span></button>`;
 
-export function heroesScreen(inv: KingdomView['inventory']): string {
-  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="people-grid">${card('bagwis', 'Bagwis', 'Leads your army')}${card('lapuLapu', 'Lapu-Lapu', 'Meet him')}</div>
+export function heroesScreen(v: KingdomView): string {
+  const inv = v.inventory;
+  const role = (id: HeroId): string => {
+    const h = v.heroes.find((x) => x.id === id);
+    return !h?.joined ? `Joins after Stage ${h?.joinsAfterStage}` : h.post ? `Serves at ${BLD[h.post][0]}` : h.leads ? 'Leads your army' : 'Free for a post';
+  };
+  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="people-grid">${card('bagwis', 'Bagwis', role('bagwis'))}${card('lapuLapu', 'Lapu-Lapu', role('lapuLapu'))}</div>
     <div class="panel"><b class="gold">Heroes still to be painted</b><p>Rajah Humabon, Rajah Sulayman, Lakandula, Sultan Kudarat, Diego Silang, Gabriela Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio.</p></div>
     <div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div><div class="row"><span>Small Aral</span><b>${inv.aralSmall}</b></div></div>
-    <p class="sub">These heroes lived in different ages, and some only in epics. The game gathers them in a fictional archipelago.</p></div>`;
+    ${button('Court posts', 'posts', { wide: true })}<p class="sub">These heroes lived in different ages, and some only in epics. The game gathers them in a fictional archipelago.</p></div>`;
 }
 
 export const consortsScreen = (): string => `<div class="head"><h2>Consorts</h2></div><div class="body"><div class="people-grid">${card('hiyas', 'Hiyas', 'Diplomat and pearl trader')}
   <div class="person empty"><span><b>Others will come</b><small>Each with her own story</small></span></div></div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p></div>`;
 
-export function personSheet(id: PersonId, attributes: Readonly<Record<string, number>>): [string, string] {
+export function personSheet(v: KingdomView, id: PersonId, attributes: Readonly<Record<string, number>>): [string, string] {
   if (id === 'hiyas') {
     return ['Hiyas', `${painting('hiyas', 'large', 'Hiyas, a woman in a teal blouse and crimson woven cloth, holding a pearl in a shell')}<p class="sub">Age 30 · diplomat and pearl trader</p>
       <p>She knows every harbor chief on the coast, and which of them pays late. She came to Dalisay to see whether its king is worth her counsel.</p>${button('Speak with her', 'talk', { kind: 'primary', wide: true })}`];
@@ -41,7 +46,7 @@ export function personSheet(id: PersonId, attributes: Readonly<Record<string, nu
   if (id === 'lapuLapu') {
     return ['Lapu-Lapu', `${painting('lapuLapu', 'large', 'Artist’s idea of Lapu-Lapu, a tattooed Visayan warrior with a red headwrap and kampilan')}<p class="sub">Chief of Mactan</p>
       <div class="panel"><b class="gold">Based on history</b><p>He was a chief of Mactan who refused to submit to Ferdinand Magellan. Magellan was killed in the battle there on April 27, 1521.</p></div>
-      <div class="panel"><b class="gold">Imagined for this game</b><p>His face, clothes, tattoos and words. No portrait from his lifetime is known.</p></div>${note('info', 'He cannot lead your army yet.')}`];
+      <div class="panel"><b class="gold">Imagined for this game</b><p>His face, clothes, tattoos and words. No portrait from his lifetime is known.</p></div>${v.heroes.find((h) => h.id === 'lapuLapu')?.joined ? note('info', 'He can hold a court post. He cannot lead your army yet.') : note('info', 'Win Stage 1 and he will join your court.')}${button('Court posts', 'posts', { wide: true })}`];
   }
   const names: [string, string][] = [['lakas', 'Lakas'], ['liksi', 'Liksi'], ['tatag', 'Tatag'], ['talino', 'Talino'], ['pamumuno', 'Pamumuno']];
   return ['Bagwis', `${painting('bagwis', 'large', 'Bagwis, a young captain in blue with a spear and shield')}<div class="row"><span class="sub">River-guard captain · Mandirigma · Ilaya</span><span><b class="lv">Lv 1</b> ${icon('i-star', 18, 'gold')}</span></div>

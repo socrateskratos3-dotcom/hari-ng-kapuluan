@@ -6,6 +6,7 @@ import { BAGWIS_ACTIVE, BAGWIS_ATTRIBUTES } from './content/heroes/bagwis';
 import { SystemClock } from './infrastructure/clock/system-clock';
 import { migrateV1ToV2 } from './infrastructure/migrations/v1-to-v2';
 import { migrateV2ToV3 } from './infrastructure/migrations/v2-to-v3';
+import { migrateV3ToV4 } from './infrastructure/migrations/v3-to-v4';
 import { SaveGenerationStore } from './infrastructure/persistence/save-generations';
 import { WebCryptoHasher } from './infrastructure/persistence/sha256-hasher';
 import { CryptoSeedSource } from './platform/web/crypto-seed';
@@ -26,7 +27,7 @@ async function main(root: HTMLElement): Promise<void> {
     seeds: new CryptoSeedSource(),
     saves: new SaveGenerationStore<SaveDocument>({
       store: new IndexedDbBlobStore(), hasher: new WebCryptoHasher(), currentSchemaVersion: SAVE_SCHEMA_VERSION,
-      migrations: { 1: migrateV1ToV2(GAME_RULES), 2: migrateV2ToV3 }, validate: (raw) => parseSaveDocument(raw, GAME_RULES),
+      migrations: { 1: migrateV1ToV2(GAME_RULES), 2: migrateV2ToV3, 3: migrateV3ToV4 }, validate: (raw) => parseSaveDocument(raw, GAME_RULES),
     }),
   });
   const play = (): void => {

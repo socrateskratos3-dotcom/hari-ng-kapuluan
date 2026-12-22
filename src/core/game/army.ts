@@ -5,6 +5,7 @@ import { trySpend } from '../economy/rates';
 import { simulate } from '../battle/api';
 import { TROOP_TYPES } from '../battle/troops';
 import type { ActiveSetup, BattleResult } from '../battle/types';
+import { postBonuses, postOf } from './posts';
 import {
   NO_TROOPS, addTroops, buildingLevel, earn, kingdomLevel, shortfall, troopTotal,
   type GameState, type Outcome, type Refusal,
@@ -23,10 +24,10 @@ export function trainingCost(rules: GameRules, troops: TroopCounts): Cost {
   }
   return out;
 }
-/** SYS §14: n × t × (1 − 0.04 × (SanayanL − 1)); no advisor in Release 1. */
-export function trainingTimeMs(rules: GameRules, troops: TroopCounts, sanayanLevel: number): number {
+/** SYS §14: n × t × (1 − 0.04 × (SanayanL − 1)) × (1 − AdvisorTime). */
+export function trainingTimeMs(rules: GameRules, troops: TroopCounts, sanayanLevel: number, advisorTime = 0): number {
   const seconds = TROOP_TYPES.reduce((n, t) => n + troops[t] * rules.troops[t].secondsPerUnit, 0);
-  return Math.round(seconds * (1 - rules.trainingSpeedPerLevel * (sanayanLevel - 1)) * 1000);
+  return Math.round(seconds * (1 - rules.trainingSpeedPerLevel * (sanayanLevel - 1)) * (1 - advisorTime) * 1000);
 }
 
 /** `firstMuster` is the one-time instant tutorial batch (SYS §5); its composition is fixed by the rules. */
@@ -46,7 +47,7 @@ export function startTraining<G extends GameState>(
   const cost = trainingCost(rules, troops);
   const economy = trySpend(s.economy, cost);
   if (!economy) return { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing: shortfall(s.economy, cost) ?? {} };
-  const endUtcMs = nowUtcMs + (muster ? 0 : trainingTimeMs(rules, troops, buildingLevel(s, 'sanayan')));
+  const endUtcMs = nowUtcMs + (muster ? 0 : trainingTimeMs(rules, troops, buildingLevel(s, 'sanayan'), postBonuses(rules.heroes, s).trainingTime));
   const next = { ...s, economy, training: { troops, startUtcMs: nowUtcMs, endUtcMs } };
   return { ok: true, state: muster ? completeTraining({ ...next, flags: { ...s.flags, firstMusterUsed: true } }) : next };
 }
@@ -98,6 +99,7 @@ export interface BattleReport { readonly result: BattleResult; readonly reward: 
 
 export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder, commander: Commander): Refusal | undefined {
   if (!Number.isInteger(o.stage) || !stageUnlocked(s, o.stage)) return { ok: false, code: 'STAGE_LOCKED' };
+  if (postOf(s, rules.heroes.commander)) return { ok: false, code: 'COMMANDER_AWAY' }; // SYS §13: stationed heroes cannot join
   const kl = Object.hasOwn(rules.formationUnlockKL, o.formation) ? rules.formationUnlockKL[o.formation] : Infinity;
   if (kingdomLevel(s) < kl) return { ok: false, code: 'FORMATION_LOCKED', amount: kl };
   if (!validCounts(o.troops)) return { ok: false, code: 'INVALID_AMOUNT' };

@@ -105,7 +105,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   }).join('');
   const reward = p.reward ? `<b>First win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.panawagan} Panawagan Token, ${p.reward.aralSmall} Small Aral</p>`
     : `<div class="row"><span>Best result</span>${stars(starsWon)}</div><p class="sub">Already won. Replays give stars but no rewards.</p>`;
-  const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
+  const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button('Call Bagwis back', 'recall-commander', { kind: 'primary', wide: true }) : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
   return [`Stage ${stage}`, `<section class="panel foe"><div class="row"><b>River bandits</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
     ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
     <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}</section>
@@ -114,7 +114,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
     <div class="stick">${p.outlook ? note(look[p.outlook][0], look[p.outlook][1]) : ready > 0 && p.refusal ? note('warn', refusalText(p.refusal)) : ''}${act}</div>`];
 }
 
-export function resultsScreen(r: BattleReport, hasNext: boolean): string {
+export function resultsScreen(r: BattleReport, hasNext: boolean, joined: readonly string[]): string {
   const { result: b, reward } = r;
   const won = b.winner === 'player';
   const sent = TROOP_TYPES.filter((t) => b.player.startTroops[t] > 0);
@@ -124,7 +124,7 @@ export function resultsScreen(r: BattleReport, hasNext: boolean): string {
     <div class="panel"><div class="row"><span>Your army’s strength left</span><b>${Math.round(b.player.hpPct * 100)}%</b></div>${bar(b.player.hpPct, 'Your strength left')}<div class="row"><span>Enemy strength left</span><b>${Math.round(b.enemy.hpPct * 100)}%</b></div>${bar(b.enemy.hpPct, 'Enemy strength left', 'red')}</div>
     <div class="panel"><table><thead><tr><th><span class="sr">Group</span></th>${sent.map((t) => `<th scope="col">${TRP[t][0]}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${row('Standing', b.player.remainingTroops)}${row('Wounded', b.player.wounded)}${row('Dead', b.player.dead, 'bad')}</tbody></table>
     ${wounded > 0 ? `<p class="sub">The ${wounded} wounded can fight again in 20 minutes.</p>` : ''}</div>
-    ${reward ? `<div class="panel"><b class="gold">First win rewards</b>${costRow(reward.resources)}<p class="sub">${reward.panawagan} Panawagan Token, ${reward.aralSmall} Small Aral</p></div>`
+    ${joined.map((n) => note('good', `${n} has heard of your victory and joins your court.`)).join('')}${reward ? `<div class="panel"><b class="gold">First win rewards</b>${costRow(reward.resources)}<p class="sub">${reward.panawagan} Panawagan Token, ${reward.aralSmall} Small Aral</p></div>`
       : won ? '<p class="sub">Replays give no rewards.</p>' : note('info', 'Try troops that beat the enemy’s largest groups, a different formation, or a bigger army.')}
     ${won ? hasNext ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', 'Stage 4 is the last stage in this release.')
       : `${button('Improve army', 'army', { kind: 'primary', wide: true })}${button('Try again', `prep:${b.stage}`, { wide: true })}`}

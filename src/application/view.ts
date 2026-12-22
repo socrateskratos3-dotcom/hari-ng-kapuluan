@@ -1,11 +1,12 @@
 import type { FormationId, TroopCounts, TroopType } from '../content/battle/types';
 import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
+import type { HeroClass, HeroId, PostBonus } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
-  NO_BONUSES, NO_TROOPS, TROOP_TYPES, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
-  consumptionPerHour, currentPetition, firstClearReward, kingdomLevel, offlineCapMs, optionRefusal, populationCap, productionPerHour, shortfall,
+  NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
+  consumptionPerHour, currentPetition, firstClearReward, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Commander, type Refusal, type StageReward,
 } from '../core/index';
@@ -36,6 +37,17 @@ export interface KingdomView {
   readonly population: number; readonly populationCap: number; readonly starving: boolean;
   readonly offlineHours: number;
   readonly buildings: readonly BuildingView[];
+  readonly heroes: readonly { readonly id: HeroId; readonly joined: boolean; readonly joinsAfterStage: number; readonly post: GameBuildingId | null; readonly leads: boolean }[];
+  readonly posts: {
+    readonly seats: number; readonly seatsKL: readonly number[]; readonly used: number;
+    /** 0 = the next appointment is free. */
+    readonly freeInSeconds: number; readonly moveDangal: number;
+    readonly list: readonly {
+      readonly building: GameBuildingId; readonly built: boolean; readonly affinity: HeroClass; readonly bonus: PostBonus; readonly holder: HeroId | null;
+      /** What each hero would add here, as a fraction. */
+      readonly worth: Readonly<Record<HeroId, number>>;
+    }[];
+  };
   readonly army: {
     readonly available: TroopCounts; readonly wounded: TroopCounts; readonly cap: number;
     readonly nextHealSeconds: number | null;
@@ -79,13 +91,13 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId, commande
     ['trainingSpeed', (s) => Math.round(rules.trainingSpeedPerLevel * 100 * Math.max(0, buildingLevel(s, 'sanayan') - 1))],
   ];
   const r = produce[id];
-  if (r) rows.unshift(['perHour', (s) => productionPerHour(rules.economy, s.economy, NO_BONUSES)[r]]);
+  if (r) rows.unshift(['perHour', (s) => productionPerHour(rules.economy, s.economy, postBonuses(rules.heroes, s).production)[r]]);
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
 export function kingdomView(rules: GameRules, d: SaveDocument, commander: Commander): KingdomView {
   const now = d.lastSavedUtcMs;
-  const make = productionPerHour(rules.economy, d.economy, NO_BONUSES);
+  const make = productionPerHour(rules.economy, d.economy, postBonuses(rules.heroes, d).production);
   const eat = consumptionPerHour(rules.economy, d.economy);
   const kl = kingdomLevel(d);
   const muster = { ...NO_TROOPS, ...rules.firstMuster };
@@ -122,6 +134,18 @@ export function kingdomView(rules: GameRules, d: SaveDocument, commander: Comman
         id: petition.id as PetitionId, options: petition.options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })),
       },
     },
+    heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
+      id, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), leads: id === rules.heroes.commander,
+    })),
+    posts: {
+      seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,
+      freeInSeconds: Math.ceil(freeMoveIn(rules.heroes, d, now) / 1000), moveDangal: rules.heroes.moveDangal,
+      list: (Object.keys(rules.heroes.posts) as GameBuildingId[]).flatMap((building) => {
+        const p = rules.heroes.posts[building];
+        const worth = Object.fromEntries((Object.keys(rules.heroes.roster) as HeroId[]).map((h) => [h, advisorBonus(rules.heroes, h, building)])) as Record<HeroId, number>;
+        return p ? [{ building, built: buildingLevel(d, building) > 0, ...p, holder: d.posts.seats[building] ?? null, worth }] : [];
+      }),
+    },
     army: {
       available: d.army.available, wounded: woundedTotal(d), cap: armyCap(rules, d, commander),
       nextHealSeconds: heals.length > 0 ? secondsLeft(Math.min(...heals), now) : null,
@@ -150,7 +174,7 @@ export function trainQuote(rules: GameRules, d: SaveDocument, type: TroopType, c
   const max = Math.min(...(Object.entries(rules.troops[type].cost) as [ResourceId, number][])
     .map(([k, v]) => Math.floor(d.economy.resources[k] / v)));
   return {
-    cost, timeMs: trainingTimeMs(rules, troops, Math.max(1, level)), missing: shortfall(d.economy, cost) ?? null, refusal, max,
+    cost, timeMs: trainingTimeMs(rules, troops, Math.max(1, level), postBonuses(rules.heroes, d).trainingTime), missing: shortfall(d.economy, cost) ?? null, refusal, max,
     bakalAfter: d.economy.resources.bakal - (cost.bakal ?? 0),
   };
 }

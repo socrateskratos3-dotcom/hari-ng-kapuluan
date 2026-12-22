@@ -4,6 +4,7 @@ import { parseSaveDocument, type SaveDocument } from '../../application/save-doc
 import { PETITIONS } from '../../content/court/petitions';
 import { NO_BONUSES, arrivePetitions, currentPetition, judge } from '../../core/index';
 import { migrateV2ToV3 } from '../../infrastructure/migrations/v2-to-v3';
+import { migrateV3ToV4 } from '../../infrastructure/migrations/v3-to-v4';
 import { PETITION } from '../../ui/petition-text';
 import { G, T0, fresh, harness, levels, rich } from '../fixtures/game';
 
@@ -66,7 +67,7 @@ describe('petitions (SYS §20)', () => {
 describe('the court in saves', () => {
   it('migrates v2 and rejects impossible values', () => {
     const { court: _court, ...rest } = fresh();
-    expect(parseSaveDocument(migrateV2ToV3({ ...rest, schemaVersion: 2 }), G)).toEqual(fresh());
+    expect(parseSaveDocument(migrateV3ToV4(migrateV2ToV3({ ...rest, schemaVersion: 2 })), G)).toEqual(fresh());
     for (const c of [{ habag: 101 }, { habag: 0.5 }, { judged: -1 }, { waiting: 4 }, { waiting: 3, nextPetitionUtcMs: 5 }, { nextPetitionUtcMs: 'x' }]) {
       expect(() => parseSaveDocument(at(c as object), G), JSON.stringify(c)).toThrow();
     }

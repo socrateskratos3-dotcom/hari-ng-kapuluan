@@ -38,7 +38,7 @@ export function resourceSheet(v: KingdomView, id: ResourceId): [string, string] 
   const source: Record<ResourceId, string> = {
     palay: 'Palayan grows it. People and troops eat it, including the wounded.', kahoy: 'Kahuyan supplies it.',
     bakal: 'Minahan digs it. You can build the Minahan at Kingdom Level 2.', ginto: 'Your people pay it, and Pantalan earns more.',
-    dangal: 'Bulwagan earns it. Nothing spends Dangal in this release.',
+    dangal: 'Bulwagan earns it, and so do some judgments. Moving a hero between court posts can cost some.',
   };
   return [RES[id][0], `<p class="sub">${RES[id][1]}</p><div class="panel">
     <div class="row"><span>In storage</span><b>${num(r.amount)} / ${num(r.cap)}</b></div><div class="bar"><i style="width:${Math.min(100, (r.amount / r.cap) * 100).toFixed(1)}%"></i></div>

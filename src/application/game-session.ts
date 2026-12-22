@@ -1,8 +1,9 @@
 import type { FormationId, TroopCounts } from '../content/battle/types';
 import type { ResourceId } from '../content/economy/types';
+import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  NO_BONUSES, cancelUpgrade, fightStage, startTraining, startUpgrade, judge, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, judge, postBonuses, recall, troopTotal,
   type BattleReport, type Commander, type Outcome, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -89,7 +90,7 @@ export class GameSession {
 
   private settleTo(now: number, offline: boolean): void {
     const before = this.document;
-    const r = settleKingdom(before, now, this.d.rules, NO_BONUSES);
+    const r = settleKingdom(before, now, this.d.rules, postBonuses(this.d.rules.heroes, before).production);
     this.doc = r.document;
     if (r.clockWentBackwards) this.clockWarning = true;
     if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
@@ -161,6 +162,10 @@ export class GameSession {
   judge(petitionId: string, option: number): Refusal | { ok: true; verdict: Verdict } {
     return this.commit((s, now) => judge(this.d.rules, s, petitionId, option, now));
   }
+  appoint(building: GameBuildingId, hero: HeroId): Refusal | { ok: true } {
+    return this.commit((s, now) => appoint(this.d.rules, s, building, hero, now));
+  }
+  recall(building: GameBuildingId): Refusal | { ok: true } { return this.commit((s) => recall(s, building)); }
 
   exportSave(): Promise<string> { this.advance(); return this.d.saves.exportText(this.document); }
   /** Replaces the running game with a verified export; throws (and changes nothing) if the text is not valid. */

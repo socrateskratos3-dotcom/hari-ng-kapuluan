@@ -1,12 +1,13 @@
 import type { BuildingId, ResourceId } from '../content/economy/types';
-import type { GameRules } from '../content/game/types';
+import type { HeroId } from '../content/heroes/roster';
+import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  TROOP_TYPES, assertValidEconomyState, createInitialEconomyState, createInitialGameState, troopTotal, woundedTotal,
+  TROOP_TYPES, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heroJoined, seatCount, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. */
-export const SAVE_SCHEMA_VERSION = 3;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. */
+export const SAVE_SCHEMA_VERSION = 4;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -69,7 +70,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -98,4 +99,9 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (!isRec(court) || !Number.isSafeInteger(court.habag) || Math.abs(court.habag as number) > axisLimit || !isCount(court.judged) ||
       !isCount(court.waiting) || court.waiting > maxWaiting || (court.nextPetitionUtcMs !== null && !isTime(court.nextPetitionUtcMs)) ||
       (court.waiting === maxWaiting && court.nextPetitionUtcMs !== null)) return fail('court');
+  if (!isRec(posts) || !isRec(posts.seats) || (posts.lastFreeUtcMs !== null && !isTime(posts.lastFreeUtcMs))) return fail('posts');
+  const seated = Object.entries(posts.seats);
+  if (seated.length > seatCount(rules.heroes, g) || new Set(seated.map(([, h]) => h)).size !== seated.length ||
+      !seated.every(([b, h]) => Object.hasOwn(rules.heroes.posts, b) && buildingLevel(g, b as GameBuildingId) > 0 &&
+        typeof h === 'string' && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h as HeroId))) return fail('posts');
 }

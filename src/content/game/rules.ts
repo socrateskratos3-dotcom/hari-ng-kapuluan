@@ -1,6 +1,7 @@
 import { BATTLE_RULES } from '../battle/rules';
 import { COURT_RULES } from '../court/petitions';
 import { ECONOMY_RULES } from '../economy/rules';
+import { HERO_RULES } from '../heroes/roster';
 import type { GameRules } from './types';
 
 const b = (unlockKL: number, palay: number, kahoy: number, bakal: number, ginto: number) =>
@@ -10,6 +11,7 @@ export const GAME_RULES: GameRules = {
   economy: ECONOMY_RULES,
   battle: BATTLE_RULES,
   court: COURT_RULES,
+  heroes: HERO_RULES,
   buildings: { // SYS §5; Bahay-Hari SYS §2
     bahayHari: { unlockKL: 1, baseCostL2: { kahoy: 150, bakal: 30, ginto: 100 }, costGrowth: 1.6, t0Minutes: 5 },
     palayan: b(1, 0, 100, 0, 40),

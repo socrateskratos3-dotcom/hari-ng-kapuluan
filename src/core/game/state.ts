@@ -1,5 +1,6 @@
 import type { TroopCounts } from '../../content/battle/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
+import type { HeroId } from '../../content/heroes/roster';
 import type { ResourceId } from '../../content/economy/types';
 import type { EconomyState } from '../economy/types';
 import { dangalCap, storageCap } from '../economy/rates';
@@ -30,7 +31,14 @@ export interface GameState {
   readonly flags: { readonly founderSalvageGranted: boolean; readonly firstMusterUsed: boolean };
   readonly battleSeed: number;
   readonly court: CourtState;
+  readonly posts: PostsState;
 }
+export interface PostsState {
+  readonly seats: Readonly<Partial<Record<GameBuildingId, HeroId>>>;
+  /** When the last free appointment was used. */
+  readonly lastFreeUtcMs: number | null;
+}
+export const NO_POSTS: PostsState = { seats: {}, lastFreeUtcMs: null };
 export interface CourtState {
   /** Habag (+) / Higpit (-). Never changes stats (SYS §20). */
   readonly habag: number;
@@ -45,7 +53,7 @@ export type RefusalCode =
   | 'BUILDER_BUSY' | 'NOTHING_TO_CANCEL' | 'MAX_LEVEL' | 'NEEDS_KINGDOM_LEVEL' | 'NEEDS_OTHER_BUILDINGS'
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
-  | 'NO_PETITION' | 'NEEDS_REPUTATION';
+  | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -99,6 +107,6 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     stageStars: rules.battle.stages.map(() => 0),
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT,
+    court: NEW_COURT, posts: NO_POSTS,
   };
 }
