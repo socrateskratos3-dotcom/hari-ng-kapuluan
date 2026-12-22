@@ -26,7 +26,11 @@ export const levels = (d: SaveDocument, b: Partial<SaveDocument['economy']['buil
 });
 
 /** Upgrades a raw document written by an older version. */
-export const upgrade = (raw: object, from: number): unknown => migrateDocument({ ...raw, schemaVersion: from }, from, SAVE_SCHEMA_VERSION, migrationsFor(G, TZ));
+export function upgrade(raw: object, from: number): unknown {
+  const { stageStars } = raw as { stageStars?: readonly number[] };
+  const old = from < 12 && stageStars ? { ...raw, stageStars: stageStars.slice(0, 4) } : raw; // Stage 5 came with v12
+  return migrateDocument({ ...old, schemaVersion: from }, from, SAVE_SCHEMA_VERSION, migrationsFor(G, TZ));
+}
 
 export function repo(store: BlobStore = new MemoryBlobStore()): SaveGenerationStore<SaveDocument> {
   return new SaveGenerationStore<SaveDocument>({

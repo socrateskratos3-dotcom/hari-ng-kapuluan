@@ -49,7 +49,7 @@ function passiveSum(rules: BattleRules, s: SideSetup, t: TroopType, stat: 'atk' 
 
 interface Active { atkBuff: number; defBuff: number; atkDebuff: number; defDebuff: number }
 function hpUnit(rules: BattleRules, s: SideSetup, t: TroopType): number {
-  return rules.troopStats[t].hp * s.strength * (1 + passiveSum(rules, s, t, 'hp'));
+  return rules.troopStats[t].hp * s.strength * (1 + (s.hpBonus ?? 0)) * (1 + passiveSum(rules, s, t, 'hp'));
 }
 function poolOf(rules: BattleRules, s: SideSetup, n: Counts): number {
   let p = 0;
@@ -57,11 +57,11 @@ function poolOf(rules: BattleRules, s: SideSetup, n: Counts): number {
   return p;
 }
 /**
- * HP pool without the side's uniform `strength` factor, used only for HP%. Strength cancels out of the ratio;
- * leaving it out keeps both terms whole numbers, so equal percentages compare as exactly equal (Decision 23.2).
+ * HP pool without the side's uniform `strength` and `hpBonus` factors, used only for HP%. They cancel out of the ratio;
+ * leaving them out keeps both terms whole numbers, so equal percentages compare as exactly equal (Decision 23.2).
  */
 function pctPool(rules: BattleRules, s: SideSetup, n: Counts): number {
-  return poolOf(rules, { ...s, strength: 1 }, n);
+  return poolOf(rules, { ...s, strength: 1, hpBonus: 0 }, n);
 }
 const total = (n: Counts): number => n.bantay + n.talim + n.mamamana + n.sagwan;
 

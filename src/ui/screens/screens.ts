@@ -2,7 +2,7 @@ import type { BattleReport, FormationId, KingdomView, PrepView, SaveStatus, Trai
 import { painting, riverArt } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
-import { HERO, PASSIVE, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
+import { BOSS, BOSS_SKILL, HERO, PASSIVE, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
 import { bakalWarning } from './sheets';
 import { kingdomScene } from './kingdom-scene';
 
@@ -78,9 +78,9 @@ function lacking(v: KingdomView, cost: TrainQuote['cost']): TrainQuote['cost'] |
 }
 
 /** The place of each stage on the painted river: left, top, width and height of its tap area, in percent of the picture. */
-const STAGE_AREA = [[12, 76, 34, 15], [66, 47, 32, 19], [11, 24, 50, 16], [57, 5, 38, 16]] as const;
+const STAGE_AREA = [[12, 76, 34, 15], [66, 47, 32, 19], [11, 24, 50, 16], [63, 18, 28, 11], [57, 2, 38, 15]] as const;
 /** The way by river from each stage to the next, on the picture's own 1024 x 1536 field. */
-const TRAIL = ['M480 1330Q760 1290 800 1160T800 1010', 'M640 950Q360 900 350 780T480 610', 'M600 590Q770 500 730 420T745 330'] as const;
+const TRAIL = ['M480 1330Q760 1290 800 1160T800 1010', 'M640 950Q360 900 350 780T480 610', 'M600 590Q770 500 760 450T770 350', 'M775 285Q770 250 780 225'] as const;
 
 const moreIn = (r: KingdomView['repeat']): string => `${r.perDay} more come in ${clock(r.resetSeconds)}.`;
 
@@ -94,11 +94,12 @@ export function campaignScreen(v: KingdomView): string {
   const trail = TRAIL.map((d, i) => `<path d="${d}"${(v.stages[i]?.stars ?? 0) > 0 ? ' class="open"' : ''}/>`).join('');
   return `<div class="map"><img class="land" src="${riverArt}" alt=""><svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
     <div class="chapter"><h2>Campaign</h2><p>Chapter 1 · Paglalatag, the founding</p></div>${nodes}</div>
-    <div class="body">${done ? note('good', 'You have won every stage in this release. The river is safe, for now.') : note('info', 'Beat each stage to open the next.')}
-    <p class="sub">The campaign ends at Stage 4 in this release. </p>
+    <div class="body">${done ? note('good', 'You have won every stage in this release. Chapter 1 is complete, and the river is safe, for now.') : note('info', 'Beat each stage to open the next.')}
+    <p class="sub">This release has Chapter 1, Stages 1 to ${v.stages.length}.</p>
     <section class="panel"><div class="row"><b class="gold">Repeat rewards</b><b>${v.repeat.left} left</b></div><p class="sub">Winning a stage again gives 40% of its first Palay, Kahoy and Ginto, and 25% of the XP. ${moreIn(v.repeat)} You can save up to ${v.repeat.max}.</p><p class="sub">With three stars, you can sweep a stage: the same battle, without watching it.</p></section></div>`;
 }
 
+const tokens = (n: number): string => `${n} Panawagan ${n === 1 ? 'Token' : 'Tokens'}`;
 export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, formation: FormationId, p: PrepView): [string, string] {
   const total = troopTotal(army);
   const ready = troopTotal(v.army.available);
@@ -117,7 +118,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   const reward = starsWon > 0 ? p.reward
     ? `${best}<b>Repeat win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.heroXp} XP for each hero in your army. Repeat rewards: ${v.repeat.left} left.</p>${starsWon < 3 ? '<p class="sub">Three stars open Sweep, which skips watching the battle.</p>' : ''}`
     : `${best}<p class="sub">No repeat rewards left. A replay gives no rewards, but stars still count. ${moreIn(v.repeat)}</p>`
-    : p.reward ? `<b>First win</b>${costRow(p.reward.resources)}<p class="sub">${p.reward.panawagan} Panawagan Token, ${p.reward.aralSmall} Small Aral, ${p.reward.heroXp} XP for each hero in your army</p>`
+    : p.reward ? `<b>First win</b>${costRow(p.reward.resources)}<p class="sub">${tokens(p.reward.panawagan)}, ${p.reward.aralSmall} Small Aral, ${p.reward.heroXp} XP for each hero in your army</p>`
     : '';
   const leader = v.heroes.find((h) => h.leads)!;
   const leaders = v.heroes.filter((h) => h.joined).map((h) => {
@@ -139,8 +140,11 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button(`Call ${HERO[leader.id]} back`, 'recall-commander', { kind: 'primary', wide: true }) : starsWon === 3
     ? `<div class="pair">${button('Battle!', 'fight', { kind: 'primary', off: p.refusal !== null })}${button(`Sweep (${v.repeat.left})`, 'sweep', { off: p.refusal !== null || !p.sweepable })}</div>`
     : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
-  return [`Stage ${stage}`, `<section class="panel foe"><div class="row"><b>River bandits</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
-    ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
+  const boss = BOSS[stage];
+  const tough = p.enemy.boss;
+  const chief = !boss || !tough ? '' : `<section class="boss">${painting(boss.art, 'large', boss.alt)}<p><b class="gold">${boss.name}</b> · ${boss.role}</p><blockquote>${boss.before}</blockquote><p class="sub"><b class="gold">${SKILL[tough.skill][0]}:</b> in rounds 2 and 6, ${BOSS_SKILL[tough.skill](Math.round(tough.effect * 100))}.</p></section>`;
+  return [`Stage ${stage}`, `${chief}<section class="panel foe"><div class="row"><b>${boss ? `${boss.name}’s bandits` : 'River bandits'}</b><b>${num(p.enemy.total)} troops</b></div><div class="mix">${enemy.map((t) => `<div>${troopArt(t)}<b>${num(p.enemy.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>
+    ${p.enemy.strength > 1 ? `<div class="row"><span>Strength</span><b>×${p.enemy.strength.toFixed(2)}</b></div>` : ''}${tough ? `<div class="row"><span>Extra health</span><b>+${Math.round(tough.health * 100)}%</b></div>` : ''}<p class="sub">${tips.map((t) => `${t}.`).join(' ')}</p></section>
     <section><h3>Leader</h3><div class="leaders">${leaders}</div><p class="sub">${skill}</p>${passive}</section>${team}
     <section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${rows || note('info', 'No troops are ready.')}</section>
     ${troopTotal(v.army.wounded) > 0 ? note('info', `${troopTotal(v.army.wounded)} wounded cannot fight yet${v.army.nextHealSeconds !== null ? `. Next ready in ${clock(v.army.nextHealSeconds)}` : ''}.`) : ''}${p.starving ? note('warn', 'Troops fight 10% weaker because Palay is 0.') : ''}
@@ -158,9 +162,9 @@ export function resultsScreen(r: BattleReport, hasNext: boolean, joined: readonl
     <div class="panel"><div class="row"><span>Your army’s strength left</span><b>${Math.round(b.player.hpPct * 100)}%</b></div>${bar(b.player.hpPct, 'Your strength left')}<div class="row"><span>Enemy strength left</span><b>${Math.round(b.enemy.hpPct * 100)}%</b></div>${bar(b.enemy.hpPct, 'Enemy strength left', 'red')}</div>
     <div class="panel"><table><thead><tr><th><span class="sr">Group</span></th>${sent.map((t) => `<th scope="col">${TRP[t][0]}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${row('Standing', b.player.remainingTroops)}${row('Wounded', b.player.wounded)}${row('Dead', b.player.dead, 'bad')}</tbody></table>
     ${wounded > 0 ? `<p class="sub">The ${wounded} wounded can fight again in 20 minutes.</p>` : ''}</div>
-    ${joined.map((n) => note('good', n)).join('')}${reward ? `<div class="panel"><b class="gold">${r.repeat ? 'Repeat rewards' : 'First win rewards'}</b>${costRow(reward.resources)}${r.repeat ? '' : `<p class="sub">${reward.panawagan} Panawagan Token, ${reward.aralSmall} Small Aral</p>`}${r.party.map((h) => `<p><b>${HERO[h.id]}</b> gains ${reward.heroXp} XP${h.after > h.before ? ` and reaches <b class="gold">level ${h.after}</b>` : ''}.</p>`).join('')}${r.repeat ? `<p class="sub">Repeat rewards: ${repeat.left} left.</p>` : ''}</div>`
+    ${won && !r.repeat && BOSS[b.stage] ? `<section class="boss">${painting(BOSS[b.stage]!.art, 'large')}<p>${BOSS[b.stage]!.beaten}</p><p><b class="gold">Chapter 1 is complete.</b></p></section>` : ''}${joined.map((n) => note('good', n)).join('')}${reward ? `<div class="panel"><b class="gold">${r.repeat ? 'Repeat rewards' : 'First win rewards'}</b>${costRow(reward.resources)}${r.repeat ? '' : `<p class="sub">${tokens(reward.panawagan)}, ${reward.aralSmall} Small Aral</p>`}${r.party.map((h) => `<p><b>${HERO[h.id]}</b> gains ${reward.heroXp} XP${h.after > h.before ? ` and reaches <b class="gold">level ${h.after}</b>` : ''}.</p>`).join('')}${r.repeat ? `<p class="sub">Repeat rewards: ${repeat.left} left.</p>` : ''}</div>`
       : won ? `<p class="sub">No repeat rewards were left, but stars still count. ${moreIn(repeat)}</p>` : note('info', 'Try troops that beat the enemy’s largest groups, a different formation, or a bigger army.')}
-    ${won && r.repeat ? button(`Stage ${b.stage} again`, `prep:${b.stage}`, { kind: 'primary', wide: true }) : won ? hasNext ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', 'Stage 4 is the last stage in this release.')
+    ${won && r.repeat ? button(`Stage ${b.stage} again`, `prep:${b.stage}`, { kind: 'primary', wide: true }) : won ? hasNext ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', `Stage ${b.stage} is the last stage in this release.`)
       : `${button('Improve army', 'army', { kind: 'primary', wide: true })}${button('Try again', `prep:${b.stage}`, { wide: true })}`}
     <div class="pair">${button('Battle report', 'report')}${button('Kingdom', 'tab:kingdom')}</div></div>`;
 }
@@ -169,6 +173,6 @@ export function moreScreen(status: SaveStatus, ago: string): string {
   const s = status.state === 'failed' ? note('warn', 'Your last change is not saved.') : `<p>${status.state === 'saving' ? 'Saving…' : `Saved ${ago}`}</p>`;
   return `${header('More', false)}<div class="body"><section class="panel"><h3>Your save</h3>${s}<p class="sub">The game is stored only on this device, in this browser. Clearing the browser’s data deletes it, so export a copy you want to keep.</p>
     ${button('Save now', 'save', { wide: true })}${button('Export a copy', 'export', { wide: true })}${button('Load a copy', 'ask:import', { wide: true })}</section>
-    <section class="panel"><h3>About this release</h3><p>This version covers your kingdom, court, heroes and family, and campaign Stages 1 to 4. The campaign ends at Stage 4.</p><p>This is an early test version. Its art, history and stories are still waiting for a cultural review, and may change.</p><p class="sub">The Liwayway Archipelago and its people are fictional, inspired by the precolonial Philippines and its neighbors.</p></section>
+    <section class="panel"><h3>About this release</h3><p>This version covers your kingdom, court, heroes and family, and campaign Stages 1 to 5. The campaign ends with Chapter 1.</p><p>This is an early test version. Its art, history and stories are still waiting for a cultural review, and may change.</p><p class="sub">The Liwayway Archipelago and its people are fictional, inspired by the precolonial Philippines and its neighbors.</p></section>
     <section class="panel"><h3>Start over</h3><p class="sub">This ends your current kingdom.</p>${button('Reset game', 'ask:reset', { kind: 'danger', wide: true })}</section></div>`;
 }

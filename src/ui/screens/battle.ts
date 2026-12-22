@@ -2,12 +2,12 @@ import type { BattleReport, TroopCounts, TroopType } from '../../application';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, icon, troopArt } from '../components/parts';
 import { painting } from '../art';
-import { HERO, SKILL, TRP, num } from '../text';
+import { BOSS, HERO, SKILL, TRP, num } from '../text';
 
 type Side = 'player' | 'enemy';
 interface Frame {
   readonly round: number; readonly troops: Record<Side, TroopCounts>; readonly hp: Record<Side, number>;
-  readonly line: string; readonly skill: string | null; readonly hit: Side | null; readonly winner: Side | null; readonly lost: number; readonly ms: number;
+  readonly line: string; readonly skill: string | null; readonly by: Side; readonly hit: Side | null; readonly winner: Side | null; readonly lost: number; readonly ms: number;
 }
 
 /** Turns the finished battle's event log into display frames. It shows the result; it never computes one. */
@@ -23,11 +23,11 @@ export function battleFrames(r: BattleReport): Frame[] {
     if (e.type === 'battle_start') {
       f = {
         round: 0, troops: { player: e.player.troops, enemy: e.enemy.troops }, hp: { player: e.player.hpPct, enemy: e.enemy.hpPct },
-        line: 'The armies meet at the river.', skill: null, hit: null, winner: null, lost: 0, ms: 1500,
+        line: 'The armies meet at the river.', skill: null, by: 'player', hit: null, winner: null, lost: 0, ms: 1500,
       };
       frames.push(f);
     } else if (e.type === 'round_start') push({ round: e.round, line: `Round ${e.round}`, ms: 350 });
-    else if (e.type === 'skill') push({ skill: `${SKILL[e.skill][0]}!`, line: `${HERO[r.leader]} ${SKILL[e.skill][2]}`, ms: 1000 });
+    else if (e.type === 'skill') push({ skill: `${SKILL[e.skill][0]}!`, by: e.side, line: e.side === 'player' ? `${HERO[r.leader]} ${SKILL[e.skill][2]}` : BOSS[r.result.stage]?.skill ?? '', ms: 1000 });
     else if (e.type === 'attack' && f) {
       const hit: Side = e.side === 'player' ? 'enemy' : 'player';
       const lost = troopTotal(e.losses);
@@ -47,6 +47,7 @@ const SQUAD = DEEP * ACROSS;
 const FALL_ORDER = Array.from({ length: SQUAD }, (_, i) => i).sort((a, b) => (b % DEEP) - (a % DEEP) || a - b);
 
 export function battleScreen(r: BattleReport, frame: Frame, speed: number): string {
+  const boss = BOSS[r.result.stage];
   const start = { player: r.result.player.startTroops, enemy: r.result.enemy.startTroops };
   const group = (s: Side, t: TroopType): string => {
     const all = start[s][t];
@@ -62,7 +63,7 @@ export function battleScreen(r: BattleReport, frame: Frame, speed: number): stri
     : frame.hit === s ? ' hit' : frame.hit ? ' strike' : '');
   const side = (s: Side): string => `<div class="side ${s}${mood(s)}">${TROOP_TYPES.map((t) => group(s, t)).join('')}${frame.hit === s && frame.lost > 0 ? `<strong class="loss">−${frame.lost}</strong>` : ''}</div>`;
   return `<div class="battle" style="--spd:${speed}"><div class="vs"><div><b class="lead">${painting(r.leader)}<span>Dalisay<small>${HERO[r.leader]}</small></span></b>${bar(frame.hp.player, 'Your strength')}<small>${num(troopTotal(frame.troops.player))} troops</small></div>
-    <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b class="lead">River bandits</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${num(troopTotal(frame.troops.enemy))} troops</small></div></div>
-    <div class="field">${side('player')}${side('enemy')}${frame.skill ? `<div class="banner">${painting(r.leader)}<b>${frame.skill}</b></div>` : ''}</div>
+    <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b class="lead">${boss ? `<span>${boss.name}<small>${boss.role}</small></span>${painting(boss.art)}` : 'River bandits'}</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${num(troopTotal(frame.troops.enemy))} troops</small></div></div>
+    <div class="field">${side('player')}${side('enemy')}${frame.skill ? `<div class="banner">${painting(frame.by === 'enemy' && boss ? boss.art : r.leader)}<b>${frame.skill}</b></div>` : ''}</div>
     <p class="line" role="status">${frame.line}</p><div class="ctl"><div class="speeds" role="group" aria-label="Speed">${[1, 2, 4].map((x) => `<button type="button" data-act="speed:${x}" aria-pressed="${x === speed}">${x}×</button>`).join('')}</div>${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
 }

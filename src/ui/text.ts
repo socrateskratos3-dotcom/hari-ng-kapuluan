@@ -123,3 +123,19 @@ export function noticeText(n: Notice): string {
   if (n.type === 'built') return `${BLD[n.building][0]} is now level ${n.level}`;
   return n.type === 'trained' ? `${n.count} troops finished training` : `${n.count} wounded are ready again`;
 }
+
+/** Boss commanders by stage. Bible §19 names only the role; PROVISIONAL - NOT CANON: Baha's name and words. */
+export const BOSS: Readonly<Record<number, { readonly art: 'baha'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
+  5: {
+    art: 'baha', name: 'Baha', role: 'Flood-bandit chief',
+    alt: 'Baha, a scarred man with long wet hair and a red headcloth, leaning on a carved paddle before his fort in the rain',
+    before: 'The flood took my fields, and no king came. So I learned to take, as the flood does. Now you come?',
+    skill: 'Baha strikes like a flood. Your guard breaks.',
+    beaten: 'Baha lays down his paddle. “I waited years for a king to come,” he says. “I had stopped waiting.” He opens the gate, and the stolen rice goes back down the river.',
+  },
+};
+/** The same skills when a boss uses them. */
+export const BOSS_SKILL: Record<ActiveSkillId, (pct: number) => string> = {
+  sugod: (n) => `the enemy attacks ${n}% harder`, tuso: (n) => `your attacks are ${n}% weaker`,
+  daluyong: (n) => `your defense is ${n}% lower`, hasik: (n) => `the enemy defends ${n}% better`,
+};

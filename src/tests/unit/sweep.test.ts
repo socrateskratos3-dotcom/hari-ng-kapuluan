@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView, prepView } from '../../application/view';
-import { dayIndexAt, fightStage, newSweep, nextResetUtcMs, refreshSweep, repeatReward, sweepStage, type BattleReport, type Outcome } from '../../core/index';
+import { dayIndexAt, fightStage, firstClearReward, newSweep, nextResetUtcMs, refreshSweep, repeatReward, sweepStage, type BattleReport, type Outcome } from '../../core/index';
 import { G, T0, TZ, army, fresh, harness, levels, repo, upgrade, withTroops } from '../fixtures/game';
 
 const H = 3_600_000;
 const DAY = 24 * H;
-const d: SaveDocument = { ...withTroops(levels(fresh(), { bahayHari: 2, kamalig: 3 }, 1), army(90, 90, 60)), stageStars: [3, 1, 0, 0] };
+const d: SaveDocument = { ...withTroops(levels(fresh(), { bahayHari: 2, kamalig: 3 }, 1), army(90, 90, 60)), stageStars: [3, 1, 0, 0, 0] };
 const order = { stage: 1, troops: army(90, 90, 60), formation: 'hanay' as const };
 const bank = (n: number, s = d): SaveDocument => ({ ...s, sweep: { ...s.sweep, bank: n } });
 const run = (r: Outcome<SaveDocument, { report: BattleReport }>) => { if (!r.ok) throw new Error(r.code); return r; };
@@ -24,12 +24,12 @@ describe('repeat wins (SYS §17)', () => {
     expect(parseSaveDocument(r.state, G)).toEqual(r.state);
   });
   it('give nothing at 0, but still record stars; first wins never use the allowance', () => {
-    const weak = bank(0, { ...d, stageStars: [1, 0, 0, 0] });
+    const weak = bank(0, { ...d, stageStars: [1, 0, 0, 0, 0] });
     const r = run(fightStage(G, weak, order, T0));
     expect(r.report).toMatchObject({ repeat: true, reward: null });
     expect(r.state.stageStars[0]).toBe(3);
     expect([r.state.sweep.bank, r.state.heroXp.bagwis, r.state.economy.resources]).toEqual([0, 0, d.economy.resources]);
-    const first = run(fightStage(G, bank(0, { ...d, stageStars: [0, 0, 0, 0] }), order, T0));
+    const first = run(fightStage(G, bank(0, { ...d, stageStars: [0, 0, 0, 0, 0] }), order, T0));
     expect(first.report).toMatchObject({ repeat: false, reward: { heroXp: 70 } });
     expect(first.state.sweep.bank).toBe(0);
   });
@@ -101,5 +101,19 @@ describe('saves', () => {
       expect(() => parseSaveDocument({ ...d, sweep }, G)).toThrow();
     }
     expect(() => parseSaveDocument({ ...d, heroXp: { ...d.heroXp, bagwis: 17.3 } }, G)).toThrow();
+  });
+});
+
+describe('Stage 5', () => {
+  it('the boss gives 10 Panawagan Tokens on the first win, and none on a repeat', () => {
+    expect(firstClearReward(G, 5)).toMatchObject({ panawagan: 10, resources: { palay: 185, kahoy: 185, ginto: 230 }, aralSmall: 3 });
+    expect([1, 2, 3, 4].map((n) => firstClearReward(G, n).panawagan)).toEqual([1, 1, 1, 1]);
+    expect(repeatReward(G, 5).panawagan).toBe(0);
+  });
+  it('older saves gain it, not yet won', () => {
+    const old = { ...d, stageStars: [3, 2, 1, 1] };
+    const now = parseSaveDocument(upgrade(old, 11), G);
+    expect(now.stageStars).toEqual([3, 2, 1, 1, 0]);
+    expect(kingdomView(G, now).stages.at(-1)).toEqual({ stage: 5, stars: 0, unlocked: true });
   });
 });

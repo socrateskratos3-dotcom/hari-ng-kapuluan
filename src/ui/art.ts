@@ -1,4 +1,5 @@
 import type { GameBuildingId, HeirStage } from '../application';
+import baha from './assets/art/baha.webp';
 import bagwis from './assets/art/bagwis.webp';
 import bahayHari from './assets/art/b-bahayHari.webp';
 import bulwagan from './assets/art/b-bulwagan.webp';
@@ -27,7 +28,7 @@ import sagwan from './assets/art/sagwan.webp';
 import talim from './assets/art/talim.webp';
 import throneRoom from './assets/art/throne-room.webp';
 
-export const ART = { bagwis, habagat, hiyas, lapuLapu, ligaya, marikit, throneRoom } as const;
+export const ART = { bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, throneRoom } as const;
 export const TROOP_ART = { bantay, talim, mamamana, sagwan } as const;
 /** A painted portrait, cropped by CSS around the face. `alt` is empty where the name is written beside it. */
 export const painting = (id: keyof typeof ART, cls = '', alt = ''): string => `<img class="paint ${cls}" src="${ART[id]}" alt="${alt}" decoding="async">`;

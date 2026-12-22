@@ -259,7 +259,9 @@ export function trainQuote(rules: GameRules, d: SaveDocument, type: TroopType, c
 
 export type Outlook = 'likely' | 'close' | 'risky';
 export interface PrepView {
-  readonly enemy: { readonly troops: TroopCounts; readonly total: number; readonly strength: number };
+  readonly enemy: { readonly troops: TroopCounts; readonly total: number; readonly strength: number;
+    /** The boss's skill, its effect and extra troop health, as fractions. */
+    readonly boss: { readonly skill: ActiveSkillId; readonly effect: number; readonly health: number } | null };
   readonly reward: StageReward | null; readonly cap: number; readonly starving: boolean;
   /** Won with three stars and allowance left. */
   readonly sweepable: boolean;
@@ -290,7 +292,8 @@ export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder):
   const beats = {} as Record<TroopType, TroopType>;
   for (const t of TROOP_TYPES) beats[rules.battle.counters[t]] = t;
   return {
-    enemy: { troops: enemy.troops, total: troopTotal(enemy.troops), strength: enemy.strength },
+    enemy: { troops: enemy.troops, total: troopTotal(enemy.troops), strength: enemy.strength,
+      boss: enemy.active ? { skill: enemy.active.id, effect: skillEffect(rules.battle.activeSkills[enemy.active.id].base, enemy.active.rarityScale, enemy.active.level, rules.battle.skillLevelGrowth), health: enemy.hpBonus ?? 0 } : null },
     reward: nextReward(rules, d, order.stage), maxLieutenants: rules.battle.maxLieutenants, sweepable: checkSweep(d, order.stage) === undefined,
     cap: armyCap(rules, d), starving: d.economy.starving, refusal, outlook, counters: beats,
     trainable: TROOP_TYPES.filter((t) => buildingLevel(d, 'sanayan') > 0 && buildingLevel(d, rules.troops[t].requires.building) >= rules.troops[t].requires.level),

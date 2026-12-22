@@ -19,16 +19,17 @@ export function enemyCommanderAttribute(rules: BattleRules, stage: number): numb
 
 export function buildStageEnemy(rules: BattleRules, stage: number, formation: SideSetup['formation'] = 'hanay'): SideSetup {
   const def = rules.stages.find((s) => s.stage === stage);
-  if (!def) throw new Error(`Stage ${stage} is not Release 1 content`);
-  const a = enemyCommanderAttribute(rules, stage);
+  if (!def) throw new Error(`Stage ${stage} does not exist`);
+  const a = enemyCommanderAttribute(rules, stage) * (def.boss ? rules.enemy.bossAttributes : 1);
   const troops: TroopCounts = allocateByMix(def.enemyTroops, def.mix);
   return {
     troops,
     commander: { lakas: a, tatag: a, liksi: a, talino: a, pamumuno: a },
     lieutenants: [],
-    formation, // PROVISIONAL: enemy formation is unspecified for Stages 1–4; Hanay (no modifier)
+    formation, // PROVISIONAL: enemy formation is unspecified; Hanay (no modifier)
     strength: def.strength,
     starving: false,
     passives: [],
+    ...(def.boss ? { hpBonus: rules.enemy.bossHpBonus, active: { id: def.boss.skill, level: def.boss.level, rarityScale: def.boss.rarityScale } } : {}),
   };
 }

@@ -38,6 +38,8 @@ export interface StageDef {
   readonly strength: number;
   /** Percent mix, sums to 100. */
   readonly mix: TroopCounts;
+  /** A boss stage: the one Active skill its commander uses (SYS §18). */
+  readonly boss?: { readonly skill: ActiveSkillId; readonly level: number; readonly rarityScale: number };
 }
 
 /** PROVISIONAL — NOT CANON. Implementation assumptions where the specification is incomplete. */
@@ -83,8 +85,11 @@ export interface BattleRules {
     readonly strengthStep: number;
     readonly attributeBase: number;
     readonly attributeStep: number;
+    /** Boss stages: commander attributes multiplier and extra troop HP as a fraction. */
+    readonly bossAttributes: number;
+    readonly bossHpBonus: number;
   };
-  /** Release 1 stages (1–4 only, Decision 18C). */
+  /** Chapter 1, Stages 1–5. */
   readonly stages: readonly StageDef[];
   readonly provisional: ProvisionalAssumptions;
 }

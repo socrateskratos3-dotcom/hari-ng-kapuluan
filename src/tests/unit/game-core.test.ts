@@ -125,7 +125,7 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
     if (!r.ok) throw new Error(r.code);
     expect(r.report.result.winner).toBe('enemy');
     expect(r.report.reward).toBeNull();
-    expect(r.state.stageStars).toEqual([0, 0, 0, 0]);
+    expect(r.state.stageStars).toEqual([0, 0, 0, 0, 0]);
     expect(r.state.economy.resources).toEqual(ready.economy.resources);
   });
   it('wounded return exactly 20 minutes later and eat meanwhile', () => {

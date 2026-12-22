@@ -49,12 +49,16 @@ export const BATTLE_RULES: BattleRules = {
     strengthStep: 0.05,
     attributeBase: 12,
     attributeStep: 2.5, // EnemyCmdAttr(s) = 12 + 2.5 × (s − 1)
+    bossAttributes: 1.3, // Boss: attributes ×1.3, HP ×1.25
+    bossHpBonus: 0.25,
   },
-  stages: [ // SYS §18 table, Stages 1–4 (Decision 18C); Stage 5+ are not Release 1 content
+  stages: [ // SYS §18 table, Chapter 1
     { stage: 1, chapter: 1, kingdomLevel: 1, enemyTroops: 75, strength: 1.0, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
     { stage: 2, chapter: 1, kingdomLevel: 1, enemyTroops: 165, strength: 1.05, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
     { stage: 3, chapter: 1, kingdomLevel: 1, enemyTroops: 182, strength: 1.1, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
     { stage: 4, chapter: 1, kingdomLevel: 1, enemyTroops: 200, strength: 1.15, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
+    // The boss skill is unspecified in SYS §18. PROVISIONAL - NOT CANON: Daluyong, level 1, scale 1.
+    { stage: 5, chapter: 1, kingdomLevel: 1, enemyTroops: 220, strength: 1.2, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 }, boss: { skill: 'daluyong', level: 1, rarityScale: 1 } },
   ],
   provisional: { // PROVISIONAL — NOT CANON
     prng: 'mulberry32',

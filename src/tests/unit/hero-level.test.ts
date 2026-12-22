@@ -5,7 +5,7 @@ import { appoint, aralFor, armyCap, commanderFor, fightStage, heroLevel, heroLev
 import { G, T0, army, fresh, harness, levels, repo, rich, upgrade, withTroops } from '../fixtures/game';
 
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
-const d: SaveDocument = { ...rich(withTroops(levels(fresh(), { bahayHari: 2 }, 1), army(60, 60))), stageStars: [1, 1, 0, 0], inventory: { panawagan: 3, aralSmall: 30 } };
+const d: SaveDocument = { ...rich(withTroops(levels(fresh(), { bahayHari: 2 }, 1), army(60, 60))), stageStars: [1, 1, 0, 0, 0], inventory: { panawagan: 3, aralSmall: 30 } };
 const withXp = (s: SaveDocument, xp: number): SaveDocument => ({ ...s, heroXp: { ...s.heroXp, bagwis: xp } });
 
 describe('hero leveling (SYS §10)', () => {
@@ -62,7 +62,7 @@ describe('Small Aral', () => {
 describe('battle XP', () => {
   const win = { stage: 1, troops: army(60, 60), formation: 'hanay' as const };
   it('goes to the leader in full on a first win and a quarter after', () => {
-    const first = fightStage(G, { ...d, stageStars: [0, 0, 0, 0] }, win, T0);
+    const first = fightStage(G, { ...d, stageStars: [0, 0, 0, 0, 0] }, win, T0);
     if (!first.ok) throw new Error(first.code);
     expect(first.report).toMatchObject({ leader: 'bagwis', reward: { heroXp: 70 }, party: [{ id: 'bagwis', before: 1, after: 2 }] });
     expect(first.state.heroXp).toEqual({ bagwis: 70, lapuLapu: 0, marikit: 0, habagat: 0 });
@@ -75,7 +75,7 @@ describe('battle XP', () => {
 
 describe('saves', () => {
   it('older saves give the leader the XP of stages already won', () => {
-    const { heroXp: _xp, ...old } = { ...d, leader: 'marikit' as const, stageStars: [3, 1, 0, 0] };
+    const { heroXp: _xp, ...old } = { ...d, leader: 'marikit' as const, stageStars: [3, 1, 0, 0, 0] };
     expect(parseSaveDocument(upgrade(old, 7), G).heroXp).toEqual({ bagwis: 0, lapuLapu: 0, marikit: 70 + 90, habagat: 0 });
   });
   it('checks XP on load and keeps it', async () => {

@@ -6,7 +6,7 @@ import { G, army, harness, repo } from '../fixtures/game';
 const HOUR = 3_600_000;
 
 describe('Release 1 playthrough using only player commands', () => {
-  it('a new kingdom can win all four stages, and the save stays valid throughout', async () => {
+  it('a new kingdom can win all five stages, and the save stays valid throughout', async () => {
     const h = harness();
     const s = h.make();
     await s.start();
@@ -29,7 +29,7 @@ describe('Release 1 playthrough using only player commands', () => {
       s.tick();
     }
     expect(s.document.stageStars.every((x) => x > 0)).toBe(true);
-    expect(s.document.inventory).toEqual({ panawagan: 3 + 4, aralSmall: 2 + 2 + 3 + 3 });
+    expect(s.document.inventory).toEqual({ panawagan: 3 + 4 + 10, aralSmall: 2 + 2 + 3 + 3 + 3 });
     await s.suspend();
     const r = await repo(h.store).load();
     expect(r.status === 'loaded' && r.document).toEqual(s.document);

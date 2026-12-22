@@ -56,6 +56,7 @@ export function validateBattleInput(rules: BattleRules, input: BattleInput): voi
   if (p.lieutenants.length > rules.maxLieutenants) throw new BattleInputError('INVALID_CONFIGURATION', 'player.lieutenants', `at most ${rules.maxLieutenants}`);
   p.lieutenants.forEach((l, i) => checkAttributes(l as unknown as Record<string, number>, `player.lieutenants[${i}]`));
   if (p.strength !== 1) throw new BattleInputError('INVALID_CONFIGURATION', 'player.strength', 'must be 1 (stage strength applies to the enemy only)');
+  if (p.hpBonus !== undefined) throw new BattleInputError('INVALID_CONFIGURATION', 'player.hpBonus', 'applies to the enemy only');
   if (!Object.hasOwn(rules.formations, p.formation)) throw new BattleInputError('INVALID_CONFIGURATION', 'player.formation', 'unknown formation');
   if (typeof p.starving !== 'boolean') throw new BattleInputError('INVALID_CONFIGURATION', 'player.starving', 'must be a boolean');
   if (p.attackBonus !== undefined && (typeof p.attackBonus !== 'number' || !Number.isFinite(p.attackBonus) || p.attackBonus < 0)) {

@@ -12,7 +12,7 @@ import { G, T0, army, fresh, harness, levels, rich, upgrade, withTroops } from '
 const D = 24 * 3_600_000;
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
 const code = (r: Outcome<SaveDocument>): string => (r.ok ? 'ok' : r.code);
-const kl = (n: number): SaveDocument => ({ ...rich(levels(fresh(), { bahayHari: n }, 1)), stageStars: [1, 0, 0, 0] });
+const kl = (n: number): SaveDocument => ({ ...rich(levels(fresh(), { bahayHari: n }, 1)), stageStars: [1, 0, 0, 0, 0] });
 const heir = (over: Partial<Heir> = {}): Heir => ({
   name: null, parent: null, bornUtcMs: T0, born: { pamamahala: 60, digma: 55, kalakalan: 50 }, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: null, ...over,
 });

@@ -5,7 +5,7 @@ import { appoint, armyCap, commanderFor, fightStage, playerSide, recall, setLead
 import { G, T0, army, fresh, harness, levels, repo, rich, upgrade, withTroops } from '../fixtures/game';
 
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
-const d: SaveDocument = { ...rich(withTroops(levels(fresh(), { bahayHari: 2 }, 1), army(60, 60, 60))), stageStars: [3, 1, 1, 0] };
+const d: SaveDocument = { ...rich(withTroops(levels(fresh(), { bahayHari: 2 }, 1), army(60, 60, 60))), stageStars: [3, 1, 1, 0, 0] };
 const team = (...l: SaveDocument['lieutenants']): SaveDocument => ({ ...d, lieutenants: l });
 const order = { stage: 1, troops: army(60, 60, 60), formation: 'hanay' as const };
 
@@ -16,7 +16,7 @@ describe('lieutenants (SYS §15)', () => {
     expect(toggleLieutenant(G, two, 'lapuLapu')).toMatchObject({ code: 'LIEUTENANTS_FULL', amount: 2 });
     expect(ok(toggleLieutenant(G, two, 'marikit')).lieutenants).toEqual(['habagat']);
     expect(toggleLieutenant(G, d, 'bagwis')).toMatchObject({ code: 'HERO_BUSY' });
-    expect(toggleLieutenant(G, { ...d, stageStars: [1, 0, 0, 0] }, 'habagat')).toMatchObject({ code: 'HERO_ABSENT' });
+    expect(toggleLieutenant(G, { ...d, stageStars: [1, 0, 0, 0, 0] }, 'habagat')).toMatchObject({ code: 'HERO_ABSENT' });
     expect(toggleLieutenant(G, d, 'toString' as never)).toMatchObject({ code: 'HERO_ABSENT' });
   });
   it('change places with the leader when they take command', () => {
@@ -39,7 +39,7 @@ describe('lieutenants (SYS §15)', () => {
     expect(prepView(G, at10, order)).toMatchObject({ maxLieutenants: 2, refusal: null });
   });
   it('each earn the same XP as the leader', () => {
-    const first = fightStage(G, { ...team('marikit', 'lapuLapu'), stageStars: [1, 0, 0, 0], }, { ...order, stage: 2 }, T0);
+    const first = fightStage(G, { ...team('marikit', 'lapuLapu'), stageStars: [1, 0, 0, 0, 0], }, { ...order, stage: 2 }, T0);
     if (!first.ok) throw new Error(first.code);
     expect(first.state.heroXp).toEqual({ bagwis: 90, marikit: 90, lapuLapu: 90, habagat: 0 });
     expect(first.report.party).toEqual(['bagwis', 'marikit', 'lapuLapu'].map((id) => ({ id, before: 1, after: 2 })));
@@ -65,7 +65,7 @@ describe('lieutenants (SYS §15)', () => {
     for (const lieutenants of [undefined, 'marikit', ['bagwis'], ['marikit', 'marikit'], ['x'], ['toString'], [1], ['marikit', 'lapuLapu', 'habagat']]) {
       expect(() => parseSaveDocument({ ...d, lieutenants }, G)).toThrow();
     }
-    expect(() => parseSaveDocument({ ...d, stageStars: [1, 0, 0, 0], lieutenants: ['habagat'] }, G)).toThrow();
+    expect(() => parseSaveDocument({ ...d, stageStars: [1, 0, 0, 0, 0], lieutenants: ['habagat'] }, G)).toThrow();
     const h = harness();
     const s = h.make();
     await s.start();

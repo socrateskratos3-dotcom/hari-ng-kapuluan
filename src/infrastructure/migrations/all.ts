@@ -10,6 +10,7 @@ import { migrateV7ToV8 } from './v7-to-v8';
 import { migrateV8ToV9 } from './v8-to-v9';
 import { migrateV9ToV10 } from './v9-to-v10';
 import { migrateV10ToV11 } from './v10-to-v11';
+import { migrateV11ToV12 } from './v11-to-v12';
 
 export const migrationsFor = (rules: GameRules, utcOffsetMin: number): Readonly<Record<number, Migration>> =>
-  ({ 1: migrateV1ToV2(rules), 2: migrateV2ToV3, 3: migrateV3ToV4, 4: migrateV4ToV5, 5: migrateV5ToV6, 6: migrateV6ToV7, 7: migrateV7ToV8, 8: migrateV8ToV9(rules, utcOffsetMin), 9: migrateV9ToV10, 10: migrateV10ToV11 });
+  ({ 1: migrateV1ToV2(rules), 2: migrateV2ToV3, 3: migrateV3ToV4, 4: migrateV4ToV5, 5: migrateV5ToV6, 6: migrateV6ToV7, 7: migrateV7ToV8, 8: migrateV8ToV9(rules, utcOffsetMin), 9: migrateV9ToV10, 10: migrateV10ToV11, 11: migrateV11ToV12 });

@@ -17,6 +17,8 @@ export interface SideSetup {
   readonly starving: boolean;
   /** Extra army ATK as a fraction, from a marshal (SYS §23). */
   readonly attackBonus?: number;
+  /** Extra HP of every troop as a fraction (boss stages, SYS §18). Enemy only. */
+  readonly hpBonus?: number;
   readonly active?: ActiveSetup;
   readonly passives: readonly PassiveSetup[];
 }

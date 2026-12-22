@@ -49,6 +49,7 @@ export interface GameRules {
     readonly aralBase: number;
     readonly aralStageDivisor: number;
     readonly panawagan: number;
+    readonly bossPanawagan: number;
     readonly panawaganCap: number;
   };
   readonly heroXp: {

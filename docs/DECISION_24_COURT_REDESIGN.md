@@ -73,6 +73,8 @@ Lieutenants (the user answered "yes"), after SYS §10, §11, §15 and §16: up t
 
 Second consort (the user answered "yes"): Ligaya, 28, water-keeper from the Hagdanan Highlands, whose specialty is Palay (Bible §6), so +5% Palay (SYS §23). She has her own six scenes. The player may have more than one consort; each woman's last scene says that the two have talked and agree. **PROVISIONAL — NOT CANON:** her name, age, look and story; arrival after Stage 2; her aptitudes (70/45/50); with several consorts, each new heir is the child of the one with the fewest children. The Hagdanan culture is inspired by the Cordillera, so she needs cultural review. Save format v11.
 
+Stage 5 and the first boss (the user answered "yes" to more campaign stages; extends Decision 18C, which stopped at Stage 4). Built from SYS §17-18 and Bible §19: 220 troops, strength 1.20, attributes x1.3, HP x1.25, one Active skill, 10 Panawagan Tokens on the first win. **PROVISIONAL — NOT CANON:** the skill (Daluyong, level 1, scale 1), the chief's name Baha, his look and his words. The Dakila equipment drop waits for equipment. On the map the boss has the fort, and Stage 4 moved to the landing below it. Save format v12.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.

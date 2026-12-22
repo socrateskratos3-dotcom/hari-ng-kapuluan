@@ -27,7 +27,7 @@ describe('approved mechanics (SYS §14–§18)', () => {
     expect(commanderAttack(RULES, w)).toBeCloseTo(1 + 0.0015 * (132.8 + 0.5 * 40), 9);
     expect(commanderDefense(RULES, w)).toBeCloseTo(1 + 0.0015 * (82 + 0.5 * 80), 9);
   });
-  it('enemy scaling formulas and Stage 1–4 content', () => {
+  it('enemy scaling formulas and Stage 1–5 content', () => {
     expect([1, 2, 3, 4].map((s) => enemyTroopTotal(RULES, s))).toEqual([75, 165, 182, 200]);
     expect([1, 2, 3, 4].map((s) => enemyStrength(RULES, s))).toEqual([1, 1.05, 1.1, 1.15].map((x) => expect.closeTo(x, 9)));
     expect([1, 2, 3, 4].map((s) => enemyCommanderAttribute(RULES, s))).toEqual([12, 14.5, 17, 19.5]);
@@ -36,10 +36,23 @@ describe('approved mechanics (SYS §14–§18)', () => {
       expect(Object.values(d.mix).reduce((a, b) => a + b, 0)).toBe(100);
       const e = buildStageEnemy(RULES, d.stage);
       expect(Object.values(e.troops).reduce((a, b) => a + b, 0)).toBe(d.enemyTroops);
-      expect(e.commander.lakas).toBe(12 + 2.5 * (d.stage - 1));
+      expect(e.commander.lakas).toBe((12 + 2.5 * (d.stage - 1)) * (d.boss ? 1.3 : 1));
     }
-    expect(RULES.stages.map((s) => s.stage)).toEqual([1, 2, 3, 4]);
-    expect(() => buildStageEnemy(RULES, 5)).toThrow();
+    expect(RULES.stages.map((s) => s.stage)).toEqual([1, 2, 3, 4, 5]);
+    expect(() => buildStageEnemy(RULES, 6)).toThrow();
+  });
+  it('the Stage 5 boss: attributes x1.3, HP x1.25 and one Active skill in rounds 2 and 6', () => {
+    const boss = buildStageEnemy(RULES, 5);
+    expect(boss.commander.lakas).toBeCloseTo(22 * 1.3, 9);
+    expect(boss).toMatchObject({ hpBonus: 0.25, strength: 1.2, active: { id: 'daluyong' } });
+    expect(buildStageEnemy(RULES, 4)).not.toHaveProperty('active');
+    const r = resolveBattle(RULES, input(boss, player(), 5), 7);
+    expect(r.events.filter((e) => e.type === 'skill' && e.side === 'enemy').map((e) => e.type === 'skill' && [e.round, e.effect])).toEqual(r.rounds >= 6 ? [[2, 0.2], [6, 0.2]] : [[2, 0.2]]);
+    expect(r.events[0]).toMatchObject({ enemy: { hpPct: 1 } });
+    // Extra HP means fewer losses from the same first blow.
+    const first = (e: typeof boss): number => { const a = resolveBattle(RULES, input(e, player(), 5), 7).events.find((x) => x.type === 'attack' && x.side === 'player'); return a?.type === 'attack' ? Object.values(a.losses).reduce((x, y) => x + y, 0) : 0; };
+    expect(first({ ...boss, hpBonus: 0 }) / first(boss)).toBeCloseTo(1.25, 0);
+    expect(() => simulate(RULES, { stage: 1, player: { ...player(), hpBonus: 1 } }, 1)).toThrow(BattleInputError);
   });
   it('troop stats and formations', () => {
     expect(RULES.troopStats.bantay).toEqual({ atk: 8, def: 14, hp: 120 });
@@ -300,7 +313,7 @@ describe('public input validation', () => {
   };
   it('accepts a valid input', () => expect(code(1, player())).toBeUndefined());
   it('rejects invalid stages', () => {
-    for (const st of [0, 5, 99, -1, 1.5, NaN, '1']) expect(code(st, player())).toBe('INVALID_STAGE');
+    for (const st of [0, 6, 99, -1, 1.5, NaN, '1']) expect(code(st, player())).toBe('INVALID_STAGE');
   });
   it('rejects bad troop counts', () => {
     expect(code(1, player({ troops: tc(-5, 10) }))).toBe('INVALID_TROOP_COUNT');

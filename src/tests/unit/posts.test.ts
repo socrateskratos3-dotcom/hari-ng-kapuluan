@@ -8,7 +8,7 @@ import { G, T0, army, fresh, harness, levels, rich, withTroops, upgrade } from '
 const H = 3_600_000;
 const R = G.heroes;
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
-const kl = (n: number, won = 1): SaveDocument => ({ ...rich(levels(fresh(), { bahayHari: n, minahan: 1 }, 1)), stageStars: [won, 0, 0, 0] });
+const kl = (n: number, won = 1): SaveDocument => ({ ...rich(levels(fresh(), { bahayHari: n, minahan: 1 }, 1)), stageStars: [won, 0, 0, 0, 0] });
 
 describe('advisor bonus (SYS §13)', () => {
   it('matches the formula, the worked example and the 30% limit', () => {
@@ -33,9 +33,9 @@ describe('advisor bonus (SYS §13)', () => {
 describe('Marikit and Habagat', () => {
   it('join on their stages and are best at their own posts and lessons', () => {
     const joined = (won: number[]): string[] => kingdomView(G, { ...kl(2), stageStars: won }).heroes.filter((h) => h.joined).map((h) => h.id);
-    expect(joined([0, 0, 0, 0])).toEqual(['bagwis']);
-    expect(joined([1, 1, 0, 0])).toEqual(['bagwis', 'lapuLapu', 'marikit']);
-    expect(joined([1, 1, 1, 0])).toEqual(['bagwis', 'lapuLapu', 'marikit', 'habagat']);
+    expect(joined([0, 0, 0, 0, 0])).toEqual(['bagwis']);
+    expect(joined([1, 1, 0, 0, 0])).toEqual(['bagwis', 'lapuLapu', 'marikit']);
+    expect(joined([1, 1, 1, 0, 0])).toEqual(['bagwis', 'lapuLapu', 'marikit', 'habagat']);
     expect(advisorBonus(R, 'marikit', 'bulwagan', 1)).toBeCloseTo(0.07575, 10);
     expect(advisorBonus(R, 'habagat', 'pantalan', 1)).toBeCloseTo(0.07575, 10);
     expect([tutorSubject(G, 'marikit'), tutorSubject(G, 'habagat')]).toEqual(['pamamahala', 'kalakalan']);
@@ -86,7 +86,7 @@ describe('posts in saves', () => {
     for (const s of [{ sanayan: 'bagwis', palayan: 'bagwis' }, { pantalan: 'bagwis' }, { pandayan: 'bagwis' }, { sanayan: 'toString' }, { sanayan: 1 }]) {
       expect(put(s), JSON.stringify(s)).toThrow();
     }
-    expect(put({ sanayan: 'lapuLapu' }, { stageStars: [0, 0, 0, 0] })).toThrow();
+    expect(put({ sanayan: 'lapuLapu' }, { stageStars: [0, 0, 0, 0, 0] })).toThrow();
     expect(() => parseSaveDocument({ ...kl(2), posts: { seats: { sanayan: 'bagwis', palayan: 'lapuLapu' }, lastFreeUtcMs: null } }, G)).toThrow();
   });
   it('Lapu-Lapu joins with the first win, takes a post and keeps it after a restart', async () => {

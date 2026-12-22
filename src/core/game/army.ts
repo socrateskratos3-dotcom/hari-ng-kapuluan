@@ -93,7 +93,7 @@ export function firstClearReward(rules: GameRules, stage: number): StageReward {
   const pk = r.palayKahoy[0] + r.palayKahoy[1] * stage;
   return {
     resources: { palay: pk, kahoy: pk, ginto: r.ginto[0] + r.ginto[1] * stage },
-    aralSmall: r.aralBase + Math.floor(stage / r.aralStageDivisor), panawagan: r.panawagan,
+    aralSmall: r.aralBase + Math.floor(stage / r.aralStageDivisor), panawagan: rules.battle.stages.find((d) => d.stage === stage)?.boss ? r.bossPanawagan : r.panawagan,
     heroXp: rules.heroXp.firstClear[0] + rules.heroXp.firstClear[1] * stage,
   };
 }
