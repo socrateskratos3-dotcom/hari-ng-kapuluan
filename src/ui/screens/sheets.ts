@@ -78,7 +78,7 @@ export function reportSheet(r: BattleReport): [string, string] {
     if (e.type === 'skill') {
       const boss = BOSS[r.result.stage];
       const pct = Math.round(e.effect * 1000) / 10;
-      out.push(e.side === 'enemy' && boss ? `<p>${boss.name} uses <b>${SKILL[e.skill][0]}</b>: ${BOSS_SKILL[e.skill](pct)} this round.</p>` : `<p>${HERO[r.leader]} uses <b>${SKILL[e.skill][0]}</b>: ${SKILL[e.skill][1](pct)} this round.</p>`);
+      out.push(e.side === 'enemy' && boss ? `<p>${boss.name} uses <b>${SKILL[e.skill][0]}</b>: ${BOSS_SKILL[e.skill](pct)} this round${e.skill === 'hasik' ? ' and the next' : ''}.</p>` : `<p>${HERO[r.leader]} uses <b>${SKILL[e.skill][0]}</b>: ${SKILL[e.skill][1](pct)} this round${e.skill === 'hasik' ? ' and the next' : ''}.</p>`);
     }
     if (e.type === 'attack') {
       const lost = (Object.entries(e.losses) as [TroopType, number][]).filter(([, n]) => n > 0).map(([t, n]) => `${n} ${TRP[t][0]}`).join(', ');

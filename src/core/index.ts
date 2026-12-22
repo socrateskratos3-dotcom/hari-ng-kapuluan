@@ -22,4 +22,5 @@ export * from './game/hero-skill';
 export * from './game/gear';
 export * from './game/sea';
 export * from './game/diplomacy';
+export * from './game/story';
 export * from './game/missions';

@@ -142,6 +142,14 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - Salihah's portrait, the three houses and all request texts need the cultural review.
 - Save version 20.
 
+### Chapter 3, Ang Dilim (PROVISIONAL — NOT CANON where marked)
+
+- From SYS §17–18 and Bible §19: Stages 11–15, the Kingdom Level 5 gate, troops, strength, mix 25/25/25/25, boss multipliers, 10 tokens; famine, fear of an omen, two choices on rationing and aid, sabotage traced to the coalition, and an admiral as the boss.
+- PROVISIONAL: the five scenes; the admiral's name Laho, his look and words; his skill (Hasik, level 1, scale 1); both choices, their options and every amount. A choice comes after Stage 11 and after Stage 14, is made once, and never blocks the next stage. Its Ugnayan does not count toward the daily limit.
+- The eclipse scene treats the elders' customs with respect: the danger is the people paid to spread fear, not the belief. It needs the cultural review.
+- Measured with rank 1 troops, no gear and first-level skills: Stages 11–14 need about Kingdom Level 5–7; Laho needs about Kingdom Level 8 with level 40 heroes, or Level 10 with level 30 heroes. With one ally, two-star heroes and level 4 skills he falls at Kingdom Level 6–7. The automatic test player, who uses none of these, wins Stage 14 on day 14 and Stage 15 on day 97. His choice of skill hardly matters. Troop ranks 2 and 3 (SYS §14) are not built. Stage 20 will need them.
+- Save version 21.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.

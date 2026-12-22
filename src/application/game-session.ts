@@ -1,3 +1,4 @@
+import type { ChoiceId } from '../content/game/story';
 import type { FormationId, TroopCounts } from '../content/battle/types';
 import type { ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
@@ -9,7 +10,7 @@ import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, upgradeSkill, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -197,6 +198,7 @@ export class GameSession {
   judge(petitionId: string, option: number): Refusal | { ok: true; verdict: Verdict } {
     return this.commit((s, now) => judge(this.d.rules, s, petitionId, option, now));
   }
+  decide(id: ChoiceId, option: number): Refusal | { ok: true; verdict: Verdict } { return this.commit((s) => decide(this.d.rules, s, id, option)); }
   appoint(building: GameBuildingId, hero: HeroId): Refusal | { ok: true } {
     return this.commit((s, now) => appoint(this.d.rules, s, building, hero, now));
   }

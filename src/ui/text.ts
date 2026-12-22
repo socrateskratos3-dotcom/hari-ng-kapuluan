@@ -183,7 +183,7 @@ export function noticeText(n: Notice): string {
 }
 
 /** Boss commanders by stage. Bible §19 names only the role; PROVISIONAL - NOT CANON: their names and words. */
-export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
+export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
   5: {
     art: 'baha', name: 'Baha', role: 'Flood-bandit chief',
     alt: 'Baha, a scarred man with long wet hair and a red headcloth, leaning on a carved paddle before his fort in the rain',
@@ -198,6 +198,13 @@ export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim'; rea
     skill: 'Silim turns her sails and is gone. Your blows meet empty water.',
     beaten: 'Silim unties the black pearl from her neck and puts it in your hand. “This was my pay,” she says. “He pays all of us, from every shore. He never fights. He keeps accounts. When you find him, ask him what I was worth.”',
   },
+  15: {
+    art: 'laho', name: 'Laho', role: 'Coalition admiral',
+    alt: 'Laho, a tall man with tied silver hair, in dark braided cord armor, holding knotted counting cords on the deck of his warship under an eclipsed sun',
+    before: 'You think I made the sky go dark. I only sold rice on the day it did. Hungry people pay well, and frightened people pay twice. Come, then. I have counted your army too.',
+    skill: 'Laho closes his line, boat against boat. Nothing gets through.',
+    beaten: 'Laho puts his counting cords in your hand. Every knot is a sack, a dam or a rumor, and all of them lead to one name: Tuklaw. “He kept the harbors once,” Laho says. “He knew what everyone needed. It is a short step from there to the price.” Behind him, the sun comes back.',
+  },
 };
 /** The same skills when a boss uses them. */
 export const BOSS_SKILL: Record<ActiveSkillId, (pct: number) => string> = {
@@ -209,10 +216,11 @@ export const BOSS_SKILL: Record<ActiveSkillId, (pct: number) => string> = {
 export const CHAPTER = [
   { title: 'Paglalatag', gloss: 'the founding', foe: 'River bandits', they: 'bandits', meet: 'The armies meet at the river.', safe: 'the river is safe' },
   { title: 'Limang Tubig', gloss: 'the five waters', foe: 'Black-sail raiders', they: 'raiders', meet: 'The armies meet on the shore.', safe: 'the strait is open' },
+  { title: 'Ang Dilim', gloss: 'the eclipse year', foe: 'Coalition crews', they: 'crews', meet: 'The armies meet under a dark sun.', safe: 'there is rice in the harbors again' },
 ] as const;
-export const chapterOf = (stage: number) => CHAPTER[stage > 5 ? 1 : 0];
+export const chapterOf = (stage: number) => CHAPTER[Math.min(CHAPTER.length, Math.ceil(stage / 5)) - 1]!;
 
-/** Chapter 2: the king meets each of the five regions (Bible §6, §19). PROVISIONAL - NOT CANON: the scenes and words. */
+/** Chapter 2: the king meets each of the five regions (Bible §6, §19). Chapter 3: famine, fear of an omen, and sabotage traced to the coalition. PROVISIONAL - NOT CANON: the scenes and words. */
 export const STORY: Readonly<Record<number, { readonly before: string; readonly after: string }>> = {
   6: {
     before: 'A trader from the Ilaya Confederacy shows you an empty ledger. Three boats left your harbor this month, and black sails met all three.',
@@ -233,5 +241,25 @@ export const STORY: Readonly<Record<number, { readonly before: string; readonly 
   10: {
     before: 'An elder has walked down from the Hagdanan hills to see the sea for the first time. The rice in that fort is from her terraces. She will watch how you take it back.',
     after: 'The elder from Hagdanan looks at the rice, and at you. “You did not keep any,” she says. She sounds surprised, and a little less suspicious.',
+  },
+  11: {
+    before: 'The rains did not come. In the driest month of the year, armed crews walk up to the last full granary in the valley and offer to buy it, at a price that is really a threat.',
+    after: 'The granary stands. An old farmer opens the door, looks in, and closes it again quickly, as if the rice might leave. Now it must be shared.',
+  },
+  12: {
+    before: 'At noon the sun goes dark. The elders know what such a day asks for: stay together, make noise, wait. But strangers on the hill are telling people to sell everything and run.',
+    after: 'The strangers were paid to shout. The elders bring out the gongs, and everyone makes noise together until the light returns. You have never heard anything so loud, or so calm.',
+  },
+  13: {
+    before: 'The dam above the village broke in the night. The timbers did not rot. Someone sawed through them, and crews are waiting below to buy the dry fields.',
+    after: 'Under the broken timbers, a child finds a saw with a black cord on its handle. Hiyas has seen such cords before, on sacks in the harbor.',
+  },
+  14: {
+    before: 'The black cords lead to a storehouse deep in the mangroves. There is rice from five peoples inside, enough to end the famine. It was never lost. It was waiting for a better price.',
+    after: 'You walk between the sacks. Some were already missing in the month before the drought. Someone knew that a hungry year was coming, and prepared for it.',
+  },
+  15: {
+    before: 'The harbor of the coalition lies under the last of the dark. There are ships here from every shore. Nobody was born to this fleet. Every crew was hired.',
+    after: 'Half of the hired crews put down their weapons and ask whether you also need sailors. The other half have already gone, to tell Tuklaw.',
   },
 };

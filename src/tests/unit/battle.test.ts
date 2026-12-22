@@ -27,7 +27,7 @@ describe('approved mechanics (SYS §14–§18)', () => {
     expect(commanderAttack(RULES, w)).toBeCloseTo(1 + 0.0015 * (132.8 + 0.5 * 40), 9);
     expect(commanderDefense(RULES, w)).toBeCloseTo(1 + 0.0015 * (82 + 0.5 * 80), 9);
   });
-  it('enemy scaling formulas and Stage 1–10 content', () => {
+  it('enemy scaling formulas and Stage 1–15 content', () => {
     expect([1, 2, 3, 4].map((s) => enemyTroopTotal(RULES, s))).toEqual([75, 165, 182, 200]);
     expect([1, 2, 3, 4].map((s) => enemyStrength(RULES, s))).toEqual([1, 1.05, 1.1, 1.15].map((x) => expect.closeTo(x, 9)));
     expect([1, 2, 3, 4].map((s) => enemyCommanderAttribute(RULES, s))).toEqual([12, 14.5, 17, 19.5]);
@@ -38,8 +38,8 @@ describe('approved mechanics (SYS §14–§18)', () => {
       expect(Object.values(e.troops).reduce((a, b) => a + b, 0)).toBe(d.enemyTroops);
       expect(e.commander.lakas).toBe((12 + 2.5 * (d.stage - 1)) * (d.boss ? 1.3 : 1));
     }
-    expect(RULES.stages.map((s) => s.stage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(() => buildStageEnemy(RULES, 11)).toThrow();
+    expect(RULES.stages.map((s) => s.stage)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(() => buildStageEnemy(RULES, 16)).toThrow();
   });
   it('the Stage 5 boss: attributes x1.3, HP x1.25 and one Active skill in rounds 2 and 6', () => {
     const boss = buildStageEnemy(RULES, 5);
@@ -313,7 +313,7 @@ describe('public input validation', () => {
   };
   it('accepts a valid input', () => expect(code(1, player())).toBeUndefined());
   it('rejects invalid stages', () => {
-    for (const st of [0, 11, 99, -1, 1.5, NaN, '1']) expect(code(st, player())).toBe('INVALID_STAGE');
+    for (const st of [0, 16, 99, -1, 1.5, NaN, '1']) expect(code(st, player())).toBe('INVALID_STAGE');
   });
   it('rejects bad troop counts', () => {
     expect(code(1, player({ troops: tc(-5, 10) }))).toBe('INVALID_TROOP_COUNT');

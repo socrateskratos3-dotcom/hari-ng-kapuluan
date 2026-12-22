@@ -1,3 +1,5 @@
+import type { ChoiceId } from '../../application';
+import { DECISION } from '../story-text';
 import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, SkillSlot, SkillView, Verdict } from '../../application';
 import { gearPlaces } from './gear';
 import { painting, petitionerFace } from '../art';
@@ -144,8 +146,9 @@ export function farewellSheet(v: KingdomView, f: Farewell): [string, string] {
 const amounts = (a: Cost | undefined, sign: string): string => (Object.entries(a ?? {}) as [ResourceId, number][]).filter(([, n]) => n > 0)
   .map(([k, n]) => `<span class="cost">${icon(`r-${k}`, 18)}<b>${sign}${num(n)}</b> ${RES[k][0]}</span>`).join('');
 const lean = (n: number): string => (n === 0 ? '' : `<span class="cost lean"><b>▲ ${n > 0 ? 'Habag' : 'Higpit'} ${Math.abs(n)}</b></span>`);
-const effectsOf = (habag: number, paid?: Cost, gained?: Cost): string =>
-  `<span class="costs">${lean(habag) + amounts(paid, '−') + amounts(gained, '+') || '<span class="cost">No cost</span>'}</span>`;
+const bonds = (n: number | undefined): string => (n ? `<span class="cost"><b>${n > 0 ? '+' : '−'}${Math.abs(n)}</b> Ugnayan with every people</span>` : '');
+const effectsOf = (habag: number, paid?: Cost, gained?: Cost, ugnayan?: number): string =>
+  `<span class="costs">${lean(habag) + amounts(paid, '−') + amounts(gained, '+') + bonds(ugnayan) || '<span class="cost">No cost</span>'}</span>`;
 
 function reputation(c: KingdomView['court']): string {
   const name = c.habag >= 20 ? 'Your people call you compassionate.' : c.habag <= -20 ? 'Your people call you strict.' : 'Your people see an even hand.';
@@ -169,4 +172,18 @@ export function verdictSheet(v: KingdomView, h: Heard): [string, string] {
   const t = PETITION[h.id].options[h.option];
   return ['Your word is given', `<div class="plea">${petitionerFace(h.id)}<div><b class="gold who">${t?.[0] ?? ''}</b><blockquote>${t?.[1] ?? ''}</blockquote></div></div><div class="panel">${effectsOf(h.verdict.habag, h.verdict.paid, h.verdict.gained)}</div>${reputation(v.court)}
     ${v.court.waiting > 0 ? button(`Hear the next (${v.court.waiting})`, 'judge', { kind: 'primary', wide: true }) : ''}${button('Return to court', 'close', { kind: v.court.waiting > 0 ? 'plain' : 'primary', wide: true })}`];
+}
+
+/** One of the story's moral choices, and what came of it. */
+export function decisionSheet(v: KingdomView, id: ChoiceId, choice: number | null, verdict: Verdict | null): [string, string] {
+  const c = v.choices.find((x) => x.id === id);
+  const t = DECISION[id];
+  if (!c) return ['', ''];
+  if (c.chosen !== null) {
+    return [t.options[c.chosen]?.[0] ?? '', `<p>${t.options[c.chosen]?.[1] ?? ''}</p>${verdict ? `<div class="panel">${effectsOf(verdict.habag, verdict.paid, verdict.gained, c.options[c.chosen]?.ugnayan)}</div>${reputation(v.court)}` : ''}${button('Continue', 'close', { kind: 'primary', wide: true })}`];
+  }
+  return [t.title, `<p>${t.ask}</p>
+    <div class="choices">${c.options.map((o, i) => `<button type="button" class="choice" data-act="choose-verdict:${i}" aria-pressed="${choice === i}"${o.refusal ? ' disabled' : ''}><b>${t.options[i]?.[0] ?? ''}</b>${effectsOf(o.habag, o.cost, o.gain, o.ugnayan)}${o.refusal ? '<small>You do not have enough</small>' : ''}</button>`).join('')}</div>
+    <p class="sub">You decide this only once.</p>
+    ${button(choice === null ? 'Make a choice' : 'This is my decision', `decided:${id}:${choice ?? ''}`, { kind: 'primary', wide: true, off: choice === null || c.options[choice]?.refusal !== null })}${reputation(v.court)}`];
 }

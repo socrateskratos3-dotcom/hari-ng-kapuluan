@@ -1,3 +1,4 @@
+import type { Choices } from './story';
 import type { SweepState } from './sweep';
 import { newGear, type GearState } from './gear';
 import { newSea, type SeaState } from './sea';
@@ -38,6 +39,7 @@ export interface GameState {
   readonly inventory: Readonly<Record<ItemId, number>>;
   /** Best star rating per cleared stage; index 0 is Stage 1; 0 = not cleared. */
   readonly stageStars: readonly number[];
+  readonly choices: Choices;
   readonly flags: { readonly founderSalvageGranted: boolean; readonly firstMusterUsed: boolean };
   readonly battleSeed: number;
   readonly court: CourtState;
@@ -156,6 +158,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     army: { available: NO_TROOPS, wounded: [] },
     inventory: { panawagan: rules.startPanawagan, aralSmall: 0, aralMedium: 0, aralLarge: 0, husay: 0, perlas: 0 },
     stageStars: rules.battle.stages.map(() => 0),
+    choices: { rations: null, aid: null },
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
     court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [], leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed), gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),

@@ -6,6 +6,7 @@ export type { SaveDocument } from './save-document';
 export type { Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
 export type { ResourceId } from '../content/economy/types';
 export type { JudgmentOption } from '../content/court/types';
+export type { ChoiceId } from '../content/game/story';
 export type { PetitionId } from '../content/court/petitions';
 export type { ConsortId, Scene } from '../content/court/consorts';
 export type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';

@@ -2,6 +2,7 @@
 import type { GearRules } from './gear';
 import type { MissionRules } from './missions';
 import type { SeaRules } from './sea';
+import type { ChoiceId, StoryChoice } from './story';
 import type { DiplomacyRules, TradeRules } from './diplomacy';
 import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
@@ -76,6 +77,7 @@ export interface GameRules {
   readonly missions: MissionRules;
   readonly gear: GearRules;
   readonly sea: SeaRules;
+  readonly story: Readonly<Record<ChoiceId, StoryChoice>>;
   readonly diplomacy: DiplomacyRules;
   readonly trade: TradeRules;
   readonly summon: {

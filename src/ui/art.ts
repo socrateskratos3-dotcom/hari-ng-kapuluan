@@ -18,6 +18,8 @@ import heirFaces from './assets/art/heirs.webp';
 import petitionerFaces from './assets/art/petitioners.webp';
 import riverArt from './assets/art/river.webp';
 import strait from './assets/art/strait.webp';
+import laho from './assets/art/laho.webp';
+import dilim from './assets/art/dilim.webp';
 import silim from './assets/art/silim.webp';
 import townArt from './assets/art/town.webp';
 import battlefield from './assets/art/battlefield.webp';
@@ -41,7 +43,7 @@ import sagwan from './assets/art/sagwan.webp';
 import talim from './assets/art/talim.webp';
 import throneRoom from './assets/art/throne-room.webp';
 
-export const ART = { agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 export const TROOP_ART = { bantay, talim, mamamana, sagwan } as const;
 /** A painted portrait, cropped by CSS around the face. `alt` is empty where the name is written beside it. */
 export const painting = (id: keyof typeof ART, cls = '', alt = ''): string => `<img class="paint ${cls}" src="${ART[id]}" alt="${alt}" decoding="async">`;
@@ -50,7 +52,7 @@ export const painting = (id: keyof typeof ART, cls = '', alt = ''): string => `<
 export const preloadBattle = (): void => { for (const src of [battlefield, fighters]) new Image().src = src; };
 
 /** The painted map of each chapter. */
-export const MAPS = [riverArt, strait] as const;
+export const MAPS = [riverArt, strait, dilim] as const;
 export { townArt };
 export const BUILDING_ART: Record<GameBuildingId, string> = {
   bahayHari, bulwagan, kahuyan, kamalig, minahan, palayan, pandayan, pantalan, sanayan, tahanan,
