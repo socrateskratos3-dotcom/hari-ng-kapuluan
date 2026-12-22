@@ -6,12 +6,13 @@ import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { ChestReward, MissionId } from '../content/game/missions';
+import type { DestinationDef, DestinationId, Season, ShipKind } from '../content/game/sea';
 import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -50,7 +51,7 @@ export interface KingdomView {
     /** null = only by summoning. */
     readonly joinsAfterStage: number | null; readonly post: GameBuildingId | null;
     /** Index of the heir this hero teaches. */
-    readonly teaches: number | null; readonly subject: Aptitude | null; readonly leads: boolean;
+    readonly teaches: number | null; readonly sails: DestinationId | null; /** Has a duty at court or at sea. */ readonly busy: boolean; readonly subject: Aptitude | null; readonly leads: boolean;
     /** Chosen to fight beside the leader. */
     readonly lieutenant: boolean;
     readonly level: number; readonly levelCap: number;
@@ -69,6 +70,17 @@ export interface KingdomView {
     readonly dakilaIn: number; readonly alamatIn: number;
     readonly choice: { readonly after: number; readonly left: number; readonly used: boolean };
     readonly fragments: number; readonly duplicateFragments: number; readonly maxAtOnce: number;
+  };
+  readonly sea: {
+    readonly season: { readonly id: Season; readonly risk: number; readonly endsSeconds: number };
+    /** Voyages possible at once; 0 = no Pantalan yet. */
+    readonly slots: number; readonly used: number; readonly nextSlot: number | null;
+    readonly durability: number; readonly minDurability: number; readonly maxShips: number; readonly wear: { readonly success: number; readonly failure: number };
+    readonly kinds: readonly { readonly kind: ShipKind; readonly cost: Cost; readonly buildMs: number; readonly bonus: number; readonly refusal: Refusal | null }[];
+    readonly places: readonly (DestinationDef & { readonly id: DestinationId; readonly unlocked: boolean })[];
+    readonly ships: readonly { readonly id: number; readonly kind: ShipKind; readonly durability: number; readonly readySeconds: number;
+      readonly repair: { readonly cost: Cost; readonly refusal: Refusal | null } | null;
+      readonly voyage: { readonly to: DestinationId; readonly captain: HeroId; readonly chance: number; readonly secondsLeft: number; readonly progress: number } | null }[];
   };
   readonly gear: {
     /** Pandayan level. */
@@ -204,16 +216,41 @@ function missionsView(rules: GameRules, d: SaveDocument, resetSeconds: number): 
   return { unlockKL, points, pointsEach, resetSeconds, list, chests: boxes, ready: list.filter((m) => m.done && !m.claimed).length + boxes.filter((c) => c.state === 'ready').length };
 }
 
+const refusalOf = (r: Refusal | { ok: true }): Refusal | null => (r.ok ? null : r);
+function seaView(rules: GameRules, d: SaveDocument): KingdomView['sea'] {
+  const now = d.lastSavedUtcMs;
+  const r = rules.sea;
+  const season = seasonAt(rules, now);
+  const level = buildingLevel(d, 'pantalan');
+  return {
+    season: { id: season, risk: r.seasonRisk[season], endsSeconds: secondsLeft(seasonEndsAt(rules, now), now) },
+    slots: voyageSlots(rules, d), used: d.sea.ships.filter((x) => x.voyage).length, nextSlot: r.slotLevels.find((l) => l > level) ?? null,
+    durability: r.durability, minDurability: r.minDurability, maxShips: r.maxShips, wear: r.wear,
+    kinds: (Object.keys(r.ships) as ShipKind[]).map((kind) => ({ kind, cost: r.ships[kind].cost, buildMs: r.ships[kind].buildMs, bonus: r.ships[kind].seaworthy * r.chance.perSeaworthy, refusal: refusalOf(buildShip(rules, d, kind, now)) })),
+    places: (Object.keys(r.places) as DestinationId[]).map((id) => ({ id, ...r.places[id], unlocked: level >= r.places[id].level })),
+    ships: d.sea.ships.map((x) => ({
+      id: x.id, kind: x.kind, durability: x.durability, readySeconds: secondsLeft(x.readyUtcMs, now),
+      repair: x.voyage || x.durability >= r.durability ? null : { cost: repairCost(rules, x), refusal: refusalOf(repairShip(rules, d, x.id)) },
+      voyage: x.voyage && { to: x.voyage.to, captain: x.voyage.captain, chance: x.voyage.chance, secondsLeft: secondsLeft(x.voyage.endUtcMs, now), progress: Math.min(1, fraction(x.voyage, now)) },
+    })),
+  };
+}
+/** What a voyage would be like with this captain, and why it cannot start. */
+export interface SailQuote { readonly chance: number; readonly captain: number; readonly ship: number; readonly risk: number; readonly base: number; readonly max: number; readonly refusal: Refusal | null }
+export function sailQuote(rules: GameRules, d: SaveDocument, ship: number, to: DestinationId, captain: HeroId): SailQuote {
+  const kind = d.sea.ships.find((x) => x.id === ship)?.kind ?? 'balangay';
+  return { ...voyageChance(rules, d, kind, to, captain, d.lastSavedUtcMs), base: rules.sea.chance.base, max: rules.sea.chance.max, refusal: refusalOf(setSail(rules, d, ship, to, captain, d.lastSavedUtcMs)) };
+}
+
 function gearView(rules: GameRules, d: SaveDocument): KingdomView['gear'] {
   const { slots, rarity, limit, maxLevel } = rules.gear;
-  const refused = (r: Refusal | { ok: true }): Refusal | null => (r.ok ? null : r);
   return {
     slots, limit, maxLevel, smithy: buildingLevel(d, 'pandayan'), saving: postBonuses(rules, d).craftCost,
-    craft: (Object.keys(rarity) as GearRarity[]).map((r) => ({ rarity: r, level: rarity[r].craftLevel, cost: craftCost(rules, d, r), main: rarity[r].main, minor: rarity[r].minor, refusal: refused(craftGear(rules, d, 'sandata', r)) })),
+    craft: (Object.keys(rarity) as GearRarity[]).map((r) => ({ rarity: r, level: rarity[r].craftLevel, cost: craftCost(rules, d, r), main: rarity[r].main, minor: rarity[r].minor, refusal: refusalOf(craftGear(rules, d, 'sandata', r)) })),
     items: d.gear.items.map((i) => {
       const now = gearStats(rules, i);
       const cost = improveCost(rules, i);
-      return { ...i, main: [slots[i.slot], now.main], minor: [i.minor, now.minor], cost, next: cost && gearStats(rules, { ...i, level: i.level + 1 }), refusal: refused(improveGear(rules, d, i.id)) };
+      return { ...i, main: [slots[i.slot], now.main], minor: [i.minor, now.minor], cost, next: cost && gearStats(rules, { ...i, level: i.level + 1 }), refusal: refusalOf(improveGear(rules, d, i.id)) };
     }),
   };
 }
@@ -264,11 +301,12 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       fragments: d.summon.fragments, duplicateFragments: rules.summon.duplicateFragments, maxAtOnce: rules.summon.maxAtOnce,
     },
     gear: gearView(rules, d),
+    sea: seaView(rules, d),
     missions: missionsView(rules, d, secondsLeft(nextResetUtcMs(rules, d.sweep), now)),
     repeat: { left: d.sweep.bank, perDay: rules.repeat.perDay, max: rules.repeat.bankMax, resetSeconds: secondsLeft(nextResetUtcMs(rules, d.sweep), now) },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
       id, heroClass: rules.heroes.roster[id].heroClass, rarity: rules.heroes.roster[id].rarity,
-      star: d.heroStars[id], maxStar: rules.heroStars.cost.length + 1, starCost: starCost(rules, d.heroStars[id]), starBonus: rules.heroStars.bonus, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
+      star: d.heroStars[id], maxStar: rules.heroStars.cost.length + 1, starCost: starCost(rules, d.heroStars[id]), starBonus: rules.heroStars.bonus, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), sails: d.sea.ships.find((x) => x.voyage?.captain === id)?.voyage?.to ?? null, busy: heroBusy(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
     })),
     posts: {
       seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,

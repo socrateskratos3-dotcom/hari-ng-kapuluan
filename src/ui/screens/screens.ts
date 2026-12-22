@@ -1,5 +1,5 @@
 import type { BattleReport, FormationId, KingdomView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
-import { gearArt, MAPS, painting } from '../art';
+import { seaArt, gearArt, MAPS, painting } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { gearName } from './gear';
 import { bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
@@ -31,6 +31,8 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   if (v.army.firstMuster && troopTotal(v.army.available) === 0) return ['Call the first muster: 40 Bantay and 40 Talim.', 'army', 'Train'];
   if ((v.stages[0]?.stars ?? 0) === 0 && troopTotal(v.army.available) > 0) return ['Your troops are ready. Face the first raiders.', 'tab:campaign', 'March'];
   if (v.kingdomLevel === 1 && v.buildings.every((b) => b.secondsLeft === null)) return ['Raise Bahay-Hari to level 2 to unlock the Minahan.', 'building:bahayHari', 'View'];
+  const home = v.sea.ships.find((x) => x.voyage?.secondsLeft === 0)?.voyage;
+  if (home) return [`${HERO[home.captain]} is home from the sea.`, 'sea', 'Welcome'];
   if (v.missions.ready > 0) return ['You finished a daily mission. Your reward is waiting.', 'missions', 'Claim'];
   return null;
 }
@@ -41,11 +43,13 @@ export function kingdomScreen(v: KingdomView): string {
   const builder = work && work.secondsLeft !== null
     ? `<button type="button" class="card" data-act="building:${work.id}">${icon('i-hammer', 24, 'gold')}<span><b>${BLD[work.id][0]} to level ${work.level + 1}</b>${bar(work.progress, 'Building progress')}</span><b class="gold">${clock(work.secondsLeft)}</b></button>`
     : `<div class="card idle">${icon('i-hammer', 24)}<span>Your builder is free. Tap a building to improve it.</span></div>`;
+  const out = v.sea.ships.flatMap((x) => (x.voyage ? [x.voyage] : [])).sort((a, b) => a.secondsLeft - b.secondsLeft)[0];
+  const ship = out ? `<button type="button" class="card" data-act="sea">${seaArt(out.to, 'tiny')}<span><b>${HERO[out.captain]} ${out.secondsLeft > 0 ? 'is at sea' : 'is home from the sea'}</b>${bar(out.progress, 'Voyage')}</span><b class="gold">${out.secondsLeft > 0 ? clock(out.secondsLeft) : 'Welcome'}</b></button>` : '';
   const training = v.army.training ? `<button type="button" class="card" data-act="army">${icon('c-mandirigma', 24, 'gold')}<span><b>Training ${troopTotal(v.army.training.troops)}</b>${bar(v.army.training.progress, 'Training progress')}</span><b class="gold">${clock(v.army.training.secondsLeft)}</b></button>` : '';
   const wounded = troopTotal(v.army.wounded) > 0 && v.army.nextHealSeconds !== null
     ? `<button type="button" class="card" data-act="army"><span>${troopTotal(v.army.wounded)} wounded are resting</span><b class="gold">${clock(v.army.nextHealSeconds)}</b></button>` : '';
   return `${kingdomScene(v)}<div class="dock">${v.starving ? note('warn', 'Palay is 0. People are leaving and troops fight 10% weaker.') : ''}
-    ${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}${builder}${training}${wounded}</div>`;
+    ${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}${builder}${ship}${training}${wounded}</div>`;
 }
 
 const header = (title: string, back = true): string =>
@@ -140,8 +144,8 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
     : '';
   const leader = v.heroes.find((h) => h.leads)!;
   const leaders = v.heroes.filter((h) => h.joined).map((h) => {
-    const busy = h.post !== null || h.teaches !== null;
-    return `<button type="button" class="leader" data-act="lead:${h.id}" aria-pressed="${h.leads}"${busy && !h.leads ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? 'At court' : `Lv ${h.level}`}</small></button>`;
+    const busy = h.busy;
+    return `<button type="button" class="leader" data-act="lead:${h.id}" aria-pressed="${h.leads}"${busy && !h.leads ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? h.sails ? 'At sea' : 'At court' : `Lv ${h.level}`}</small></button>`;
   }).join('');
   const skill = leader.skill ? `<b class="gold">${SKILL[leader.skill.id][0]}:</b> in rounds 2 and 6, ${SKILL[leader.skill.id][1](Math.round(leader.skill.effect * 1000) / 10)}.` : '';
   const passive = leader.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[leader.passive.id][0]}:</b> in every round, ${PASSIVE[leader.passive.id][1](Math.round(leader.passive.effect * 1000) / 10)}.</p>` : '';
@@ -149,14 +153,14 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
   const chosen = v.heroes.filter((h) => h.lieutenant).length;
   const others = v.heroes.filter((h) => h.joined && !h.leads);
   const aides = others.map((h) => {
-    const busy = h.post !== null || h.teaches !== null;
-    return `<button type="button" class="leader" data-act="aide:${h.id}" aria-pressed="${h.lieutenant}"${!h.lieutenant && (busy || chosen >= p.maxLieutenants) ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? 'At court' : `Lv ${h.level}`}</small></button>`;
+    const busy = h.busy;
+    return `<button type="button" class="leader" data-act="aide:${h.id}" aria-pressed="${h.lieutenant}"${!h.lieutenant && (busy || chosen >= p.maxLieutenants) ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? h.sails ? 'At sea' : 'At court' : `Lv ${h.level}`}</small></button>`;
   }).join('');
   const half = (n: number): number => Math.round(n * 1000) / 10;
-  const aideSkills = others.filter((h) => h.lieutenant).map((h) => (h.post !== null || h.teaches !== null ? `<p class="sub">${HERO[h.id]} is busy at court and will not fight.</p>`
+  const aideSkills = others.filter((h) => h.lieutenant).map((h) => (h.busy ? `<p class="sub">${HERO[h.id]} is ${h.sails ? 'at sea' : 'busy at court'} and will not fight.</p>`
     : h.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[h.passive.id][0]}:</b> in every round, ${PASSIVE[h.passive.id][1](half(h.passive.aideEffect))} (${HERO[h.id]}, half strength).</p>` : '')).join('');
   const team = others.length === 0 ? '' : `<section><div class="row"><h3>Lieutenants</h3><b>${chosen} / ${p.maxLieutenants}</b></div><div class="leaders">${aides}</div>${aideSkills}${chosen === 0 ? '<p class="sub">Lieutenants add half of their strength to your army and gain the same XP as the leader.</p>' : ''}</section>`;
-  const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button(`Call ${HERO[leader.id]} back`, 'recall-commander', { kind: 'primary', wide: true }) : starsWon === 3
+  const act = ready === 0 ? button('Set up army', 'army', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' && leader.sails ? button('See your ships', 'sea', { kind: 'primary', wide: true }) : p.refusal?.code === 'COMMANDER_AWAY' ? button(`Call ${HERO[leader.id]} back`, 'recall-commander', { kind: 'primary', wide: true }) : starsWon === 3
     ? `<div class="pair">${button('Battle!', 'fight', { kind: 'primary', off: p.refusal !== null })}${button(`Sweep (${v.repeat.left})`, 'sweep', { off: p.refusal !== null || !p.sweepable })}</div>`
     : button('Battle!', 'fight', { kind: 'primary', wide: true, off: p.refusal !== null });
   const boss = BOSS[stage];

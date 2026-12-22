@@ -20,4 +20,5 @@ export * from './game/summon';
 export * from './game/hero-star';
 export * from './game/hero-skill';
 export * from './game/gear';
+export * from './game/sea';
 export * from './game/missions';

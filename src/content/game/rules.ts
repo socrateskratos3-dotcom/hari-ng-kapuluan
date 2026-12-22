@@ -6,6 +6,7 @@ import { ECONOMY_RULES } from '../economy/rules';
 import { HERO_RULES } from '../heroes/roster';
 import { GEAR_RULES } from './gear';
 import { MISSION_RULES } from './missions';
+import { SEA_RULES } from './sea';
 import type { GameRules } from './types';
 
 const b = (unlockKL: number, palay: number, kahoy: number, bakal: number, ginto: number) =>
@@ -57,5 +58,6 @@ export const GAME_RULES: GameRules = {
   heroStars: { cost: [10, 20, 40, 80], bonus: 0.1 }, // SYS §9, §10
   missions: MISSION_RULES,
   gear: GEAR_RULES,
+  sea: SEA_RULES,
   summon: { rates: { karaniwan: 0.6, bihira: 0.28, dakila: 0.1, alamat: 0.02 }, dakilaPity: 20, alamatPity: 80, choiceAfter: 120, duplicateFragments: 10, maxAtOnce: 10 }, // SYS §8
 };

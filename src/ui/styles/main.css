@@ -177,3 +177,6 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 .forge { display: grid; gap: 10px; } .gear-large { justify-self: center; margin-inline: auto; width: min(46%, 190px); border: 2px solid var(--c); border-radius: 14px; }
 .found { display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 12px; align-items: center; }
 @media (max-width: 359px) { .forge .places { grid-template-columns: repeat(2, minmax(0, 1fr)); } .forge .place .item { width: 72%; } }
+.face.sea { width: 100%; height: auto; aspect-ratio: 1; border: 0; } .face.sea.wide-art { margin-block: -17%; clip-path: inset(17% 0 round 14px); } .face.sea.tiny { width: 40px; height: 40px; border-radius: 10px; }
+.vessel { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start; } .vessel > div { display: grid; gap: 8px; } .vessel p { margin: 0; }
+.spots.leaders { grid-template-columns: repeat(3, minmax(0, 1fr)); } .bar.low i { background: #e06a5a; }

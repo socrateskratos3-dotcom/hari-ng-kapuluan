@@ -1,7 +1,7 @@
 import type { Cost, GameBuildingId } from './types';
 
-/** SYS §24. The other four need systems that are not built yet: expedition, trade, envoy and gifts. */
-export type MissionId = 'collect' | 'upgrade' | 'train' | 'win' | 'hatol' | 'aral' | 'summon' | 'gear';
+/** SYS §24. The other three need systems that are not built yet: trade, envoy and gifts. */
+export type MissionId = 'collect' | 'upgrade' | 'train' | 'win' | 'hatol' | 'aral' | 'summon' | 'gear' | 'expedition';
 export type ItemId = 'panawagan' | 'aralSmall' | 'aralMedium' | 'aralLarge' | 'husay' | 'perlas';
 export interface ChestReward { readonly resources: Cost; readonly items: Readonly<Partial<Record<ItemId, number>>> }
 export interface MissionRules {
@@ -17,7 +17,7 @@ export const MISSION_RULES: MissionRules = { // SYS §2, §24
   unlockKL: 2, perDay: 5, pointsEach: 20,
   pool: {
     collect: { target: 500, needs: 'palayan' }, upgrade: { target: 1 }, train: { target: 50, needs: 'sanayan' }, win: { target: 2 },
-    hatol: { target: 1, needs: 'bulwagan' }, aral: { target: 1 }, summon: { target: 1 }, gear: { target: 1, needs: 'pandayan' },
+    hatol: { target: 1, needs: 'bulwagan' }, aral: { target: 1 }, summon: { target: 1 }, gear: { target: 1, needs: 'pandayan' }, expedition: { target: 1, needs: 'pantalan' },
   },
   chests: [
     { at: 20, reward: { resources: { ginto: 200 }, items: { aralMedium: 1 } } },

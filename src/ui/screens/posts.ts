@@ -30,9 +30,9 @@ export function postSheet(v: KingdomView, building: GameBuildingId): [string, st
     const here = x.holder === id;
     // Taking a filled seat or moving an already posted hero needs no extra seat.
     const full = !x.holder && !h.post && p.used >= p.seats;
-    const state = !h.joined ? h.joinsAfterStage === null ? 'Can be called with a Panawagan Token' : `Joins after you win Stage ${h.joinsAfterStage}` : here ? 'Holds this post' : h.post ? `Now at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaching ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.lieutenant ? 'Lieutenant in your army' : 'Available';
+    const state = !h.joined ? h.joinsAfterStage === null ? 'Can be called with a Panawagan Token' : `Joins after you win Stage ${h.joinsAfterStage}` : here ? 'Holds this post' : h.sails ? 'At sea' : h.post ? `Now at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaching ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.lieutenant ? 'Lieutenant in your army' : 'Available';
     const action = !h.joined ? '' : here ? button('Call back', `recall:${building}`, { wide: true })
-      : button(price > 0 ? `Appoint for ${price} Dangal` : 'Appoint', `appoint:${building}:${id}`, { kind: 'primary', wide: true, off: full || dangal < price || h.teaches !== null });
+      : button(price > 0 ? `Appoint for ${price} Dangal` : 'Appoint', `appoint:${building}:${id}`, { kind: 'primary', wide: true, off: full || dangal < price || h.teaches !== null || h.sails !== null });
     return `<div class="panel nominee">${painting(id)}<div><b class="gold">${HERO[id]}</b><small>${state}</small><span><b>${percent(x.worth[id])}</b> ${POST[x.bonus]}</span></div>${action}
       ${h.leads && h.joined && !here ? `<small class="wide-note">${HERO[id]} leads your army. You will need another leader for battle, or you can call ${HERO[id]} back at any time, for free.</small>`
         : h.lieutenant && !here && !h.post ? `<small class="wide-note">${HERO[id]} is a lieutenant in your army, and will not fight while at court.</small>` : ''}</div>`;

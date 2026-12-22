@@ -90,7 +90,7 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - Stars follow SYS §9–10: 10/20/40/80 Fragments, +10% to every attribute per star, at most 5.
 - PROVISIONAL deviation: SYS §4 and §22 suggest Fragments belong to one hero each. The game keeps one shared count, so any hero can use any Fragments; otherwise the story heroes, who are never summoned, could not gain stars.
 - Daily missions follow SYS §24 and Decision 15: from Kingdom 2, five missions a day, 20 points each, chests at 20/40/60/80/100, 04:00 reset on the repeat-reward day index, owed rewards given once at the reset.
-- Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other four wait for expeditions, trade, envoys and gifts. (Equipment joined the pool later.)
+- Only the seven missions whose systems exist are in the pool (harvest, upgrade, train, win, petition, Aral, summon). The other five waited; equipment and expeditions have joined the pool since. Trade, envoys and gifts still wait.
 - Medium and Large Aral work. Perlas are counted but have no use yet. The 30 Ruler XP per mission waits for Ruler Level. Weekly missions and the login calendar are not built.
 - Save version 15.
 
@@ -111,6 +111,15 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - Not built: Dakila items from bosses, because SYS §12 names no chance; drops on repeat wins, which SYS §17 leaves open.
 - The twelve pictures are ordinary craft objects with no sacred meaning intended; include them in the cultural review.
 - Save version 17.
+
+### Ships and voyages (PROVISIONAL — NOT CANON where marked)
+
+- From SYS §22: both ships, the three destinations, rewards, success formula, seasons, wear, 30% salvage, repair price and voyage places. From SYS §24: the expedition mission, counted when a ship leaves.
+- Chance and result are fixed at departure, so reloading cannot change them. A captain can hold no other duty until the ship is welcomed home.
+- PROVISIONAL: the season clock counts from 1970-01-01 UTC and begins with Amihan; one ship is built at a time, beside the kingdom's builder; the harbor holds 4 ships; a ship needs 30 condition to sail; repairs are complete and instant; salvage rounds down, so a single Aral is lost; the Open Sea's "40%" covers the token and the Fragments together; Fragments join the shared count.
+- Not built: Ruler XP for expeditions (waits for Ruler Level), and Husay from expeditions, which SYS §4 lists as a source but SYS §22 gives no amount for.
+- The ship paintings need the cultural review: the karakoa above all, because its look is known mostly from colonial-era descriptions.
+- Save version 18.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

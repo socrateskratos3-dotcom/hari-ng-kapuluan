@@ -4,10 +4,11 @@ import type { ConsortId } from '../content/court/consorts';
 import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId, SkillSlot } from '../content/heroes/roster';
 import type { GearRarity, GearSlot } from '../content/game/gear';
+import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, upgradeSkill, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimChest, claimMission, promoteHero, upgradeSkill, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -35,7 +36,7 @@ export type SaveStatus =
   | { readonly state: 'saved'; readonly atUtcMs: number } | { readonly state: 'saving' } | { readonly state: 'failed' };
 export type StartStatus =
   | { readonly status: 'ready' } | { readonly status: 'recovery_required' } | { readonly status: 'unsupported_version' };
-export type Notice = { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
+export type Notice = { readonly type: 'shipReady' } | { readonly type: 'shipHome'; readonly captain: HeroId } | { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
   | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
   | { readonly type: 'chests'; readonly granted: Granted } | { readonly type: 'petition' } | { readonly type: 'heirBorn' }
   | { readonly type: 'heirGrown'; readonly name: string | null; readonly stage: HeirStage };
@@ -100,7 +101,7 @@ export class GameSession {
     const day = refreshDay(this.d.rules, r.document, r.document.lastSavedUtcMs, offline ? 1 : Infinity);
     this.doc = day.state;
     if (r.clockWentBackwards) this.clockWarning = true;
-    const family = this.familyNews(before, r.document);
+    const family = [...this.familyNews(before, r.document), ...this.harborNews(r.document, before.lastSavedUtcMs)];
     if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
       const change = Object.fromEntries((Object.keys(before.economy.resources) as ResourceId[])
         .map((k) => [k, r.document.economy.resources[k] - before.economy.resources[k]])) as Record<ResourceId, number>;
@@ -116,6 +117,12 @@ export class GameSession {
     if (day.owed) this.notices.push({ type: 'chests', granted: day.owed });
     if (r.petitions > 0) this.notices.push({ type: 'petition' });
     if (troopTotal(r.healed) > 0) this.notices.push({ type: 'healed', count: troopTotal(r.healed) });
+  }
+
+  /** Ships finished or home since `from`. */
+  private harborNews(d: SaveDocument, from: number): Notice[] {
+    const due = (t: number): boolean => t > from && t <= d.lastSavedUtcMs;
+    return d.sea.ships.flatMap((x): Notice[] => (due(x.readyUtcMs) ? [{ type: 'shipReady' }] : x.voyage && due(x.voyage.endUtcMs) ? [{ type: 'shipHome', captain: x.voyage.captain }] : []));
   }
 
   /** New heirs, and heirs who reached a new stage of life. */
@@ -209,6 +216,10 @@ export class GameSession {
   improve(item: number): Refusal | { ok: true; level: number } { return this.commit((s) => improveGear(this.d.rules, s, item)); }
   wear(item: number, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s) => wearGear(this.d.rules, s, item, hero)); }
   discard(item: number): Refusal | { ok: true } { return this.commit((s) => discardGear(s, item)); }
+  buildShip(kind: ShipKind): Refusal | { ok: true } { return this.commit((s, now) => buildShip(this.d.rules, s, kind, now)); }
+  repairShip(ship: number): Refusal | { ok: true } { return this.commit((s) => repairShip(this.d.rules, s, ship)); }
+  setSail(ship: number, to: DestinationId, captain: HeroId): Refusal | { ok: true } { return this.commit((s, now) => setSail(this.d.rules, s, ship, to, captain, now)); }
+  welcomeShip(ship: number): Refusal | { ok: true; landing: Landing } { return this.commit((s, now) => welcomeShip(this.d.rules, s, ship, now)); }
   claimMission(id: MissionId): Refusal | { ok: true } { return this.commit((s) => claimMission(this.d.rules, s, id)); }
   claimChest(at: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => claimChest(this.d.rules, s, at)); }
   claimAll(): Refusal | { ok: true; granted: Granted; chests: number } { return this.commit((s) => claimAll(this.d.rules, s)); }

@@ -27,8 +27,8 @@ export function heirSheet(v: KingdomView, i: number): [string, string] {
   const skills = h.aptitudes.map((a) => `<div><div class="row"><span><b>${APT[a.id][0]}</b> <small>${APT[a.id][1]}</small></span><b>${a.value}${a.taught > 0 ? ` <small class="gold">+${a.taught} taught</small>` : ''}</b></div>${bar(a.value / 100, APT[a.id][0])}</div>`).join('');
   const tutors = v.heroes.filter((x) => x.joined && x.subject).map((x) => {
     const here = h.tutor === x.id;
-    const busy = !here && (x.post !== null || x.teaches !== null);
-    return `<div class="panel nominee">${painting(x.id)}<div><b class="gold">${HERO[x.id]}</b><small>Teaches ${x.subject ? APT[x.subject][0] : ''}</small><small>${here ? 'Teaching now' : busy ? 'Has another duty at court' : x.leads ? 'Leads your army' : 'Available'}</small></div>
+    const busy = !here && x.busy;
+    return `<div class="panel nominee">${painting(x.id)}<div><b class="gold">${HERO[x.id]}</b><small>Teaches ${x.subject ? APT[x.subject][0] : ''}</small><small>${here ? 'Teaching now' : busy ? x.sails ? 'At sea' : 'Has another duty at court' : x.leads ? 'Leads your army' : 'Available'}</small></div>
       ${here ? button('End lessons', `tutor:${i}:`, { wide: true }) : button('Make tutor', `tutor:${i}:${x.id}`, { wide: true, off: busy })}</div>`;
   }).join('');
   const role = (r: HeirRole): string => {

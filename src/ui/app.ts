@@ -1,7 +1,7 @@
 import { CONSORT } from './consort-text';
 import {
-  TROOP_TYPES, kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, type Called, type MissionId, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  TROOP_TYPES, kingdomView, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
+  type AralSize, type BattleReport, type Called, type MissionId, type DestinationId, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -18,6 +18,7 @@ import {
   closingWords, courtScreen, exchangeAt, familyScreen, farewellSheet, heroesScreen, judgeSheet, mealWords, personSheet, talkSheet, verdictSheet, type Farewell, type Heard, type PersonId,
 } from './screens/court';
 import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './screens/gear';
+import { landingSheet, sailSheet, seaSheet } from './screens/sea';
 import { heirSheet } from './screens/heirs';
 import { postSheet, postsSheet } from './screens/posts';
 import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
@@ -32,6 +33,7 @@ type Layer =
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell }
   | { readonly kind: 'heir'; readonly index: number } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
+  | { readonly kind: 'sea' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'missions' } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
@@ -146,6 +148,28 @@ export class App {
       }
       case 'star': { const r = this.game.promote(a as HeroId); this.did(r, r.ok ? `${HERO[a as HeroId]} now has ${r.star} stars` : undefined); break; }
       case 'skill': { const r = this.game.upgradeSkill(a as HeroId, b as SkillSlot); this.did(r, r.ok ? `The skill is now level ${r.level}` : undefined); break; }
+      case 'sea': this.open({ kind: 'sea' }); break;
+      case 'ship': this.did(this.game.buildShip(a as ShipKind), 'Your harbor begins to build'); break;
+      case 'repair': this.did(this.game.repairShip(Number(a)), 'The ship is as good as new'); break;
+      case 'sail': {
+        const { heroes } = kingdomView(this.game.rules, this.game.document);
+        const chance = (h: HeroId): number => sailQuote(this.game.rules, this.game.document, Number(a), 'coast', h).chance;
+        // The best free captain; the army's own leader and lieutenants only if no one else can go.
+        const best = heroes.filter((h) => h.joined && !h.busy).sort((x, y) => Number(x.leads || x.lieutenant) - Number(y.leads || y.lieutenant) || chance(y.id) - chance(x.id))[0];
+        this.open({ kind: 'sail', ship: Number(a), to: 'coast', captain: best?.id ?? 'bagwis' });
+        break;
+      }
+      case 'sail-to': case 'captain': {
+        const l = this.top();
+        if (l?.kind === 'sail') this.layers[this.layers.length - 1] = name === 'captain' ? { ...l, captain: a as HeroId } : { ...l, to: a as DestinationId };
+        break;
+      }
+      case 'set-sail': if (this.did(this.game.setSail(Number(a), b as DestinationId, c as HeroId), 'The ship is away')) this.layers.pop(); break;
+      case 'land': {
+        const r = this.game.welcomeShip(Number(a));
+        if (this.did(r) && r.ok) this.open({ kind: 'landed', landing: r.landing });
+        break;
+      }
       case 'smithy': this.open({ kind: 'smithy' }); break;
       case 'place': this.open({ kind: 'place', hero: a as HeroId, slot: b as GearSlot }); break;
       case 'item': case 'discard': this.open({ kind: name, item: Number(a) }); break;
@@ -393,6 +417,9 @@ export class App {
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
     else if (top?.kind === 'person') sheet = personSheet(v, top.id);
     else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
+    else if (top?.kind === 'sea') sheet = seaSheet(v);
+    else if (top?.kind === 'sail') sheet = sailSheet(v, top.ship, top.to, top.captain, (h) => sailQuote(game.rules, game.document, top.ship, top.to, h));
+    else if (top?.kind === 'landed') sheet = landingSheet(top.landing);
     else if (top?.kind === 'smithy') sheet = smithySheet(v);
     else if (top?.kind === 'item') sheet = itemSheet(v, top.item);
     else if (top?.kind === 'discard') sheet = discardSheet(v, top.item);

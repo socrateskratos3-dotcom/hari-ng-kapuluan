@@ -9,7 +9,7 @@ export const BLD: Record<GameBuildingId, readonly [name: string, gloss: string, 
   kahuyan: ['Kahuyan', 'woodland', 'Supplies Kahoy for building and training.'],
   minahan: ['Minahan', 'mine', 'Your only steady source of Bakal.'],
   pandayan: ['Pandayan', 'smithy', 'Makes and improves equipment for your heroes.'],
-  pantalan: ['Pantalan', 'harbor', 'Earns Ginto and lets you train Sagwan.'],
+  pantalan: ['Pantalan', 'harbor', 'Earns Ginto, sends ships on voyages, and lets you train Sagwan.'],
   kamalig: ['Kamalig', 'storehouse', 'Stores more, and keeps the kingdom working longer while you are away.'],
   tahanan: ['Tahanan', 'homes', 'Houses your people. More people pay more Ginto.'],
   sanayan: ['Sanayan', 'training ground', 'Trains troops and lets you send a larger army.'],
@@ -107,16 +107,21 @@ export function refusalText(r: Refusal): string {
     case 'HERO_ABSENT': return 'That hero is not free for this post.';
     case 'SEATS_FULL': return 'Every court seat is taken. Call someone back first.';
     case 'ALREADY_POSTED': return 'That hero already holds this post.';
-    case 'COMMANDER_AWAY': return 'Your leader is busy at court. Choose another, or call them back.';
+    case 'COMMANDER_AWAY': return 'Your leader has another duty now. Choose another leader, or bring them back first.';
     case 'NOT_FREE_TO_MEET': return 'She has her own work to do right now.';
     case 'STORY_LOCKED': return 'She is not ready to talk about that yet.';
     case 'NO_HEIR': return 'That is no longer possible for this heir.';
     case 'TOO_YOUNG': return 'This heir is still too young.';
-    case 'HERO_BUSY': return 'That hero already has a duty at court.';
+    case 'HERO_BUSY': return 'That hero already has another duty.';
     case 'LIEUTENANTS_FULL': return `Your army can have ${r.amount} lieutenants.`;
     case 'SWEEP_LOCKED': return 'Win this stage with three stars to sweep it.';
     case 'NO_ATTEMPTS': return 'No repeat rewards left today.';
     case 'NOT_ENOUGH_TOKENS': return 'You do not have enough Panawagan Tokens.';
+    case 'NO_SHIP': return 'That ship cannot do this now.';
+    case 'SHIPYARD_BUSY': return 'Your harbor is already building a ship.';
+    case 'HARBOR_FULL': return `Your harbor can hold ${r.amount} ships.`;
+    case 'VOYAGES_FULL': return 'You cannot have more ships at sea now.';
+    case 'NEEDS_REPAIR': return `Repair this ship first. It needs a condition of ${r.amount} to sail.`;
     case 'NO_ITEM': return 'That item is not available.';
     case 'GEAR_FULL': return `Your store holds ${r.amount} items. Discard one first.`;
     case 'NOT_READY': return 'That is not ready to claim.';
@@ -148,6 +153,8 @@ export const rewardText = (r: { readonly resources: Cost; readonly items: Grante
 
 export function noticeText(n: Notice): string {
   if (n.type === 'chests') return `Yesterday’s mission chests: ${rewardText(n.granted)}`;
+  if (n.type === 'shipReady') return 'Your new ship is ready';
+  if (n.type === 'shipHome') return `${HERO[n.captain]} is home from the sea`;
   if (n.type === 'heirBorn') return 'An heir has come to your family';
   if (n.type === 'heirGrown') return `${n.name ?? 'Your heir'} is now ${{ infant: 'an infant', child: 'a child', youth: 'a youth', adult: 'an adult' }[n.stage]}`;
   if (n.type === 'petition') return 'A petitioner waits in the throne room';

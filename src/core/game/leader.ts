@@ -5,7 +5,7 @@ import type { ActiveSetup, CommandSetup, PassiveSetup } from '../battle/types';
 import { skillEffect } from '../battle/skills';
 import { gearBonus } from './gear';
 import { heroLevel } from './hero-level';
-import { heroJoined, postOf, tutorOf } from './posts';
+import { atSea, heroJoined, postOf, tutorOf } from './posts';
 import type { GameState, Outcome } from './state';
 
 export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup; readonly command?: CommandSetup; readonly passives: readonly PassiveSetup[] }
@@ -34,8 +34,8 @@ export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Comman
   };
 }
 
-/** SYS §13: a hero with a court post, or teaching an heir, cannot go to battle. */
-export const heroBusy = (s: GameState, id: HeroId): boolean => postOf(s, id) !== null || tutorOf(s, id) !== null;
+/** SYS §13: a hero with a court post, or teaching an heir, cannot go to battle; nor can a captain at sea. */
+export const heroBusy = (s: GameState, id: HeroId): boolean => postOf(s, id) !== null || tutorOf(s, id) !== null || atSea(s, id);
 
 export function setLeader<S extends GameState>(rules: GameRules, s: S, id: HeroId): Outcome<S> {
   if (!Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, s, id)) return { ok: false, code: 'HERO_ABSENT' };

@@ -9,7 +9,7 @@ export function buildingSheet(v: KingdomView, id: GameBuildingId): [title: strin
   const b = v.buildings.find((x) => x.id === id);
   if (!b) return ['', ''];
   const [name, gloss, about] = BLD[id];
-  const smithy = id === 'pandayan' && b.level > 0 ? button('Make equipment', 'smithy', { wide: true }) : '';
+  const smithy = b.level === 0 ? '' : id === 'pandayan' ? button('Make equipment', 'smithy', { wide: true }) : id === 'pantalan' ? button('Ships and voyages', 'sea', { wide: true }) : '';
   const head = `<p class="sub">${gloss} · ${b.level > 0 ? `level ${b.level}` : 'not built yet'}</p><p>${about}</p>`;
   if (b.secondsLeft !== null) {
     return [name, `${head}<div class="panel"><div class="row"><b>${b.level > 0 ? `Raising to level ${b.level + 1}` : 'Building'}</b><b class="gold">${clock(b.secondsLeft)}</b></div>
