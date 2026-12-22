@@ -10,7 +10,7 @@ import { button, icon, note } from './components/parts';
 import { morph } from './components/morph';
 import { battleFrames, battleScreen } from './screens/battle';
 import {
-  armyScreen, campaignScreen, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
+  armyScreen, campaignScreen, currentChapter, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
 } from './screens/screens';
 import {
   closingWords, courtScreen, exchangeAt, familyScreen, farewellSheet, heroesScreen, judgeSheet, mealWords, personSheet, talkSheet, verdictSheet, type Farewell, type Heard, type PersonId,
@@ -108,7 +108,9 @@ export class App {
     if (this.layers.length > 0 && !this.guard) { this.guard = true; history.pushState({ open: true }, ''); }
     else if (this.layers.length === 0 && this.guard) { this.guard = false; history.back(); }
   }
-  private home(tab: Tab): void { this.tab = tab; this.layers = []; this.syncHistory(); }
+  /** The chapter map the player chose to look at; null = the one they are in. */
+  private chapter: number | null = null;
+  private home(tab: Tab): void { this.tab = tab; this.chapter = null; this.layers = []; this.syncHistory(); }
 
   private did(r: Refusal | { ok: true }, done?: string): boolean {
     if (!r.ok) this.say(refusalText(r)); else if (done) this.say(done);
@@ -182,7 +184,11 @@ export class App {
       case 'count': this.count = this.step(this.count, a, this.quote().max); break;
       case 'muster': this.did(this.game.train('firstMuster'), '80 troops have joined you'); break;
       case 'train': if (this.did(this.game.train({ bantay: 0, talim: 0, mamamana: 0, sagwan: 0, [this.pick]: this.count }), 'Training has begun')) this.count = 0; break;
-      case 'locked': this.say('Win the stage before this one first.'); break;
+      case 'locked': {
+        const needs = kingdomView(this.game.rules, this.game.document).stages[Number(a) - 1]?.needsKL;
+        this.say(needs ? `Raise Bahay-Hari to level ${needs} to open this chapter` : 'Win the stage before this one first.');
+      } break;
+      case 'chapter': this.chapter = Number(a); break;
       case 'prep': this.prepare(Number(a)); break;
       case 'send': this.send(a as TroopType, b); break;
       case 'form': this.formation = a as FormationId; break;
@@ -231,6 +237,7 @@ export class App {
     this.tab = 'campaign';
     this.layers = [];
     preloadBattle();
+    this.chapter = v.stages[stage - 1]?.chapter ?? null;
     this.open({ kind: 'prep', stage });
   }
   private lead(id: HeroId): void {
@@ -331,7 +338,7 @@ export class App {
     const top = this.top();
     let body: string;
     if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
-    else if (screen === 'results' && this.report) body = resultsScreen(this.report, this.report.result.stage < v.stages.length,
+    else if (screen === 'results' && this.report) body = resultsScreen(this.report, v.stages[this.report.result.stage],
       this.report.reward && !this.report.repeat ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => `${HERO[h.id]} has heard of your victory and joins your court.`).concat((Object.keys(CONSORT) as ConsortId[])
         .filter((id) => v.consorts[id].arrivesAfterStage === this.report?.result.stage).map((id) => `The road is safe again, and ${CONSORT[id].name} has come to your court.`)) : [], v.repeat);
     else if (screen === 'army') {
@@ -341,7 +348,7 @@ export class App {
     } else if (this.tab === 'kingdom') body = kingdomScreen(v);
     else if (this.tab === 'court') body = courtScreen(v);
     else if (this.tab === 'heroes') body = heroesScreen(v);
-    else if (this.tab === 'campaign') body = campaignScreen(v);
+    else if (this.tab === 'campaign') body = campaignScreen(v, this.chapter ?? currentChapter(v));
     else if (this.tab === 'consorts') body = familyScreen(v);
     else {
       const s = game.saveStatus;

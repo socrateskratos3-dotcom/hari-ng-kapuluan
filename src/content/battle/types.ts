@@ -89,7 +89,7 @@ export interface BattleRules {
     readonly bossAttributes: number;
     readonly bossHpBonus: number;
   };
-  /** Chapter 1, Stages 1–5. */
+  /** Chapters 1 and 2, Stages 1–10. */
   readonly stages: readonly StageDef[];
   readonly provisional: ProvisionalAssumptions;
 }

@@ -83,8 +83,10 @@ export function armyCap(rules: GameRules, s: GameState): number {
   // Whole troops only: rounded down (PROVISIONAL - NOT CANON); the small addend absorbs floating-point error.
   return Math.floor(c.base + c.perPamumuno * commanderFor(rules, s, s.leader).attributes.pamumuno + c.perSanayanLevel * buildingLevel(s, 'sanayan') + 1e-9);
 }
-export const stageUnlocked = (s: GameState, stage: number): boolean =>
-  stage >= 1 && stage <= s.stageStars.length && (stage === 1 || (s.stageStars[stage - 2] ?? 0) > 0);
+/** SYS §17: Kingdom Level a stage's chapter needs. */
+export const stageKL = (rules: GameRules, stage: number): number => rules.battle.stages.find((d) => d.stage === stage)?.kingdomLevel ?? Infinity;
+export const stageUnlocked = (rules: GameRules, s: GameState, stage: number): boolean =>
+  kingdomLevel(s) >= stageKL(rules, stage) && stage >= 1 && stage <= s.stageStars.length && (stage === 1 || (s.stageStars[stage - 2] ?? 0) > 0);
 
 export interface StageReward { readonly resources: Cost; readonly aralSmall: number; readonly panawagan: number; readonly heroXp: number }
 /** SYS §17 first-clear reward and SYS §10 hero XP (equipment is not built yet). */
@@ -116,7 +118,8 @@ export interface BattleReport { readonly result: BattleResult; readonly leader: 
   readonly party: readonly { readonly id: HeroId; readonly before: number; readonly after: number }[] }
 
 export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder): Refusal | undefined {
-  if (!Number.isInteger(o.stage) || !stageUnlocked(s, o.stage)) return { ok: false, code: 'STAGE_LOCKED' };
+  if (kingdomLevel(s) < stageKL(rules, o.stage) && stageKL(rules, o.stage) < Infinity) return { ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: stageKL(rules, o.stage) };
+  if (!Number.isInteger(o.stage) || !stageUnlocked(rules, s, o.stage)) return { ok: false, code: 'STAGE_LOCKED' };
   if (heroBusy(s, s.leader)) return { ok: false, code: 'COMMANDER_AWAY' }; // SYS §13: stationed heroes cannot join
   const kl = Object.hasOwn(rules.formationUnlockKL, o.formation) ? rules.formationUnlockKL[o.formation] : Infinity;
   if (kingdomLevel(s) < kl) return { ok: false, code: 'FORMATION_LOCKED', amount: kl };

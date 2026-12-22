@@ -2,7 +2,7 @@ import type { BattleReport, TroopCounts, TroopType } from '../../application';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, icon, troopArt } from '../components/parts';
 import { painting } from '../art';
-import { BOSS, HERO, SKILL, TRP, num } from '../text';
+import { BOSS, HERO, chapterOf, SKILL, TRP, num } from '../text';
 
 type Side = 'player' | 'enemy';
 interface Frame {
@@ -12,6 +12,7 @@ interface Frame {
 
 /** Turns the finished battle's event log into display frames. It shows the result; it never computes one. */
 export function battleFrames(r: BattleReport): Frame[] {
+  const foe = chapterOf(r.result.stage);
   const frames: Frame[] = [];
   let f: Frame | undefined;
   const push = (n: Partial<Frame> & { ms: number }): void => {
@@ -23,7 +24,7 @@ export function battleFrames(r: BattleReport): Frame[] {
     if (e.type === 'battle_start') {
       f = {
         round: 0, troops: { player: e.player.troops, enemy: e.enemy.troops }, hp: { player: e.player.hpPct, enemy: e.enemy.hpPct },
-        line: 'The armies meet at the river.', skill: null, by: 'player', hit: null, winner: null, lost: 0, ms: 1500,
+        line: foe.meet, skill: null, by: 'player', hit: null, winner: null, lost: 0, ms: 1500,
       };
       frames.push(f);
     } else if (e.type === 'round_start') push({ round: e.round, line: `Round ${e.round}`, ms: 350 });
@@ -33,9 +34,9 @@ export function battleFrames(r: BattleReport): Frame[] {
       const lost = troopTotal(e.losses);
       push({
         hit, lost, troops: { ...f.troops, [hit]: e.targetRemaining }, hp: { ...f.hp, [hit]: e.targetHpPct }, ms: 900,
-        line: e.side === 'player' ? `Your army strikes. ${lost} enemies fall.` : `The bandits strike. ${lost} of yours fall.`,
+        line: e.side === 'player' ? `Your army strikes. ${lost} enemies fall.` : `The ${foe.they} strike. ${lost} of yours fall.`,
       });
-    } else if (e.type === 'battle_end') push({ winner: e.winner, line: r.result.reason === 'elimination' ? (e.winner === 'player' ? 'No bandits are left standing. You win.' : 'None of your troops are left standing.') : e.winner === 'player' ? 'The bandits break and run.' : 'Your army falls back.', ms: 1500 });
+    } else if (e.type === 'battle_end') push({ winner: e.winner, line: r.result.reason === 'elimination' ? (e.winner === 'player' ? `No ${foe.they} are left standing. You win.` : 'None of your troops are left standing.') : e.winner === 'player' ? `The ${foe.they} break and run.` : 'Your army falls back.', ms: 1500 });
   }
   return frames;
 }
@@ -63,7 +64,7 @@ export function battleScreen(r: BattleReport, frame: Frame, speed: number): stri
     : frame.hit === s ? ' hit' : frame.hit ? ' strike' : '');
   const side = (s: Side): string => `<div class="side ${s}${mood(s)}">${TROOP_TYPES.map((t) => group(s, t)).join('')}${frame.hit === s && frame.lost > 0 ? `<strong class="loss">−${frame.lost}</strong>` : ''}</div>`;
   return `<div class="battle" style="--spd:${speed}"><div class="vs"><div><b class="lead">${painting(r.leader)}<span>Dalisay<small>${HERO[r.leader]}</small></span></b>${bar(frame.hp.player, 'Your strength')}<small>${num(troopTotal(frame.troops.player))} troops</small></div>
-    <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b class="lead">${boss ? `<span>${boss.name}<small>${boss.role}</small></span>${painting(boss.art)}` : 'River bandits'}</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${num(troopTotal(frame.troops.enemy))} troops</small></div></div>
+    <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b class="lead">${boss ? `<span>${boss.name}<small>${boss.role}</small></span>${painting(boss.art)}` : chapterOf(r.result.stage).foe}</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${num(troopTotal(frame.troops.enemy))} troops</small></div></div>
     <div class="field">${side('player')}${side('enemy')}${frame.skill ? `<div class="banner">${painting(frame.by === 'enemy' && boss ? boss.art : r.leader)}<b>${frame.skill}</b></div>` : ''}</div>
     <p class="line" role="status">${frame.line}</p><div class="ctl"><div class="speeds" role="group" aria-label="Speed">${[1, 2, 4].map((x) => `<button type="button" data-act="speed:${x}" aria-pressed="${x === speed}">${x}×</button>`).join('')}</div>${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
 }

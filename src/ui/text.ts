@@ -124,8 +124,8 @@ export function noticeText(n: Notice): string {
   return n.type === 'trained' ? `${n.count} troops finished training` : `${n.count} wounded are ready again`;
 }
 
-/** Boss commanders by stage. Bible §19 names only the role; PROVISIONAL - NOT CANON: Baha's name and words. */
-export const BOSS: Readonly<Record<number, { readonly art: 'baha'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
+/** Boss commanders by stage. Bible §19 names only the role; PROVISIONAL - NOT CANON: their names and words. */
+export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
   5: {
     art: 'baha', name: 'Baha', role: 'Flood-bandit chief',
     alt: 'Baha, a scarred man with long wet hair and a red headcloth, leaning on a carved paddle before his fort in the rain',
@@ -133,9 +133,47 @@ export const BOSS: Readonly<Record<number, { readonly art: 'baha'; readonly name
     skill: 'Baha strikes like a flood. Your guard breaks.',
     beaten: 'Baha lays down his paddle. “I waited years for a king to come,” he says. “I had stopped waiting.” He opens the gate, and the stolen rice goes back down the river.',
   },
+  10: {
+    art: 'silim', name: 'Silim', role: 'Black-sail captain',
+    alt: 'Silim, a woman with a white streak in her windblown hair, in dark woven armor, holding a rope on the deck of her warboat at dusk',
+    before: 'You counted my boats. Good. Did you count the ones behind you? Go home, little river. The sea is already sold.',
+    skill: 'Silim turns her sails and is gone. Your blows meet empty water.',
+    beaten: 'Silim unties the black pearl from her neck and puts it in your hand. “This was my pay,” she says. “He pays all of us, from every shore. He never fights. He keeps accounts. When you find him, ask him what I was worth.”',
+  },
 };
 /** The same skills when a boss uses them. */
 export const BOSS_SKILL: Record<ActiveSkillId, (pct: number) => string> = {
   sugod: (n) => `the enemy attacks ${n}% harder`, tuso: (n) => `your attacks are ${n}% weaker`,
   daluyong: (n) => `your defense is ${n}% lower`, hasik: (n) => `the enemy defends ${n}% better`,
+};
+
+/** Who the player fights in each chapter, and the chapter's title (Bible §19). */
+export const CHAPTER = [
+  { title: 'Paglalatag', gloss: 'the founding', foe: 'River bandits', they: 'bandits', meet: 'The armies meet at the river.', safe: 'the river is safe' },
+  { title: 'Limang Tubig', gloss: 'the five waters', foe: 'Black-sail raiders', they: 'raiders', meet: 'The armies meet on the shore.', safe: 'the strait is open' },
+] as const;
+export const chapterOf = (stage: number) => CHAPTER[stage > 5 ? 1 : 0];
+
+/** Chapter 2: the king meets each of the five regions (Bible §6, §19). PROVISIONAL - NOT CANON: the scenes and words. */
+export const STORY: Readonly<Record<number, { readonly before: string; readonly after: string }>> = {
+  6: {
+    before: 'A trader from the Ilaya Confederacy shows you an empty ledger. Three boats left your harbor this month, and black sails met all three.',
+    after: 'The Ilaya trader writes your name in the ledger, in the column for debts. “Ours,” she explains. “We pay those.”',
+  },
+  7: {
+    before: 'A warboat of the Dagat-Pulo League lies broken on an islet. Its crew has held the beach for two days. They have not asked for help.',
+    after: 'The Dagat-Pulo captain looks at your troops, then at his boat. “We had them tired for you,” he says. Then he laughs, and shares the last of his water.',
+  },
+  8: {
+    before: 'A village on stilts flies the green cloth of Tabid, the sea house of the Three Sultanates. The raiders want its boats by nightfall.',
+    after: 'The village elder receives you formally, with every title you own and two that you do not. The other two houses will hear of this, she says, and they will argue about it for a month.',
+  },
+  9: {
+    before: 'In the raiders’ cove lie bales of cloth from the Amihan Coast. Each took a weaver one season. The raiders are using them as tents.',
+    after: 'The Amihan weavers count the bales and find one more than was stolen. They fold it and give it to you. It would be rude to ask how they knew your colors.',
+  },
+  10: {
+    before: 'An elder has walked down from the Hagdanan hills to see the sea for the first time. The rice in that fort is from her terraces. She will watch how you take it back.',
+    after: 'The elder from Hagdanan looks at the rice, and at you. “You did not keep any,” she says. She sounds surprised, and a little less suspicious.',
+  },
 };

@@ -52,13 +52,18 @@ export const BATTLE_RULES: BattleRules = {
     bossAttributes: 1.3, // Boss: attributes ×1.3, HP ×1.25
     bossHpBonus: 0.25,
   },
-  stages: [ // SYS §18 table, Chapter 1
+  stages: [ // SYS §18 table, Chapters 1 and 2
     { stage: 1, chapter: 1, kingdomLevel: 1, enemyTroops: 75, strength: 1.0, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
     { stage: 2, chapter: 1, kingdomLevel: 1, enemyTroops: 165, strength: 1.05, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
     { stage: 3, chapter: 1, kingdomLevel: 1, enemyTroops: 182, strength: 1.1, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
     { stage: 4, chapter: 1, kingdomLevel: 1, enemyTroops: 200, strength: 1.15, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
-    // The boss skill is unspecified in SYS §18. PROVISIONAL - NOT CANON: Daluyong, level 1, scale 1.
+    // The boss skill is unspecified in SYS §18. PROVISIONAL - NOT CANON: Daluyong and Tuso, level 1, scale 1.
     { stage: 5, chapter: 1, kingdomLevel: 1, enemyTroops: 220, strength: 1.2, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 }, boss: { skill: 'daluyong', level: 1, rarityScale: 1 } },
+    { stage: 6, chapter: 2, kingdomLevel: 3, enemyTroops: 242, strength: 1.25, mix: { bantay: 15, talim: 35, mamamana: 30, sagwan: 20 } },
+    { stage: 7, chapter: 2, kingdomLevel: 3, enemyTroops: 266, strength: 1.3, mix: { bantay: 15, talim: 35, mamamana: 30, sagwan: 20 } },
+    { stage: 8, chapter: 2, kingdomLevel: 3, enemyTroops: 292, strength: 1.35, mix: { bantay: 15, talim: 35, mamamana: 30, sagwan: 20 } },
+    { stage: 9, chapter: 2, kingdomLevel: 3, enemyTroops: 322, strength: 1.4, mix: { bantay: 15, talim: 35, mamamana: 30, sagwan: 20 } },
+    { stage: 10, chapter: 2, kingdomLevel: 3, enemyTroops: 354, strength: 1.45, mix: { bantay: 15, talim: 35, mamamana: 30, sagwan: 20 }, boss: { skill: 'tuso', level: 1, rarityScale: 1 } },
   ],
   provisional: { // PROVISIONAL — NOT CANON
     prng: 'mulberry32',

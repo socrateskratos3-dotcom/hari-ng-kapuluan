@@ -25,10 +25,14 @@ export const levels = (d: SaveDocument, b: Partial<SaveDocument['economy']['buil
   ...d, facilities: { ...d.facilities, sanayan }, economy: { ...d.economy, buildings: { ...d.economy.buildings, ...b } },
 });
 
+/** Best stars of every stage, given those of the first few. */
+export const won = (...stars: number[]): number[] => G.battle.stages.map((_, i) => stars[i] ?? 0);
+
 /** Upgrades a raw document written by an older version. */
 export function upgrade(raw: object, from: number): unknown {
   const { stageStars } = raw as { stageStars?: readonly number[] };
-  const old = from < 12 && stageStars ? { ...raw, stageStars: stageStars.slice(0, 4) } : raw; // Stage 5 came with v12
+  // Stage 5 came with v12, Stages 6-10 with v13.
+  const old = from < 13 && stageStars ? { ...raw, stageStars: stageStars.slice(0, from < 12 ? 4 : 5) } : raw;
   return migrateDocument({ ...old, schemaVersion: from }, from, SAVE_SCHEMA_VERSION, migrationsFor(G, TZ));
 }
 

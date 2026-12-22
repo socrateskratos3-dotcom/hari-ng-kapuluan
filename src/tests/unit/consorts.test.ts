@@ -4,7 +4,7 @@ import { kingdomView } from '../../application/view';
 import type { Scene } from '../../content/court/consorts';
 import { meet, productionBonuses, shareMeal, type Bond, type Outcome } from '../../core/index';
 import { CONSORT } from '../../ui/consort-text';
-import { G, T0, fresh, harness, rich, upgrade } from '../fixtures/game';
+import { G, T0, fresh, harness, rich, upgrade, won } from '../fixtures/game';
 
 const H = 3_600_000;
 const HIYAS = G.consorts.people.hiyas;
@@ -30,7 +30,7 @@ describe('meetings', () => {
   });
   it('later scenes wait for a victory, judgments or trust', () => {
     expect(code(meet(G, at({ scenes: 1 }), 'hiyas', 'river', [0, 0], T0))).toBe('STORY_LOCKED');
-    expect(code(meet(G, at({ scenes: 1 }, { stageStars: [1, 1, 0, 0, 0] }), 'hiyas', 'river', [0, 0], T0))).toBe('ok');
+    expect(code(meet(G, at({ scenes: 1 }, { stageStars: won(1, 1) }), 'hiyas', 'river', [0, 0], T0))).toBe('ok');
     expect(code(meet(G, at({ scenes: 2 }), 'hiyas', 'hall', [0, 0], T0))).toBe('STORY_LOCKED');
     expect(code(meet(G, at({ scenes: 2 }, { court: { ...fresh().court, judged: 3 } }), 'hiyas', 'hall', [0, 2], T0))).toBe('ok');
     expect(code(meet(G, at({ scenes: 3, trust: 11 }), 'hiyas', 'pearl', [0, 0], T0))).toBe('STORY_LOCKED');
@@ -106,15 +106,15 @@ describe('content and saves', () => {
 describe('Ligaya', () => {
   const come = (b: Partial<Bond> = {}): SaveDocument => {
     const d = rich(fresh());
-    return { ...d, stageStars: [1, 1, 0, 0, 0], court: { ...d.court, judged: 5 }, consorts: { ...d.consorts, ligaya: { ...d.consorts.ligaya, ...b } } };
+    return { ...d, stageStars: won(1, 1), court: { ...d.court, judged: 5 }, consorts: { ...d.consorts, ligaya: { ...d.consorts.ligaya, ...b } } };
   };
   it('comes to court after Stage 2, and cannot be met before', () => {
-    const early = { ...come(), stageStars: [3, 0, 0, 0, 0] };
+    const early = { ...come(), stageStars: won(3) };
     expect(kingdomView(G, early).consorts.ligaya).toMatchObject({ arrived: false, arrivesAfterStage: 2 });
     expect(code(meet(G, early, 'ligaya', 'shade', [0, 0, 0], T0))).toBe('STORY_LOCKED');
     expect(code(shareMeal(G, early, 'ligaya', T0))).toBe('STORY_LOCKED');
     expect(kingdomView(G, come()).consorts.ligaya.arrived).toBe(true);
-    expect(() => parseSaveDocument({ ...come({ trust: 5 }), stageStars: [3, 0, 0, 0, 0] }, G)).toThrow();
+    expect(() => parseSaveDocument({ ...come({ trust: 5 }), stageStars: won(3) }, G)).toThrow();
   });
   it('has a story that can be played to its end, apart from the one with Hiyas', () => {
     let d = come();

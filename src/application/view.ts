@@ -96,7 +96,11 @@ export interface KingdomView {
     readonly nextSeconds: number | null;
     readonly petition: { readonly id: PetitionId; readonly options: readonly (JudgmentOption & { readonly refusal: Refusal | null })[] } | null;
   };
-  readonly stages: readonly { readonly stage: number; readonly stars: number; readonly unlocked: boolean }[];
+  readonly stages: readonly {
+    readonly stage: number; readonly chapter: number; readonly stars: number; readonly unlocked: boolean;
+    /** Kingdom Level the chapter still needs; null = high enough. */
+    readonly needsKL: number | null;
+  }[];
   /** UI §22: warn before spending the last Bakal while the Minahan cannot be built yet. */
   readonly bakalReserve: number;
 }
@@ -231,7 +235,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       firstMuster: d.flags.firstMusterUsed ? null : { troops: muster, cost: trainingCost(rules, muster) },
     },
     inventory: d.inventory,
-    stages: d.stageStars.map((stars, i) => ({ stage: i + 1, stars, unlocked: stageUnlocked(d, i + 1) })),
+    stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL }) => ({ stage, chapter, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
     bakalReserve: kl === 1 && d.economy.buildings.minahan === 0 && d.builder?.building !== 'bahayHari'
       ? upgradeCost(rules, 'bahayHari', 2).bakal ?? 0 : 0,
   };

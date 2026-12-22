@@ -3,10 +3,10 @@ import { parseSaveDocument, type SaveDocument } from '../../application/save-doc
 import { kingdomView, prepView } from '../../application/view';
 import { appoint, armyCap, checkBattle, commanderFor, fightStage, setLeader, xpAt, type Outcome } from '../../core/index';
 import { BAGWIS_ACTIVE, BAGWIS_ATTRIBUTES } from '../fixtures/battle';
-import { G, T0, army, fresh, harness, levels, upgrade, withTroops } from '../fixtures/game';
+import { G, T0, army, fresh, harness, levels, upgrade, withTroops, won } from '../fixtures/game';
 
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
-const d: SaveDocument = { ...withTroops(levels(fresh(), { bahayHari: 2 }, 1), army(60, 60)), stageStars: [1, 1, 1, 0, 0] };
+const d: SaveDocument = { ...withTroops(levels(fresh(), { bahayHari: 2 }, 1), army(60, 60)), stageStars: won(1, 1, 1) };
 const order = { stage: 1, troops: army(60, 60), formation: 'hanay' as const };
 
 describe('army leader', () => {
@@ -53,7 +53,7 @@ describe('army leader', () => {
     expect(left(G, army(200))).toBe(left(without, army(200)));
   });
   it('must have joined and be free, and a busy leader can be replaced', () => {
-    expect(setLeader(G, { ...d, stageStars: [1, 0, 0, 0, 0] }, 'habagat')).toMatchObject({ code: 'HERO_ABSENT' });
+    expect(setLeader(G, { ...d, stageStars: won(1) }, 'habagat')).toMatchObject({ code: 'HERO_ABSENT' });
     expect(setLeader(G, d, 'toString' as never)).toMatchObject({ code: 'HERO_ABSENT' });
     const posted = ok(appoint(G, d, 'sanayan', 'bagwis', T0));
     expect(checkBattle(G, posted, order)).toMatchObject({ code: 'COMMANDER_AWAY' });

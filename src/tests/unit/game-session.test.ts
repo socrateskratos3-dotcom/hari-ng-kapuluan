@@ -5,7 +5,7 @@ import { kingdomView, prepView, suggestedArmy, trainQuote } from '../../applicat
 import { NO_BONUSES } from '../../core/index';
 import { MemoryBlobStore } from '../../infrastructure/persistence/memory-blob-store';
 import { WebCryptoHasher } from '../../infrastructure/persistence/sha256-hasher';
-import { G, T0, army, fresh, harness, levels, repo, rich, withTroops } from '../fixtures/game';
+import { G, T0, army, fresh, harness, levels, repo, rich, withTroops, won } from '../fixtures/game';
 
 const MIN = 60_000;
 const H = 60 * MIN;
@@ -43,7 +43,7 @@ describe('save schema v2', () => {
   it('round-trips and rejects inconsistent documents', () => {
     expect(parseSaveDocument(JSON.parse(JSON.stringify(ok)), G)).toEqual(ok);
     const bad: object[] = [
-      { stageStars: [0, 3, 0, 0, 0] }, { stageStars: [1] }, { stageStars: [4, 0, 0, 0, 0] }, { army: { available: army(4), wounded: [] } },
+      { stageStars: won(0, 3) }, { stageStars: [1] }, { stageStars: won(4) }, { army: { available: army(4), wounded: [] } },
       { army: { available: army(-1), wounded: [] } }, { facilities: { sanayan: 11, pandayan: 0 } }, { battleSeed: 2 ** 33 },
       { builder: { building: 'toString', toLevel: 1, startUtcMs: 1, endUtcMs: 1, paid: {} } },
       { builder: { building: 'palayan', toLevel: 9, startUtcMs: 1, endUtcMs: 1, paid: {} } },
@@ -63,7 +63,7 @@ describe('save schema v2', () => {
     const r = await repo(store).load();
     if (r.status !== 'loaded') throw new Error(r.status);
     expect(r.document.economy.resources.palay).toBe(777);
-    expect(r.document.stageStars).toEqual([0, 0, 0, 0, 0]);
+    expect(r.document.stageStars).toEqual(won());
   });
 });
 

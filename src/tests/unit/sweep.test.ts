@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView, prepView } from '../../application/view';
 import { dayIndexAt, fightStage, firstClearReward, newSweep, nextResetUtcMs, refreshSweep, repeatReward, sweepStage, type BattleReport, type Outcome } from '../../core/index';
-import { G, T0, TZ, army, fresh, harness, levels, repo, upgrade, withTroops } from '../fixtures/game';
+import { G, T0, TZ, army, fresh, harness, levels, repo, upgrade, withTroops, won } from '../fixtures/game';
 
 const H = 3_600_000;
 const DAY = 24 * H;
-const d: SaveDocument = { ...withTroops(levels(fresh(), { bahayHari: 2, kamalig: 3 }, 1), army(90, 90, 60)), stageStars: [3, 1, 0, 0, 0] };
+const d: SaveDocument = { ...withTroops(levels(fresh(), { bahayHari: 2, kamalig: 3 }, 1), army(90, 90, 60)), stageStars: won(3, 1) };
 const order = { stage: 1, troops: army(90, 90, 60), formation: 'hanay' as const };
 const bank = (n: number, s = d): SaveDocument => ({ ...s, sweep: { ...s.sweep, bank: n } });
 const run = (r: Outcome<SaveDocument, { report: BattleReport }>) => { if (!r.ok) throw new Error(r.code); return r; };
@@ -24,12 +24,12 @@ describe('repeat wins (SYS §17)', () => {
     expect(parseSaveDocument(r.state, G)).toEqual(r.state);
   });
   it('give nothing at 0, but still record stars; first wins never use the allowance', () => {
-    const weak = bank(0, { ...d, stageStars: [1, 0, 0, 0, 0] });
+    const weak = bank(0, { ...d, stageStars: won(1) });
     const r = run(fightStage(G, weak, order, T0));
     expect(r.report).toMatchObject({ repeat: true, reward: null });
     expect(r.state.stageStars[0]).toBe(3);
     expect([r.state.sweep.bank, r.state.heroXp.bagwis, r.state.economy.resources]).toEqual([0, 0, d.economy.resources]);
-    const first = run(fightStage(G, bank(0, { ...d, stageStars: [0, 0, 0, 0, 0] }), order, T0));
+    const first = run(fightStage(G, bank(0, { ...d, stageStars: won() }), order, T0));
     expect(first.report).toMatchObject({ repeat: false, reward: { heroXp: 70 } });
     expect(first.state.sweep.bank).toBe(0);
   });
@@ -104,6 +104,22 @@ describe('saves', () => {
   });
 });
 
+describe('Chapter 2', () => {
+  const at = (kl: number): SaveDocument => ({ ...withTroops(levels(fresh(), { bahayHari: kl }, 1), army(90, 90, 60)), stageStars: won(1, 1, 1, 1, 1) });
+  it('opens at Kingdom Level 3 after Stage 5, and is checked in saves', () => {
+    expect(fightStage(G, at(2), { ...order, stage: 6 }, T0)).toEqual({ ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: 3 });
+    expect(fightStage(G, at(3), { ...order, stage: 6 }, T0).ok).toBe(true);
+    expect(fightStage(G, at(3), { ...order, stage: 7 }, T0)).toMatchObject({ code: 'STAGE_LOCKED' });
+    expect(fightStage(G, at(3), { ...order, stage: 11 }, T0)).toMatchObject({ code: 'STAGE_LOCKED' });
+    expect(kingdomView(G, at(2)).stages[5]).toEqual({ stage: 6, chapter: 2, stars: 0, unlocked: false, needsKL: 3 });
+    expect(() => parseSaveDocument({ ...at(2), stageStars: won(1, 1, 1, 1, 1, 1) }, G)).toThrow();
+  });
+  it('older saves gain it, not yet won', () => {
+    expect((parseSaveDocument(upgrade(at(2), 12), G)).stageStars).toEqual(won(1, 1, 1, 1, 1));
+    expect(firstClearReward(G, 10).panawagan).toBe(10);
+  });
+});
+
 describe('Stage 5', () => {
   it('the boss gives 10 Panawagan Tokens on the first win, and none on a repeat', () => {
     expect(firstClearReward(G, 5)).toMatchObject({ panawagan: 10, resources: { palay: 185, kahoy: 185, ginto: 230 }, aralSmall: 3 });
@@ -113,7 +129,7 @@ describe('Stage 5', () => {
   it('older saves gain it, not yet won', () => {
     const old = { ...d, stageStars: [3, 2, 1, 1] };
     const now = parseSaveDocument(upgrade(old, 11), G);
-    expect(now.stageStars).toEqual([3, 2, 1, 1, 0]);
-    expect(kingdomView(G, now).stages.at(-1)).toEqual({ stage: 5, stars: 0, unlocked: true });
+    expect(now.stageStars).toEqual(won(3, 2, 1, 1));
+    expect(kingdomView(G, now).stages[4]).toMatchObject({ stage: 5, stars: 0, unlocked: true });
   });
 });

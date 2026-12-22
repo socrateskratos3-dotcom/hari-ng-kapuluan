@@ -5,7 +5,7 @@ import {
   type Outcome,
 } from '../../core/index';
 import type { SaveDocument } from '../../application/save-document';
-import { G, T0, army, fresh, levels, rich, withTroops } from '../fixtures/game';
+import { G, T0, army, fresh, levels, rich, withTroops, won } from '../fixtures/game';
 
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
 const code = (r: Outcome<SaveDocument>): string => (r.ok ? 'ok' : r.code);
@@ -112,7 +112,7 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
     expect(r.state.economy.troops).toBe(80 - troopTotal(p.dead));
     expect(r.state.inventory).toEqual({ panawagan: 4, aralSmall: 2 });
     expect(r.state.economy.resources).toMatchObject({ palay: 585, kahoy: 385, ginto: 310 });
-    expect(stageUnlocked(r.state, 2)).toBe(true);
+    expect(stageUnlocked(G, r.state, 2)).toBe(true);
     const again = fightStage(G, withTroops(r.state, army(200)), { ...order, troops: army(200) }, T0);
     if (!again.ok) throw new Error(again.code);
     expect(again.report).toMatchObject({ repeat: true, reward: repeatReward(G, 1) });
@@ -125,7 +125,7 @@ describe('campaign battles (SYS §15, §17; Decisions 18C, 23)', () => {
     if (!r.ok) throw new Error(r.code);
     expect(r.report.result.winner).toBe('enemy');
     expect(r.report.reward).toBeNull();
-    expect(r.state.stageStars).toEqual([0, 0, 0, 0, 0]);
+    expect(r.state.stageStars).toEqual(won());
     expect(r.state.economy.resources).toEqual(ready.economy.resources);
   });
   it('wounded return exactly 20 minutes later and eat meanwhile', () => {

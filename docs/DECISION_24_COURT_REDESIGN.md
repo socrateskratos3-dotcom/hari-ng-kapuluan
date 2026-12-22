@@ -75,6 +75,8 @@ Second consort (the user answered "yes"): Ligaya, 28, water-keeper from the Hagd
 
 Stage 5 and the first boss (the user answered "yes" to more campaign stages; extends Decision 18C, which stopped at Stage 4). Built from SYS §17-18 and Bible §19: 220 troops, strength 1.20, attributes x1.3, HP x1.25, one Active skill, 10 Panawagan Tokens on the first win. **PROVISIONAL — NOT CANON:** the skill (Daluyong, level 1, scale 1), the chief's name Baha, his look and his words. The Dakila equipment drop waits for equipment. On the map the boss has the fort, and Stage 4 moved to the landing below it. Save format v12.
 
+Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS §17-18 and Bible §19: Kingdom Level 3 gate, troops, strength, mix 15/35/30/20, boss multipliers, 10 tokens. Each stage tells of meeting one of the five regions. **PROVISIONAL — NOT CANON:** the captain's name Silim, her look and words; her skill (Tuso, level 1, scale 1); the five short scenes, which need cultural review. Not built: choosing the first alliance (needs Diplomacy). Measured: the boss needs about Kingdom Level 5 with level 9-12 heroes, as in Decision 3. Save format v13.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.
