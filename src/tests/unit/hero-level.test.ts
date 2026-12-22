@@ -65,18 +65,18 @@ describe('battle XP', () => {
     const first = fightStage(G, { ...d, stageStars: won() }, win, T0);
     if (!first.ok) throw new Error(first.code);
     expect(first.report).toMatchObject({ leader: 'bagwis', reward: { heroXp: 70 }, party: [{ id: 'bagwis', before: 1, after: 2 }] });
-    expect(first.state.heroXp).toEqual({ bagwis: 70, lapuLapu: 0, marikit: 0, habagat: 0 });
+    expect(first.state.heroXp).toMatchObject({ bagwis: 70, lapuLapu: 0, marikit: 0, habagat: 0 });
     const again = fightStage(G, d, win, T0);
     if (!again.ok) throw new Error(again.code);
     expect(again.report).toMatchObject({ repeat: true, reward: { heroXp: 17.5 }, party: [{ id: 'bagwis', before: 1, after: 1 }] });
-    expect(again.state.heroXp).toEqual({ ...d.heroXp, bagwis: 17.5 });
+    expect(again.state.heroXp).toMatchObject({ ...d.heroXp, bagwis: 17.5 });
   });
 });
 
 describe('saves', () => {
   it('older saves give the leader the XP of stages already won', () => {
     const { heroXp: _xp, ...old } = { ...d, leader: 'marikit' as const, stageStars: won(3, 1) };
-    expect(parseSaveDocument(upgrade(old, 7), G).heroXp).toEqual({ bagwis: 0, lapuLapu: 0, marikit: 70 + 90, habagat: 0 });
+    expect(parseSaveDocument(upgrade(old, 7), G).heroXp).toMatchObject({ bagwis: 0, lapuLapu: 0, marikit: 70 + 90, habagat: 0 });
   });
   it('checks XP on load and keeps it', async () => {
     for (const heroXp of [undefined, {}, { ...d.heroXp, bagwis: -1 }, { ...d.heroXp, bagwis: 1.3 }, { ...d.heroXp, habagat: 10 }, { ...d.heroXp, x: 0 }]) {

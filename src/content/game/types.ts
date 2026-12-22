@@ -1,5 +1,5 @@
 // Data definitions only (no logic). Values and sources are in ./rules.ts.
-import type { HeroRules } from '../heroes/roster';
+import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
 import type { HeirRules } from '../court/heirs';
 import type { CourtRules } from '../court/types';
@@ -67,4 +67,10 @@ export interface GameRules {
     readonly resources: number; readonly heroXp: number;
   };
   readonly startPanawagan: number;
+  readonly summon: {
+    readonly rates: Readonly<Record<HeroRarity, number>>;
+    /** The latest summon that brings a Dakila or better, and an Alamat. */
+    readonly dakilaPity: number; readonly alamatPity: number;
+    readonly choiceAfter: number; readonly duplicateFragments: number; readonly maxAtOnce: number;
+  };
 }

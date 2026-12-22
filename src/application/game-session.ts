@@ -5,7 +5,7 @@ import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshSweep, sweepStage, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshSweep, sweepStage, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -194,6 +194,8 @@ export class GameSession {
   nameHeir(heir: number, name: string): Refusal | { ok: true } { return this.commit((s) => nameHeir(this.d.rules, s, heir, name)); }
   setTutor(heir: number, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s, now) => setTutor(this.d.rules, s, heir, hero, now)); }
   setLeader(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => setLeader(this.d.rules, s, hero)); }
+  summon(count: number): Refusal | { ok: true; called: readonly Called[] } { return this.commit((s) => summonHeroes(this.d.rules, s, count)); }
+  chooseHero(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => chooseHero(this.d.rules, s, hero)); }
   useAral(hero: HeroId, count: number): Refusal | { ok: true; level: number } { return this.commit((s) => useAral(this.d.rules, s, hero, count)); }
   setRole(heir: number, role: HeirRole | null): Refusal | { ok: true } { return this.commit((s, now) => setRole(this.d.rules, s, heir, role, now)); }
 

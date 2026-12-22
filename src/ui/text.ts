@@ -23,7 +23,8 @@ export const FRM: Record<FormationId, readonly [name: string, gloss: string]> = 
   hanay: ['Hanay', 'line'], pader: ['Pader', 'wall'], sibat: ['Sibat', 'spear'],
 };
 
-export const HERO: Record<HeroId, string> = { bagwis: 'Bagwis', lapuLapu: 'Lapu-Lapu', marikit: 'Marikit', habagat: 'Habagat' };
+export const HERO: Record<HeroId, string> = { bagwis: 'Bagwis', lapuLapu: 'Lapu-Lapu', marikit: 'Marikit', habagat: 'Habagat',
+  alon: 'Alon', lagud: 'Lagud', sulayman: 'Rajah Sulayman', lakandula: 'Lakandula', gabriela: 'Gabriela Silang', kudarat: 'Sultan Kudarat' };
 export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = {
   mandirigma: ['Mandirigma', 'warrior'], mandaragat: ['Mandaragat', 'navigator'], babaylan: ['Babaylan', 'healer'],
   panday: ['Panday', 'smith'], pantas: ['Pantas', 'sage'],
@@ -105,6 +106,8 @@ export function refusalText(r: Refusal): string {
     case 'LIEUTENANTS_FULL': return `Your army can have ${r.amount} lieutenants.`;
     case 'SWEEP_LOCKED': return 'Win this stage with three stars to sweep it.';
     case 'NO_ATTEMPTS': return 'No repeat rewards left today.';
+    case 'NOT_ENOUGH_TOKENS': return 'You do not have enough Panawagan Tokens.';
+    case 'CHOICE_LOCKED': return 'That choice is not open now.';
     case 'HERO_AT_CAP': return `Heroes can reach level ${r.amount} at most until Bahay-Hari is upgraded.`;
     case 'NOT_ENOUGH_ARAL': return 'You do not have enough Small Aral.';
     case 'ROLE_TAKEN': return 'Another heir already has this role.';

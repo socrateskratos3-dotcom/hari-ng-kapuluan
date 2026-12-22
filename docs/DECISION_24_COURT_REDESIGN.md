@@ -77,6 +77,14 @@ Stage 5 and the first boss (the user answered "yes" to more campaign stages; ext
 
 Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS §17-18 and Bible §19: Kingdom Level 3 gate, troops, strength, mix 15/35/30/20, boss multipliers, 10 tokens. Each stage tells of meeting one of the five regions. **PROVISIONAL — NOT CANON:** the captain's name Silim, her look and words; her skill (Tuso, level 1, scale 1); the five short scenes, which need cultural review. Not built: choosing the first alliance (needs Diplomacy). Measured: the boss needs about Kingdom Level 5 with level 9-12 heroes, as in Decision 3. Save format v13.
 
+### Summoned heroes and Panawagan (PROVISIONAL — NOT CANON where marked)
+
+- Six heroes join only by summoning: Alon and Lagud (Bible §14), Rajah Sulayman, Lakandula, Gabriela Silang and Sultan Kudarat (§2).
+- From SYS §8: one token per summon, 60/28/10/2%, Dakila or better within 20, Alamat within 80, one free choice after 120, 10 Alaala Fragments for a copy. No paid summons.
+- PROVISIONAL: the classes and rarities of the four historical heroes; story heroes (Bagwis, Lapu-Lapu, Marikit, Habagat) are not in the summoning pool; up to 10 summons at once; Fragments have no use until hero stars are built; the 5 Ruler XP per summon waits for Ruler Level.
+- Summons use their own saved seed, so reloading cannot change the result. Save version 14.
+- Historical heroes show their record apart from what is imagined, use only their own title, never speak invented words, and are never consorts. The history texts and portraits need consultant review before public release, above all Sultan Kudarat.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Proposed: four.

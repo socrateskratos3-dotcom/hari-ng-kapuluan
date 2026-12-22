@@ -52,4 +52,5 @@ export const GAME_RULES: GameRules = {
   heroXp: { curve: [40, 1.5], maxLevel: 50, levelsPerKL: 5, aralSmall: 100, firstClear: [50, 20] }, // SYS §10
   repeat: { perDay: 10, bankMax: 20, resetHour: 4, resources: 0.4, heroXp: 0.25 }, // SYS §17, §27
   startPanawagan: 3, // SYS §4
+  summon: { rates: { karaniwan: 0.6, bihira: 0.28, dakila: 0.1, alamat: 0.02 }, dakilaPity: 20, alamatPity: 80, choiceAfter: 120, duplicateFragments: 10, maxAtOnce: 10 }, // SYS §8
 };

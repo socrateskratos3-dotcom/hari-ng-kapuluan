@@ -2,13 +2,14 @@
 import type { ActiveSkillId, Attributes, PassiveSkillId } from '../battle/types';
 import type { GameBuildingId } from '../game/types';
 
-export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat';
+export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat';
+export type HeroRarity = 'karaniwan' | 'bihira' | 'dakila' | 'alamat';
 export type HeroClass = 'mandirigma' | 'mandaragat' | 'babaylan' | 'panday' | 'pantas';
 export interface HeroDef {
   readonly heroClass: HeroClass;
-  readonly rarity: 'karaniwan' | 'bihira' | 'dakila' | 'alamat';
-  /** Joins on the first win of this stage; 0 = from the start. */
-  readonly joinsAfterStage: number;
+  readonly rarity: HeroRarity;
+  /** Joins on the first win of this stage; 0 = from the start; null = only by summoning. */
+  readonly joinsAfterStage: number | null;
 }
 export type PostBonus = 'palay' | 'kahoy' | 'bakal' | 'ginto' | 'dangal' | 'tahananTax' | 'trainingTime';
 export interface HeroRules {
@@ -43,6 +44,13 @@ export const HERO_RULES: HeroRules = {
     marikit: { heroClass: 'pantas', rarity: 'bihira', joinsAfterStage: 1 }, // Bible §14 H02, SYS §8
     // Bible §14 H06. PROVISIONAL - NOT CANON: joins after Stage 3 (SYS §8: summons or a Guest Hero, not built yet).
     habagat: { heroClass: 'mandaragat', rarity: 'bihira', joinsAfterStage: 3 },
+    alon: { heroClass: 'mandaragat', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H05
+    lagud: { heroClass: 'panday', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H09
+    // Decision 24 §2 heroes, approved by the user. PROVISIONAL - NOT CANON: their classes and rarities.
+    sulayman: { heroClass: 'mandirigma', rarity: 'bihira', joinsAfterStage: null },
+    lakandula: { heroClass: 'pantas', rarity: 'dakila', joinsAfterStage: null },
+    gabriela: { heroClass: 'mandirigma', rarity: 'dakila', joinsAfterStage: null },
+    kudarat: { heroClass: 'pantas', rarity: 'alamat', joinsAfterStage: null },
   },
   firstLeader: 'bagwis',
   attributes: { // SYS §9

@@ -1,11 +1,12 @@
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type BattleReport, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type BattleReport, type Called, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
 import { preloadBattle } from './art';
+import { calledSheet, summonSheet } from './screens/summon';
 import { button, icon, note } from './components/parts';
 import { morph } from './components/morph';
 import { battleFrames, battleScreen } from './screens/battle';
@@ -29,6 +30,7 @@ type Layer =
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell }
   | { readonly kind: 'heir'; readonly index: number } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
+  | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
@@ -139,6 +141,13 @@ export class App {
         this.did(r, r.ok ? `${HERO[a as HeroId]} is now level ${r.level}` : undefined);
         break;
       }
+      case 'summons': if (this.top()?.kind === 'called') this.layers.pop(); if (this.top()?.kind !== 'summon') this.open({ kind: 'summon' }); break;
+      case 'summon': {
+        const r = this.game.summon(Number(a));
+        if (this.did(r) && r.ok) this.open({ kind: 'called', called: r.called });
+        break;
+      }
+      case 'choose-hero': this.did(this.game.chooseHero(a as HeroId), `${HERO[a as HeroId]} joins your court`); break;
       case 'lead': this.lead(a as HeroId); break;
       case 'aide': this.did(this.game.toggleLieutenant(a as HeroId)); break;
       case 'recall-commander': {
@@ -361,6 +370,8 @@ export class App {
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
     else if (top?.kind === 'person') sheet = personSheet(v, top.id);
     else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
+    else if (top?.kind === 'summon') sheet = summonSheet(v);
+    else if (top?.kind === 'called') sheet = calledSheet(v, top.called);
     else if (top?.kind === 'posts') sheet = postsSheet(v);
     else if (top?.kind === 'post') sheet = postSheet(v, top.id);
     else if (top?.kind === 'judge') sheet = judgeSheet(v, this.choice);

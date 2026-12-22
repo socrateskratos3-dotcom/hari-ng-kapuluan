@@ -3,13 +3,13 @@ import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
-import type { HeroClass, HeroId, PostBonus } from '../content/heroes/roster';
+import type { HeroClass, HeroId, HeroRarity, PostBonus } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -39,7 +39,9 @@ export interface KingdomView {
   readonly population: number; readonly populationCap: number; readonly starving: boolean;
   readonly offlineHours: number;
   readonly buildings: readonly BuildingView[];
-  readonly heroes: readonly { readonly id: HeroId; readonly heroClass: HeroClass; readonly joined: boolean; readonly joinsAfterStage: number; readonly post: GameBuildingId | null;
+  readonly heroes: readonly { readonly id: HeroId; readonly heroClass: HeroClass; readonly rarity: HeroRarity; readonly joined: boolean;
+    /** null = only by summoning. */
+    readonly joinsAfterStage: number | null; readonly post: GameBuildingId | null;
     /** Index of the heir this hero teaches. */
     readonly teaches: number | null; readonly subject: Aptitude | null; readonly leads: boolean;
     /** Chosen to fight beside the leader. */
@@ -51,6 +53,13 @@ export interface KingdomView {
     readonly aralToNext: number; readonly aralToCap: number;
     readonly attributes: Attributes; readonly skill: { readonly id: ActiveSkillId; readonly effect: number } | null;
     readonly passive: { readonly id: PassiveSkillId; readonly effect: number; /** Its strength when a lieutenant. */ readonly aideEffect: number; readonly unlockLevel: number; readonly unlocked: boolean } }[];
+  readonly summon: {
+    readonly rates: readonly { readonly rarity: HeroRarity; readonly rate: number; readonly heroes: readonly HeroId[] }[];
+    /** The guaranteed hero comes within this many summons. */
+    readonly dakilaIn: number; readonly alamatIn: number;
+    readonly choice: { readonly after: number; readonly left: number; readonly used: boolean };
+    readonly fragments: number; readonly duplicateFragments: number; readonly maxAtOnce: number;
+  };
   /** Rewarded repeat wins left, and when more come. */
   readonly repeat: { readonly left: number; readonly perDay: number; readonly max: number; readonly resetSeconds: number };
   readonly posts: {
@@ -190,9 +199,15 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         id: petition.id as PetitionId, options: petition.options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })),
       },
     },
+    summon: {
+      rates: (Object.keys(rules.summon.rates) as HeroRarity[]).map((rarity) => ({ rarity, rate: rules.summon.rates[rarity], heroes: summonPool(rules, rarity) })),
+      dakilaIn: rules.summon.dakilaPity - d.summon.sinceDakila, alamatIn: rules.summon.alamatPity - d.summon.sinceAlamat,
+      choice: { after: rules.summon.choiceAfter, left: Math.max(0, rules.summon.choiceAfter - d.summon.total), used: d.summon.choiceUsed },
+      fragments: d.summon.fragments, duplicateFragments: rules.summon.duplicateFragments, maxAtOnce: rules.summon.maxAtOnce,
+    },
     repeat: { left: d.sweep.bank, perDay: rules.repeat.perDay, max: rules.repeat.bankMax, resetSeconds: secondsLeft(nextResetUtcMs(rules, d.sweep), now) },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
-      id, heroClass: rules.heroes.roster[id].heroClass, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
+      id, heroClass: rules.heroes.roster[id].heroClass, rarity: rules.heroes.roster[id].rarity, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
     })),
     posts: {
       seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,

@@ -16,3 +16,4 @@ export * from './game/heirs';
 export * from './game/leader';
 export * from './game/hero-level';
 export * from './game/sweep';
+export * from './game/summon';

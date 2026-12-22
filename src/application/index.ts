@@ -10,6 +10,7 @@ export type { PetitionId } from '../content/court/petitions';
 export type { ConsortId, Scene } from '../content/court/consorts';
 export type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 export type { ActiveSkillId, PassiveSkillId } from '../content/battle/types';
-export type { HeroClass, HeroId, PostBonus } from '../content/heroes/roster';
+export type { Called } from '../core/index';
+export type { HeroClass, HeroId, HeroRarity, PostBonus } from '../content/heroes/roster';
 export type { Cost, GameBuildingId } from '../content/game/types';
 export type { Parting, Verdict, BattleEvent, BattleReport, BattleResult, Refusal, StageReward } from '../core/index';

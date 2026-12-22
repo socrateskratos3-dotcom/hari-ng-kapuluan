@@ -33,7 +33,7 @@ describe('army leader', () => {
     }
   });
   it('has the SYS §11 passive skill of the class from level 10, for the whole battle', () => {
-    const at = (l: number): SaveDocument => ({ ...levels(d, { bahayHari: 4 }), heroXp: { bagwis: xpAt(G, l), lapuLapu: xpAt(G, l), marikit: xpAt(G, l), habagat: xpAt(G, l) } });
+    const at = (l: number): SaveDocument => ({ ...levels(d, { bahayHari: 4 }), heroXp: { ...fresh().heroXp, bagwis: xpAt(G, l), lapuLapu: xpAt(G, l), marikit: xpAt(G, l), habagat: xpAt(G, l) } });
     for (const [id, passive, rarityScale] of [['bagwis', 'tapang', 1], ['lapuLapu', 'tapang', 1.1], ['marikit', 'mapanuri', 1.1], ['habagat', 'bihasa', 1.1]] as const) {
       expect(commanderFor(G, at(9), id).passives).toEqual([]);
       expect(commanderFor(G, at(10), id).passives).toEqual([{ id: passive, level: 1, rarityScale, holder: 'commander' }]);

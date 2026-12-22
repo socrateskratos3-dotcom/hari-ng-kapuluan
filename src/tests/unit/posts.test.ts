@@ -95,9 +95,9 @@ describe('posts in saves', () => {
     await s.start();
     s.upgrade('sanayan');
     s.train('firstMuster');
-    expect(kingdomView(G, s.document).heroes.map((x) => x.joined)).toEqual([true, false, false, false]);
+    expect(kingdomView(G, s.document).heroes.map((x) => x.joined)).toEqual([true, ...Array<boolean>(9).fill(false)]);
     s.fight(1, army(40, 40), 'hanay');
-    expect(kingdomView(G, s.document).heroes.map((x) => x.joined)).toEqual([true, true, true, false]);
+    expect(kingdomView(G, s.document).heroes.map((x) => x.joined)).toEqual([true, true, true, ...Array<boolean>(7).fill(false)]);
     s.upgrade('bahayHari');
     h.time.pass(6 * 60_000);
     s.tick();

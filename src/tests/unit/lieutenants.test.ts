@@ -41,11 +41,11 @@ describe('lieutenants (SYS §15)', () => {
   it('each earn the same XP as the leader', () => {
     const first = fightStage(G, { ...team('marikit', 'lapuLapu'), stageStars: won(1), }, { ...order, stage: 2 }, T0);
     if (!first.ok) throw new Error(first.code);
-    expect(first.state.heroXp).toEqual({ bagwis: 90, marikit: 90, lapuLapu: 90, habagat: 0 });
+    expect(first.state.heroXp).toMatchObject({ bagwis: 90, marikit: 90, lapuLapu: 90, habagat: 0 });
     expect(first.report.party).toEqual(['bagwis', 'marikit', 'lapuLapu'].map((id) => ({ id, before: 1, after: 2 })));
     const again = sweepStage(G, team('marikit'), order, T0);
     if (!again.ok) throw new Error(again.code);
-    expect(again.state.heroXp).toEqual({ bagwis: 17.5, marikit: 17.5, lapuLapu: 0, habagat: 0 });
+    expect(again.state.heroXp).toMatchObject({ bagwis: 17.5, marikit: 17.5, lapuLapu: 0, habagat: 0 });
     expect(again.state.sweep.bank).toBe(9);
   });
   it('stay home while they have a court duty, and return when it ends', () => {
