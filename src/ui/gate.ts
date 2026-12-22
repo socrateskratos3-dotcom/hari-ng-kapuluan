@@ -11,11 +11,14 @@ export const ONLINE_PROBLEM: Record<OnlineProblem, string> = {
   bad_email: 'That email address does not look right.',
   weak_password: 'Choose a longer or less common password.',
   too_many: 'Too many tries. Wait a few minutes, then try again.',
+  bad_name: 'Use 3 to 16 letters. Spaces, hyphens and apostrophes may stand between them. Some words are not allowed.',
+  name_taken: 'Another ruler has this name. Choose a different one.',
   refused: 'The server did not accept that. Try again later.',
 };
 /** PROVISIONAL: a plain statement of what is stored. It needs a contact address and a legal check before public release. */
 export const PRIVACY = `<p>To keep your kingdom online, the game stores your email address, a protected form of your password, your kingdom, a random name for each browser you play in, and the time of your last save.</p>
   <p>They are kept with Supabase, the company that hosts the game’s server. They are used only to run the game. The game shows no ads and does not sell your data.</p>
+  <p>If you join the player ranking, other players see the ruler name you choose, your Kingdom Level, and your campaign stages and stars. They never see your email address.</p>
   <p>You can delete your account and your kingdom at any time, under More.</p>`;
 const MIN_PASSWORD = 8;
 

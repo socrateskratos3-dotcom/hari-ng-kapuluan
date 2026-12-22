@@ -3,7 +3,7 @@ export type { TroopRank } from '../content/game/types';
 // The application's public surface: the UI imports only from here.
 export * from './game-session';
 export * from './view';
-export { OnlineError, type Account, type Clock, type OnlinePlay, type OnlineProblem, type Player, type SyncState } from './ports';
+export { OnlineError, type Account, type Clock, type OnlinePlay, type OnlineProblem, type Player, type RankingView, type SyncState } from './ports';
 export type { SaveDocument } from './save-document';
 export type { Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
 export type { ResourceId } from '../content/economy/types';

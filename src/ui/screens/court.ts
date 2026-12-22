@@ -17,7 +17,7 @@ export type PersonId = HeroId | ConsortId;
 const CONSORTS = Object.keys(CONSORT) as ConsortId[];
 const isConsort = (id: PersonId): id is ConsortId => Object.hasOwn(CONSORT, id);
 
-export function courtScreen(v: KingdomView): string {
+export function courtScreen(v: KingdomView, online = false): string {
   const g = guide(v);
   const c = v.court;
   // The consort who has something to say comes first, then one who is free.
@@ -33,7 +33,7 @@ export function courtScreen(v: KingdomView): string {
     <div class="doors">${door('posts', 't-heroes', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`)}${door('army', 'c-mandirigma', 'Army', 'Train troops')}
     ${door('judge', 't-council', c.waiting > 0 ? `Judge (${c.waiting})` : 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet')}${door(`person:${her}`, 'i-people', CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : h.scene && !h.needs ? 'Waits to speak' : trustWord(h))}
     ${door('missions', 'i-star', m.ready > 0 ? `Missions (${m.ready})` : 'Missions', m.list.length === 0 ? `From Kingdom ${m.unlockKL}` : m.ready > 0 ? 'Claim your reward' : `${m.points} of 100 points`)}${door('neighbors', 'i-people', 'Neighbors', !v.neighbors.open ? `From Kingdom ${v.neighbors.unlockKL}` : v.neighbors.list.some((f) => f.envoy?.secondsLeft === 0) ? 'An envoy has news' : v.neighbors.list.some((f) => f.request) ? 'Someone asks for help' : 'Gifts and envoys')}${door('trade', 't-campaign', 'Trade', v.trade.slots.length === 0 ? 'Needs a Pantalan' : v.trade.slots.some((x) => x.restSeconds === 0 && x.left >= 1) ? 'A trader is ready' : 'Traders are resting')}
-    ${door('tab:more', 't-more', 'More', 'Save and settings')}</div></div></div>`;
+    ${door('tab:more', 't-more', 'More', online ? 'Ranking and account' : 'Save and settings')}</div></div></div>`;
 }
 
 const card = (id: PersonId, name: string, role: string): string =>

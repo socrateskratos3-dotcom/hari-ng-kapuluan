@@ -1,4 +1,4 @@
-import { OnlineError, type Account, type KingdomServer, type Notes, type OnlineKingdom, type OnlineProblem, type Player } from '../../application/ports';
+import { OnlineError, type Account, type KingdomServer, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
 
 interface Session { readonly access: string; readonly refresh: string; readonly expiresMs: number; readonly player: Player }
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
@@ -13,7 +13,7 @@ const AUTH_PROBLEMS: Readonly<Record<string, OnlineProblem>> = {
 };
 
 /** Accounts and online saves on a Supabase project, over plain HTTPS requests. */
-export class Supabase implements Account, KingdomServer {
+export class Supabase implements Account, KingdomServer, Ranking {
   private session: Session | null = null;
   private refreshing: Promise<string> | null = null;
   constructor(private readonly url: string, private readonly key: string, private readonly notes: Notes, private readonly now: () => number = Date.now) {
@@ -101,6 +101,16 @@ export class Supabase implements Account, KingdomServer {
     if (b.ok !== true) throw new OnlineError(b.ok === false ? 'other_device' : 'refused');
     return { nowUtcMs: Number(b.now) };
   }
+  async view(): Promise<RankingView> {
+    const b = await this.call('view_ranking', {});
+    if (!Array.isArray(b.top)) throw new OnlineError('refused');
+    return b as unknown as RankingView;
+  }
+  async join(name: string): Promise<void> {
+    const b = await this.call('join_ranking', { p_name: name });
+    if (b.problem === 'bad_name' || b.problem === 'name_taken') throw new OnlineError(b.problem);
+  }
+  async leave(): Promise<void> { await this.call('leave_ranking', {}); }
   async deleteAccount(): Promise<void> {
     await this.call('delete_account', {});
     this.keep(null);

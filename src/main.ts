@@ -58,6 +58,12 @@ async function goOnline(root: HTMLElement): Promise<Play> {
     if (before) notes.set('guest-moved', player.id);
     const online: OnlinePlay = {
       email: player.email, sync: () => saves.sync,
+      // The server ranks the last kingdom it received, so send the newest first.
+      ranking: {
+        view: async () => { await saves.flush(); return server.view(); },
+        join: async (n) => { await saves.flush(); await server.join(n); },
+        leave: () => server.leave(),
+      },
       signOut: async (evenIfUnsent) => {
         if (!(await saves.flush()) && !evenIfUnsent) return false;
         saves.close();

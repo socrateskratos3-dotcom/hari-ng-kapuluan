@@ -46,7 +46,7 @@ export interface SaveRepository<T> {
 export interface SeedSource { nextSeed(): number }
 
 /** Why something online did not work. `offline` covers no connection and a server that does not answer. */
-export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'refused';
+export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'bad_name' | 'name_taken' | 'refused';
 export class OnlineError extends Error {
   constructor(readonly problem: OnlineProblem) { super(problem); this.name = 'OnlineError'; }
 }
@@ -73,6 +73,20 @@ export interface KingdomServer {
   save(device: string, revision: number, text: string, leaving: boolean): Promise<{ readonly nowUtcMs: number }>;
 }
 
+export interface Ranked { readonly name: string; readonly level: number; readonly stages: number; readonly stars: number }
+export interface RankingView {
+  readonly top: readonly (Ranked & { readonly place: number; readonly me: boolean })[];
+  /** The player's own entry, if they joined. No place: the server could not confirm the kingdom, or its name was taken off. */
+  readonly mine: (Ranked & { readonly place: number | null }) | null;
+}
+/** The player ranking. Joining is the player's choice. Every call may throw an OnlineError. */
+export interface Ranking {
+  view(): Promise<RankingView>;
+  /** Joins, or changes the name others see. */
+  join(name: string): Promise<void>;
+  leave(): Promise<void>;
+}
+
 /** Small values that must be readable at once. */
 export interface Notes { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
 
@@ -81,6 +95,7 @@ export type SyncState = 'synced' | 'pending' | 'offline';
 export interface OnlinePlay {
   readonly email: string;
   sync(): SyncState;
+  readonly ranking: Ranking;
   /** Resolves false if the last progress could not be sent. */
   signOut(evenIfUnsent: boolean): Promise<boolean>;
   deleteAccount(): Promise<void>;

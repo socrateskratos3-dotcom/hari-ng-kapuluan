@@ -174,7 +174,15 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - Until the project address is set in `src/platform/web/online-config.ts`, the game runs without accounts, as before.
 - PROVISIONAL — NOT CANON: a kingdom is sent at most every 20 seconds and when the game is hidden; a lost connection does not stop play, and the progress is sent later; opening the kingdom on a second device stops the first; the server's time corrects a device clock that is more than 30 seconds wrong; passwords have at least 8 characters.
 - The kingdom played on a device before accounts moves into the first account used there. If that account already has one, the player chooses. The old copy is left on the device.
-- Not done: password reset (needs an email service), other ways to sign in, and checking kingdoms on the server. The last is needed before rankings or battles between players. The privacy text needs a contact address and a legal check before public release.
+- Not done: password reset (needs an email service) and other ways to sign in. The privacy text needs a contact address and a legal check before public release.
+
+### Player ranking
+
+Approved by the project owner. `supabase/ranking.sql` holds the server's part; a test keeps its numbers equal to the game's rules.
+
+- PROVISIONAL — NOT CANON: joining is optional. Rulers are ordered by Kingdom Level, then stages won, then stars, then who got there first. The list shows the best 50. Names have 3 to 16 letters, are unique, and a short list of words is refused. The project owner can hide a name.
+- The server scores the saved kingdom itself. A kingdom gets no place if its levels or stages break the rules, or if its building work needs more time than the account has existed plus one day. Its save is still kept.
+- This stops impossible kingdoms, not careful cheating: resources, heroes and battle results are not checked. Rewards for ranking, or battles between players, need the server to run the game's rules itself.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

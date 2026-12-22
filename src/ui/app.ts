@@ -1,7 +1,8 @@
+import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type BattleReport, type OnlinePlay, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type BattleReport, OnlineError, type OnlinePlay, type Called, type MissionId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -42,7 +43,7 @@ type Layer =
   | { readonly kind: 'sea' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'missions' } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
-  | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
+  | { readonly kind: 'ranking' } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
 export class App {
@@ -63,6 +64,7 @@ export class App {
   private frame = 0;
   private speed = 1;
   private timer = 0;
+  private ranking: RankingState = { view: null, busy: false, problem: null, naming: false };
   private opener: HTMLElement | null = null;
 
   /** The kingdom was opened elsewhere: nothing here may act or draw any more. */
@@ -255,6 +257,11 @@ export class App {
       case 'improve': { const r = this.game.improve(Number(a)); this.did(r, r.ok ? `The item is now level ${r.level}` : undefined); break; }
       case 'wear': if (this.did(this.game.wear(Number(a), b === '' ? null : b as HeroId), b === '' ? 'Back in the store' : `${HERO[b as HeroId]} wears it now`) && this.top()?.kind === 'place' && b !== '') this.layers.pop(); break;
       case 'discard-now': if (this.did(this.game.discard(Number(a)), 'The item is gone')) this.layers = this.layers.filter((l) => l.kind !== 'item' && l.kind !== 'discard'); this.syncHistory(); break;
+      case 'ranking': this.open({ kind: 'ranking' }); void this.askRanking(null); break;
+      case 'ranking-load': void this.askRanking(null); break;
+      case 'ranking-name': this.ranking = { ...this.ranking, naming: true, problem: null }; break;
+      case 'ranking-join': { const n = this.typedName(); void this.askRanking((r) => r.join(n)); break; }
+      case 'ranking-leave': void this.askRanking((r) => r.leave()); break;
       case 'missions': this.open({ kind: 'missions' }); break;
       case 'claim': this.did(this.game.claimMission(a as MissionId), '20 points'); break;
       case 'chest': { const r = this.game.claimChest(Number(a)); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'nothing. Your storage is full'}` : undefined); break; }
@@ -492,6 +499,21 @@ export class App {
     }
   }
 
+  private typedName(): string { return this.root.querySelector<HTMLInputElement>('#ruler')?.value ?? ''; }
+  /** Does something in the ranking, if anything, then asks for the newest list. */
+  private async askRanking(todo: ((r: OnlinePlay['ranking']) => Promise<void>) | null): Promise<void> {
+    if (!this.online || this.ranking.busy) return;
+    this.ranking = { ...this.ranking, busy: true, problem: null };
+    this.render();
+    try {
+      await todo?.(this.online.ranking);
+      this.ranking = { view: await this.online.ranking.view(), busy: false, problem: null, naming: false };
+    } catch (e) {
+      this.ranking = { ...this.ranking, busy: false, problem: e instanceof OnlineError ? e.problem : 'refused' };
+    }
+    this.render();
+  }
+
   private render(): void {
     if (this.stopped) return;
     const { game } = this;
@@ -508,7 +530,7 @@ export class App {
       if (this.count > q.max && !q.refusal) this.count = Math.max(0, q.max);
       body = armyScreen(v, this.pick, this.count, this.quote(), trainQuote(game.rules, game.document, this.pick, 1, this.rank, this.from).cost, this.rank, this.from, q.refusal?.building ?? '');
     } else if (this.tab === 'kingdom') body = kingdomScreen(v);
-    else if (this.tab === 'court') body = courtScreen(v);
+    else if (this.tab === 'court') body = courtScreen(v, this.online !== null);
     else if (this.tab === 'heroes') body = heroesScreen(v);
     else if (this.tab === 'campaign') body = campaignScreen(v, this.chapter ?? currentChapter(v));
     else if (this.tab === 'consorts') body = familyScreen(v);
@@ -533,6 +555,7 @@ export class App {
     else if (top?.kind === 'item') sheet = itemSheet(v, top.item);
     else if (top?.kind === 'discard') sheet = discardSheet(v, top.item);
     else if (top?.kind === 'place') sheet = placeSheet(v, top.hero, top.slot);
+    else if (top?.kind === 'ranking') sheet = rankingSheet(this.ranking, this.typedName());
     else if (top?.kind === 'missions') sheet = missionsSheet(v);
     else if (top?.kind === 'summon') sheet = summonSheet(v);
     else if (top?.kind === 'called') sheet = calledSheet(v, top.called);
