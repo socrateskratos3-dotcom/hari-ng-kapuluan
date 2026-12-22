@@ -7,7 +7,7 @@ import { G, army, harness, repo } from '../fixtures/game';
 const HOUR = 3_600_000;
 
 describe('Release 1 playthrough using only player commands', () => {
-  it('a new kingdom can win all three chapters, and the save stays valid throughout', async () => {
+  it('a new kingdom can win all four chapters, and the save stays valid throughout', async () => {
     const h = harness();
     const s = h.make();
     await s.start();
@@ -49,8 +49,9 @@ describe('Release 1 playthrough using only player commands', () => {
       s.tick();
     }
     expect(s.document.stageStars.every((x) => x > 0)).toBe(true);
-    expect(s.document.inventory.panawagan).toBeGreaterThan(3 + 12 + 3 * 10); // the rest came from mission chests, given at the daily reset
-    expect(s.document.inventory).toMatchObject({ aralSmall: 2 + 2 + 3 + 3 + 3 + 4 + 4 + 4 + 5 + 5 + 5 + 6 + 6 + 6 + 7 });
+    expect(s.document.inventory.panawagan).toBeGreaterThan(3 + 16 + 4 * 10); // the rest came from mission chests, given at the daily reset
+    expect(s.document.inventory).toMatchObject({ aralSmall: 2 + 2 + 3 + 3 + 3 + 4 + 4 + 4 + 5 + 5 + 5 + 6 + 6 + 6 + 7 + 7 + 7 + 8 + 8 + 8 });
+    expect(s.holdCouncil()).toMatchObject({ ok: true, ending: { id: 'council', allies: [] } });
     await s.suspend();
     const r = await repo(h.store).load();
     expect(r.status === 'loaded' && r.document).toEqual(s.document);

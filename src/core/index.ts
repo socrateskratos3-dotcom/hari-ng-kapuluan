@@ -23,5 +23,6 @@ export * from './game/gear';
 export * from './game/sea';
 export * from './game/diplomacy';
 export * from './game/story';
+export * from './game/finale';
 export * from './game/ranks';
 export * from './game/missions';

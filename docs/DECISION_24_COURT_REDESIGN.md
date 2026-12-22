@@ -138,7 +138,7 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - Salihah (Bible H14, Pantas) and Agum (H17, Mandaragat) join the game as Karaniwan heroes, because two peoples had no hero to send. They can also be summoned, so each of the four Karaniwan heroes now comes half as often. PROVISIONAL: their ages, looks and words.
 - Ilaya has no Guest Hero: Bagwis and Marikit, its only Karaniwan and Bihira heroes, join for free.
 - SYS §19's "+5% faction-specialty trade" for allies is left out because it could never be felt: at 50 Ugnayan the rate is already at the 1.10 maximum of SYS §21.
-- Not built: the three endings that count allies (the finale does not exist yet), and marriage pacts (SYS §23).
+- Not built: marriage pacts (SYS §23).
 - Salihah's portrait, the three houses and all request texts need the cultural review.
 - Save version 20.
 
@@ -157,6 +157,14 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - PROVISIONAL: the player chooses numbers by troop type and the highest ranks march first; a group of mixed ranks fights at its average strength; losses and wounded fall on every rank by its numbers. Troops from an ally are rank 1 (SYS §19), and the enemy has no ranks: its strength comes from SYS §18.
 - Measured: the automatic test player now wins Stage 15 on day 16 instead of day 97.
 - Save version 22.
+
+### Chapter 4 and the endings (PROVISIONAL — NOT CANON where marked)
+
+- From SYS §17–19 and Bible §19: Stages 16–20, the Kingdom Level 7 gate, troops, strength, mix 20/30/20/30, boss multipliers, 10 tokens; the Council at Limang Ilog, its defense, Tuklaw the former harbor-master; three endings by the number of allies (3 or more, 1–2, none).
+- The two documents differ about *Hari by Arms*: the Bible names a Dangal penalty, SYS §19 says the endings are only narrative. The game follows SYS: no ending changes any number. **To confirm.**
+- PROVISIONAL: the scenes, Tuklaw's look and words, and his skill (Sugod, level 1, scale 1). After Stage 20 the player calls the Council when ready, once, and is told what the number of allies would mean, so there is time to win more. The ending can be read again, and the title shows in the throne room.
+- Measured: the automatic test player, with no allies, equipment or skill upgrades, wins Stage 16 on day 18 and Stage 20 on day 50.
+- Save version 23.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

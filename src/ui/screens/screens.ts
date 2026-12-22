@@ -1,7 +1,8 @@
 import type { TroopRank } from '../../application';
 import { DECISION } from '../story-text';
 import type { FactionId, BattleReport, FormationId, KingdomView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
-import { neighborArt, seaArt, gearArt, MAPS, painting } from '../art';
+import { ENDING, AT_COUNCIL, JUDGED } from '../finale-text';
+import { ART, neighborArt, seaArt, gearArt, MAPS, painting } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { gearName } from './gear';
 import { bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
@@ -44,6 +45,7 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   if (asks) return [`${FOLK[asks.id].name} asks for your help.`, `folk:${asks.id}`, 'Listen'];
   const best = [...v.army.ranks].reverse().find((x) => x.open)!;
   if (best.rank > 1 && !v.army.training && TROOP_TYPES.every((t) => (v.army.byRank[t][best.rank - 1] ?? 0) === 0) && troopTotal(v.army.wounded) === 0) return [`Your Sanayan can train rank ${best.rank} troops now.`, 'army', 'Train'];
+  if (v.finale && !v.finale.ending) return ['The Council waits for you at Limang Ilog.', 'council', 'View'];
   return null;
 }
 
@@ -111,12 +113,14 @@ const STAGE_AREA = [
   [[12, 76, 34, 15], [66, 47, 32, 19], [11, 24, 50, 16], [63, 18, 28, 11], [57, 2, 38, 15]],
   [[4, 75, 36, 14], [56, 47, 38, 16], [5, 36, 42, 16], [62, 28, 34, 11], [58, 3, 38, 13]],
   [[3, 65, 28, 16], [66, 43, 32, 14], [4, 30, 38, 16], [58, 26, 30, 12], [50, 5, 38, 14]],
+  [[4, 72, 36, 16], [64, 41, 32, 17], [5, 31, 38, 18], [62, 21, 34, 12], [58, 6, 38, 12]],
 ] as const;
 /** The way from each stage to the next, on the picture's own 1024 x 1536 field. */
 const TRAIL = [
   ['M480 1330Q760 1290 800 1160T800 1010', 'M640 950Q360 900 350 780T480 610', 'M600 590Q770 500 760 450T770 350', 'M775 285Q770 250 780 225'],
   ['M440 1330Q600 1240 590 1100T690 950', 'M620 830Q590 730 490 700', 'M520 660Q600 640 620 580T700 560', 'M650 540Q520 470 560 380T700 330'],
   ['M290 1200Q560 1200 610 1090T750 870', 'M690 840Q480 880 420 800T330 705', 'M400 640Q590 690 640 630T690 545', 'M640 520Q520 480 430 410T620 320'],
+  ['M330 1200Q560 1180 600 1010T760 850', 'M680 800Q560 860 480 790T390 680', 'M430 640Q640 620 660 500T740 400', 'M740 350Q600 300 640 240T740 200'],
 ] as const;
 
 const moreIn = (r: KingdomView['repeat']): string => `${r.perDay} more come in ${clock(r.resetSeconds)}.`;
@@ -128,6 +132,28 @@ export const currentChapter = (v: KingdomView): number => (v.stages.find((s) => 
 const decisionPanel = (c: KingdomView['choices'][number]): string => (c.chosen === null
   ? `<section class="panel"><b class="gold">${DECISION[c.id].title}</b><p>Your people are waiting for your decision.</p>${button('Decide', `decide:${c.id}`, { kind: 'primary', wide: true })}</section>`
   : `<section class="panel"><b class="gold">You chose: ${DECISION[c.id].options[c.chosen]?.[0] ?? ''}</b><p>${DECISION[c.id].options[c.chosen]?.[1] ?? ''}</p></section>`);
+
+const councilPanel = (f: NonNullable<KingdomView['finale']>): string => (f.ending
+  ? `<section class="panel"><b class="gold">${ENDING[f.ending.id].title}</b><p>This is how the story ended.</p>${button('Read the ending', 'council', { wide: true })}</section>`
+  : `<section class="panel"><b class="gold">The Council at Limang Ilog</b><p>The five peoples are waiting for you.</p>${button('Go to the Council', 'council', { kind: 'primary', wide: true })}</section>`);
+
+/** The last scene. Before it: what would decide it. After: the ending, which can be read again. */
+export function councilSheet(v: KingdomView): [string, string] {
+  const f = v.finale;
+  if (!f) return ['', ''];
+  if (f.ending) {
+    const e = ENDING[f.ending.id];
+    const heirs = v.heirs.flatMap((h) => (h.name ? [h.name] : []));
+    const judged = v.court.habag >= 20 ? JUDGED.kind : v.court.habag <= -20 ? JUDGED.strict : JUDGED.even;
+    return [e.name, `<img class="ending" src="${ART[f.ending.id]}" alt="${e.alt}">${e.story.map((x) => `<p>${x}</p>`).join('')}${f.ending.allies.map((a) => `<p>${AT_COUNCIL[a]}</p>`).join('')}<p>${judged}</p>${heirs.length > 0 ? `<p>${heirs.length > 1 ? `${heirs.slice(0, -1).join(', ')} and ${heirs.at(-1)}` : heirs[0]} will want to hear the whole story, and will correct the parts you leave out.</p>` : ''}
+      <div class="panel"><small>Your title</small><b class="gold">${e.title}</b></div><p class="sub">The story ends here. Your kingdom does not: you can keep building, judging, sailing and winning allies.</p>${button('Continue', 'close', { kind: 'primary', wide: true })}`];
+  }
+  const n = f.allies.length;
+  return ['The Council', `<p>The mats are laid out in a circle at Limang Ilog. What happens here depends on who comes as your ally.</p>
+    <div class="panel"><div class="row"><b>Your allies</b><b>${n} of 5</b></div><p>${n > 0 ? f.allies.map((a) => FOLK[a].name).join(', ') : 'None yet'}</p><p class="sub">${n >= f.needed ? 'Enough shores stand with you to offer you the title freely.' : `With ${f.needed} allies, the shores would offer you the title freely. Now, ${n > 0 ? 'you would hold it mostly by your fleet' : 'nobody is ready to offer it'}.`}</p></div>
+    ${note('info', 'You hold this Council only once. You can wait and win more allies first. Only the story changes, not your kingdom’s strength.')}
+    ${button('Hold the Council', 'council-hold', { kind: 'primary', wide: true })}${button(n >= f.needed ? 'Not yet' : 'Visit the neighbors first', n >= f.needed ? 'close' : 'neighbors', { wide: true })}`];
+}
 
 export function campaignScreen(v: KingdomView, chapter: number): string {
   const here = v.stages.filter((s) => s.chapter === chapter);
@@ -143,11 +169,11 @@ export function campaignScreen(v: KingdomView, chapter: number): string {
   const won = here.every((s) => s.stars > 0);
   const last = chapter === CHAPTER.length;
   const say = needs !== null ? note('info', `Raise Bahay-Hari to level ${needs} to open this chapter.`)
-    : won ? note('good', `Chapter ${chapter} is complete, and ${info.safe}${last ? ', for now. You have won every stage in this release' : ''}.`)
+    : won ? note('good', `Chapter ${chapter} is complete, and ${info.safe}${last ? '. You have won the whole campaign' : ''}.`)
       : !here[0]?.unlocked ? note('info', 'Finish the chapter before this one first.') : note('info', 'Beat each stage to open the next.');
   return `<div class="map"><img class="land" src="${MAPS[chapter - 1] ?? MAPS[0]}" alt=""><svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
     <div class="chapter"><h2>Campaign</h2><p>Chapter ${chapter} · ${info.title}, ${info.gloss}</p><div class="chapters" role="group" aria-label="Chapter">${tabs}</div></div>${nodes}</div>
-    <div class="body">${say}${v.choices.filter((c) => v.stages[c.afterStage - 1]?.chapter === chapter).map((c) => decisionPanel(c)).join('')}
+    <div class="body">${say}${last && v.finale ? councilPanel(v.finale) : ''}${v.choices.filter((c) => v.stages[c.afterStage - 1]?.chapter === chapter).map((c) => decisionPanel(c)).join('')}
     <section class="panel"><div class="row"><b class="gold">Repeat rewards</b><b>${v.repeat.left} left</b></div><p class="sub">Winning a stage again gives 40% of its first Palay, Kahoy and Ginto, and 25% of the XP. ${moreIn(v.repeat)} You can save up to ${v.repeat.max}.</p><p class="sub">With three stars, you can sweep a stage: the same battle, without watching it.</p></section></div>`;
 }
 
@@ -208,7 +234,7 @@ export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, form
     <div class="stick">${p.outlook ? note(look[p.outlook][0], look[p.outlook][1]) : ready > 0 && p.refusal ? note('warn', refusalText(p.refusal)) : ''}${act}</div>`];
 }
 
-export function resultsScreen(r: BattleReport, next: KingdomView['stages'][number] | undefined, joined: readonly string[], repeat: KingdomView['repeat'], asked?: KingdomView['choices'][number]): string {
+export function resultsScreen(r: BattleReport, next: KingdomView['stages'][number] | undefined, joined: readonly string[], repeat: KingdomView['repeat'], asked?: KingdomView['choices'][number], finale: KingdomView['finale'] = null): string {
   const { result: b, reward } = r;
   const won = b.winner === 'player';
   const sent = TROOP_TYPES.filter((t) => r.own.sent[t] > 0);
@@ -218,9 +244,9 @@ export function resultsScreen(r: BattleReport, next: KingdomView['stages'][numbe
     <div class="panel"><div class="row"><span>Your army’s strength left</span><b>${Math.round(b.player.hpPct * 100)}%</b></div>${bar(b.player.hpPct, 'Your strength left')}<div class="row"><span>Enemy strength left</span><b>${Math.round(b.enemy.hpPct * 100)}%</b></div>${bar(b.enemy.hpPct, 'Enemy strength left', 'red')}</div>
     <div class="panel"><table><thead><tr><th><span class="sr">Group</span></th>${sent.map((t) => `<th scope="col">${TRP[t][0]}</th>`).join('')}<th scope="col">All</th></tr></thead><tbody>${row('Standing', r.own.standing)}${row('Wounded', r.own.wounded)}${row('Dead', r.own.dead, 'bad')}</tbody></table>${r.aid ? `<p class="sub">${FOLK[r.aid.from].short} sent ${r.aid.sent} troops, and ${r.aid.sent - r.aid.lost} go home standing.</p>` : ''}
     ${wounded > 0 ? `<p class="sub">The ${wounded} wounded can fight again in 20 minutes.</p>` : ''}</div>
-    ${won && !r.repeat && BOSS[b.stage] ? `<section class="boss">${painting(BOSS[b.stage]!.art, 'large')}<p>${BOSS[b.stage]!.beaten}</p><p><b class="gold">Chapter ${CHAPTER.indexOf(chapterOf(b.stage)) + 1} is complete.</b></p></section>` : ''}${won && !r.repeat && STORY[b.stage] ? `<p>${STORY[b.stage]!.after}</p>` : ''}${won && asked ? decisionPanel(asked) : ''}${joined.map((n) => note('good', n)).join('')}${r.found ? `<div class="panel found">${gearArt(r.found.slot, r.found.rarity)}<div><b class="gold">You found a ${gearName(r.found)}</b><p class="sub">Give it to a hero from their page.</p></div></div>` : ''}${reward ? `<div class="panel"><b class="gold">${r.repeat ? 'Repeat rewards' : 'First win rewards'}</b>${costRow(reward.resources)}${r.repeat ? '' : `<p class="sub">${tokens(reward.panawagan)}, ${reward.aralSmall} Small Aral</p>`}${r.party.map((h) => `<p><b>${HERO[h.id]}</b> gains ${reward.heroXp} XP${h.after > h.before ? ` and reaches <b class="gold">level ${h.after}</b>` : ''}.</p>`).join('')}${r.repeat ? `<p class="sub">Repeat rewards: ${repeat.left} left.</p>` : ''}</div>`
+    ${won && !r.repeat && BOSS[b.stage] ? `<section class="boss">${painting(BOSS[b.stage]!.art, 'large')}<p>${BOSS[b.stage]!.beaten}</p><p><b class="gold">Chapter ${CHAPTER.indexOf(chapterOf(b.stage)) + 1} is complete.</b></p></section>` : ''}${won && !r.repeat && STORY[b.stage] ? `<p>${STORY[b.stage]!.after}</p>` : ''}${won && asked ? decisionPanel(asked) : ''}${won && !next && finale ? councilPanel(finale) : ''}${joined.map((n) => note('good', n)).join('')}${r.found ? `<div class="panel found">${gearArt(r.found.slot, r.found.rarity)}<div><b class="gold">You found a ${gearName(r.found)}</b><p class="sub">Give it to a hero from their page.</p></div></div>` : ''}${reward ? `<div class="panel"><b class="gold">${r.repeat ? 'Repeat rewards' : 'First win rewards'}</b>${costRow(reward.resources)}${r.repeat ? '' : `<p class="sub">${tokens(reward.panawagan)}, ${reward.aralSmall} Small Aral</p>`}${r.party.map((h) => `<p><b>${HERO[h.id]}</b> gains ${reward.heroXp} XP${h.after > h.before ? ` and reaches <b class="gold">level ${h.after}</b>` : ''}.</p>`).join('')}${r.repeat ? `<p class="sub">Repeat rewards: ${repeat.left} left.</p>` : ''}</div>`
       : won ? `<p class="sub">No repeat rewards were left, but stars still count. ${moreIn(repeat)}</p>` : note('info', 'Try troops that beat the enemy’s largest groups, a different formation, or a bigger army. An ally’s troops, hero stars, skills and equipment help too.')}
-    ${won && r.repeat ? button(`Stage ${b.stage} again`, `prep:${b.stage}`, { kind: 'primary', wide: true }) : won ? next?.needsKL ? note('info', `Raise Bahay-Hari to level ${next.needsKL} to open Chapter ${next.chapter}.`) : next ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', `Stage ${b.stage} is the last stage in this release.`)
+    ${won && r.repeat ? button(`Stage ${b.stage} again`, `prep:${b.stage}`, { kind: 'primary', wide: true }) : won ? next?.needsKL ? note('info', `Raise Bahay-Hari to level ${next.needsKL} to open Chapter ${next.chapter}.`) : next ? button('Next stage', `prep:${b.stage + 1}`, { kind: 'primary', wide: true }) : note('good', `Stage ${b.stage} was the last battle of the campaign.`)
       : `${button('Improve army', 'army', { kind: 'primary', wide: true })}${button('Try again', `prep:${b.stage}`, { wide: true })}`}
     <div class="pair">${button('Battle report', 'report')}${button('Kingdom', 'tab:kingdom')}</div></div>`;
 }

@@ -32,8 +32,8 @@ export const won = (...stars: number[]): number[] => G.battle.stages.map((_, i) 
 /** Upgrades a raw document written by an older version. */
 export function upgrade(raw: object, from: number): unknown {
   const { stageStars } = raw as { stageStars?: readonly number[] };
-  // Stage 5 came with v12, Stages 6-10 with v13, Stages 11-15 with v21.
-  const old = from < 21 && stageStars ? { ...raw, stageStars: stageStars.slice(0, from < 12 ? 4 : from < 13 ? 5 : 10) } : raw;
+  // Stage 5 came with v12, Stages 6-10 with v13, Stages 11-15 with v21, Stages 16-20 with v23.
+  const old = from < 23 && stageStars ? { ...raw, stageStars: stageStars.slice(0, from < 12 ? 4 : from < 13 ? 5 : from < 21 ? 10 : 15) } : raw;
   return migrateDocument({ ...old, schemaVersion: from }, from, SAVE_SCHEMA_VERSION, migrationsFor(G, TZ));
 }
 

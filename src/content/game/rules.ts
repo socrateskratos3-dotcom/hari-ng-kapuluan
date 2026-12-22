@@ -1,3 +1,4 @@
+import { FINALE } from './finale';
 import { BATTLE_RULES } from '../battle/rules';
 import { CONSORT_RULES } from '../court/consorts';
 import { HEIR_RULES } from '../court/heirs';
@@ -63,6 +64,7 @@ export const GAME_RULES: GameRules = {
   gear: GEAR_RULES,
   sea: SEA_RULES,
   story: STORY_CHOICES,
+  finale: FINALE,
   diplomacy: DIPLOMACY_RULES,
   trade: TRADE_RULES,
   summon: { rates: { karaniwan: 0.6, bihira: 0.28, dakila: 0.1, alamat: 0.02 }, dakilaPity: 20, alamatPity: 80, choiceAfter: 120, duplicateFragments: 10, maxAtOnce: 10 }, // SYS §8

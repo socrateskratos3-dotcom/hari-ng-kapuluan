@@ -63,7 +63,7 @@ export const BATTLE_RULES: BattleRules = {
     { stage: 2, chapter: 1, kingdomLevel: 1, enemyTroops: 165, strength: 1.05, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
     { stage: 3, chapter: 1, kingdomLevel: 1, enemyTroops: 182, strength: 1.1, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
     { stage: 4, chapter: 1, kingdomLevel: 1, enemyTroops: 200, strength: 1.15, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 } },
-    // The boss skill is unspecified in SYS §18. PROVISIONAL - NOT CANON: Daluyong, Tuso and Hasik, level 1, scale 1.
+    // The boss skill is unspecified in SYS §18. PROVISIONAL - NOT CANON: Daluyong, Tuso, Hasik and Sugod, level 1, scale 1.
     { stage: 5, chapter: 1, kingdomLevel: 1, enemyTroops: 220, strength: 1.2, mix: { bantay: 40, talim: 40, mamamana: 20, sagwan: 0 }, boss: { skill: 'daluyong', level: 1, rarityScale: 1 } },
     { stage: 6, chapter: 2, kingdomLevel: 3, enemyTroops: 242, strength: 1.25, mix: { bantay: 15, talim: 35, mamamana: 30, sagwan: 20 } },
     { stage: 7, chapter: 2, kingdomLevel: 3, enemyTroops: 266, strength: 1.3, mix: { bantay: 15, talim: 35, mamamana: 30, sagwan: 20 } },
@@ -75,6 +75,11 @@ export const BATTLE_RULES: BattleRules = {
     { stage: 13, chapter: 3, kingdomLevel: 5, enemyTroops: 471, strength: 1.6, mix: { bantay: 25, talim: 25, mamamana: 25, sagwan: 25 } },
     { stage: 14, chapter: 3, kingdomLevel: 5, enemyTroops: 518, strength: 1.65, mix: { bantay: 25, talim: 25, mamamana: 25, sagwan: 25 } },
     { stage: 15, chapter: 3, kingdomLevel: 5, enemyTroops: 570, strength: 1.7, mix: { bantay: 25, talim: 25, mamamana: 25, sagwan: 25 }, boss: { skill: 'hasik', level: 1, rarityScale: 1 } },
+    { stage: 16, chapter: 4, kingdomLevel: 7, enemyTroops: 627, strength: 1.75, mix: { bantay: 20, talim: 30, mamamana: 20, sagwan: 30 } },
+    { stage: 17, chapter: 4, kingdomLevel: 7, enemyTroops: 689, strength: 1.8, mix: { bantay: 20, talim: 30, mamamana: 20, sagwan: 30 } },
+    { stage: 18, chapter: 4, kingdomLevel: 7, enemyTroops: 758, strength: 1.85, mix: { bantay: 20, talim: 30, mamamana: 20, sagwan: 30 } },
+    { stage: 19, chapter: 4, kingdomLevel: 7, enemyTroops: 834, strength: 1.9, mix: { bantay: 20, talim: 30, mamamana: 20, sagwan: 30 } },
+    { stage: 20, chapter: 4, kingdomLevel: 7, enemyTroops: 917, strength: 1.95, mix: { bantay: 20, talim: 30, mamamana: 20, sagwan: 30 }, boss: { skill: 'sugod', level: 1, rarityScale: 1 } },
   ],
   provisional: { // PROVISIONAL — NOT CANON
     prng: 'mulberry32',

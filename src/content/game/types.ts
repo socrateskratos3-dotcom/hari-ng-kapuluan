@@ -1,4 +1,5 @@
 // Data definitions only (no logic). Values and sources are in ./rules.ts.
+import type { FINALE } from './finale';
 import type { GearRules } from './gear';
 import type { MissionRules } from './missions';
 import type { SeaRules } from './sea';
@@ -81,6 +82,7 @@ export interface GameRules {
   readonly gear: GearRules;
   readonly sea: SeaRules;
   readonly story: Readonly<Record<ChoiceId, StoryChoice>>;
+  readonly finale: typeof FINALE;
   readonly diplomacy: DiplomacyRules;
   readonly trade: TradeRules;
   readonly summon: {

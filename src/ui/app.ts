@@ -12,7 +12,7 @@ import { button, icon, note } from './components/parts';
 import { morph } from './components/morph';
 import { battleFrames, battleScreen } from './screens/battle';
 import {
-  armyScreen, campaignScreen, currentChapter, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
+  armyScreen, councilSheet, campaignScreen, currentChapter, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
 } from './screens/screens';
 import {
   closingWords, courtScreen, decisionSheet, exchangeAt, familyScreen, farewellSheet, heroesScreen, judgeSheet, mealWords, personSheet, talkSheet, verdictSheet, type Farewell, type Heard, type PersonId,
@@ -35,6 +35,7 @@ type Layer =
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell }
   | { readonly kind: 'heir'; readonly index: number } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
+  | { readonly kind: 'council' }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
@@ -264,6 +265,8 @@ export class App {
         break;
       }
       case 'judge': if (this.top()?.kind === 'verdict') this.layers.pop(); this.choice = null; this.open({ kind: 'judge' }); break;
+      case 'council': this.open({ kind: 'council' }); break;
+      case 'council-hold': this.did(this.game.holdCouncil()); break;
       case 'decide': this.choice = null; this.open({ kind: 'decide', id: a as ChoiceId, verdict: null }); break;
       case 'decided': {
         const r = this.game.decide(a as ChoiceId, Number(b));
@@ -473,7 +476,7 @@ export class App {
     if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
     else if (screen === 'results' && this.report) body = resultsScreen(this.report, v.stages[this.report.result.stage],
       this.report.reward && !this.report.repeat ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => `${HERO[h.id]} has heard of your victory and joins your court.`).concat((Object.keys(CONSORT) as ConsortId[])
-        .filter((id) => v.consorts[id].arrivesAfterStage === this.report?.result.stage).map((id) => `The road is safe again, and ${CONSORT[id].name} has come to your court.`)) : [], v.repeat, v.choices.find((c) => c.chosen === null && c.afterStage === this.report?.result.stage));
+        .filter((id) => v.consorts[id].arrivesAfterStage === this.report?.result.stage).map((id) => `The road is safe again, and ${CONSORT[id].name} has come to your court.`)) : [], v.repeat, v.choices.find((c) => c.chosen === null && c.afterStage === this.report?.result.stage), v.finale);
     else if (screen === 'army') {
       const q = this.quote();
       if (this.count > q.max && !q.refusal) this.count = Math.max(0, q.max);
@@ -509,6 +512,7 @@ export class App {
     else if (top?.kind === 'called') sheet = calledSheet(v, top.called);
     else if (top?.kind === 'posts') sheet = postsSheet(v);
     else if (top?.kind === 'post') sheet = postSheet(v, top.id);
+    else if (top?.kind === 'council') sheet = councilSheet(v);
     else if (top?.kind === 'decide') sheet = decisionSheet(v, top.id, this.choice, top.verdict);
     else if (top?.kind === 'judge') sheet = judgeSheet(v, this.choice);
     else if (top?.kind === 'verdict') sheet = verdictSheet(v, top.heard);

@@ -187,3 +187,5 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 .goods [aria-pressed="true"], .shares [aria-pressed="true"] { border-color: var(--gold); } .goods :disabled { opacity: .45; }
 .traders span { display: grid; justify-items: center; padding: 8px 4px; border-radius: 12px; background: var(--panel); }
 .trial { display: grid; gap: 8px; padding-block: 8px; border-top: 1px solid var(--line); } .trial p { margin: 0; }
+.ending { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 16px; border: 2px solid var(--gold, #e6b94d); }
+.throne { flex-wrap: wrap; } .throne h2, .throne small { white-space: nowrap; }

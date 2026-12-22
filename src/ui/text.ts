@@ -183,7 +183,7 @@ export function noticeText(n: Notice): string {
 }
 
 /** Boss commanders by stage. Bible §19 names only the role; PROVISIONAL - NOT CANON: their names and words. */
-export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
+export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
   5: {
     art: 'baha', name: 'Baha', role: 'Flood-bandit chief',
     alt: 'Baha, a scarred man with long wet hair and a red headcloth, leaning on a carved paddle before his fort in the rain',
@@ -205,6 +205,13 @@ export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'l
     skill: 'Laho closes his line, boat against boat. Nothing gets through.',
     beaten: 'Laho puts his counting cords in your hand. Every knot is a sack, a dam or a rumor, and all of them lead to one name: Tuklaw. “He kept the harbors once,” Laho says. “He knew what everyone needed. It is a short step from there to the price.” Behind him, the sun comes back.',
   },
+  20: {
+    art: 'tuklaw', name: 'Tuklaw', role: 'Lord of the Black Sails',
+    alt: 'Tuklaw, a lean man with grey at his temples and a polite smile, in indigo-black and gold cloth, his hand on a merchant’s scale on the deck of his fortress of ships',
+    before: 'I kept the harbors for twenty years, and nobody learned my name. Then I closed one, for a week, and everyone did. You want to give them peace. I only ask who will pay for it.',
+    skill: 'Tuklaw calls in every debt at once. His crews strike all together.',
+    beaten: 'Tuklaw unties the ring of harbor keys from his belt and weighs it in his hand, out of habit. “I kept them open once,” he says. “It never paid.” He puts the keys in your hand. Behind him, crew after crew takes down the black sails, and there is only cloth, and people who want to go home.',
+  },
 };
 /** The same skills when a boss uses them. */
 export const BOSS_SKILL: Record<ActiveSkillId, (pct: number) => string> = {
@@ -217,10 +224,11 @@ export const CHAPTER = [
   { title: 'Paglalatag', gloss: 'the founding', foe: 'River bandits', they: 'bandits', meet: 'The armies meet at the river.', safe: 'the river is safe' },
   { title: 'Limang Tubig', gloss: 'the five waters', foe: 'Black-sail raiders', they: 'raiders', meet: 'The armies meet on the shore.', safe: 'the strait is open' },
   { title: 'Ang Dilim', gloss: 'the eclipse year', foe: 'Coalition crews', they: 'crews', meet: 'The armies meet under a dark sun.', safe: 'there is rice in the harbors again' },
+  { title: 'Hari ng Kapuluan', gloss: 'the ruler of the islands', foe: 'Black-sail crews', they: 'crews', meet: 'The armies meet at the five rivers.', safe: 'the sea belongs to everyone again' },
 ] as const;
 export const chapterOf = (stage: number) => CHAPTER[Math.min(CHAPTER.length, Math.ceil(stage / 5)) - 1]!;
 
-/** Chapter 2: the king meets each of the five regions (Bible §6, §19). Chapter 3: famine, fear of an omen, and sabotage traced to the coalition. PROVISIONAL - NOT CANON: the scenes and words. */
+/** Chapter 2: the king meets each of the five regions (Bible §6, §19). Chapter 3: famine, fear of an omen, and sabotage traced to the coalition. Chapter 4: the Council at Limang Ilog, its defense, and Tuklaw. PROVISIONAL - NOT CANON: the scenes and words. */
 export const STORY: Readonly<Record<number, { readonly before: string; readonly after: string }>> = {
   6: {
     before: 'A trader from the Ilaya Confederacy shows you an empty ledger. Three boats left your harbor this month, and black sails met all three.',
@@ -261,5 +269,25 @@ export const STORY: Readonly<Record<number, { readonly before: string; readonly 
   15: {
     before: 'The harbor of the coalition lies under the last of the dark. There are ships here from every shore. Nobody was born to this fleet. Every crew was hired.',
     after: 'Half of the hired crews put down their weapons and ask whether you also need sailors. The other half have already gone, to tell Tuklaw.',
+  },
+  16: {
+    before: 'You have called the five peoples to Limang Ilog, where the five rivers meet and the old Council once sat. The first boats are at the landing. So are black sails, and they are asking the guests to turn back.',
+    after: 'The guests step onto the landing, one by one. An old boatman ties up the last boat. He tied up his first one here, he says, for the Council before the famine.',
+  },
+  17: {
+    before: 'There is no signal from the sandbar. Without its fires, the boats that come at night will find the rocks before they find you.',
+    after: 'The fires burn again. All night, small lights come up the river in a long line, and nobody hits a rock.',
+  },
+  18: {
+    before: 'The hall is full for the first time in years when the horns sound outside. Tuklaw has learned what you are building here. He would like it to stop tonight.',
+    after: 'Nobody ran. When you come back in, the delegates are holding the doors from the inside, with benches, and are already arguing about whose idea it was.',
+  },
+  19: {
+    before: 'Behind this wall, Tuklaw keeps the crews who owe him money. Most of them would rather be at home. The guards at the gate are there for them, not for you.',
+    after: 'You burn the list of debts at the gate. Some of the crews leave at once. Many stay, and ask which way the fortress is. They know every rope of it.',
+  },
+  20: {
+    before: 'His fortress has no land under it, only ships tied to ships. “Everything I have was bought,” Tuklaw likes to say. This morning, some of it is untying itself.',
+    after: 'The black sails are down. At Limang Ilog, the mats are laid out in a circle, and the peoples are waiting for you.',
   },
 };

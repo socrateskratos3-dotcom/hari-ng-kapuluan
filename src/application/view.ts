@@ -1,3 +1,4 @@
+import type { EndingId } from '../content/game/finale';
 import type { TroopRank } from '../content/game/types';
 import type { ActiveSkillId, CommandSkillId, PassiveSkillId, Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
 import type { ChoiceId, StoryOption } from '../content/game/story';
@@ -15,7 +16,7 @@ import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -185,6 +186,8 @@ export interface KingdomView {
     readonly nextSeconds: number | null;
     readonly petition: { readonly id: PetitionId; readonly options: readonly (JudgmentOption & { readonly refusal: Refusal | null })[] } | null;
   };
+  /** The Council after the last stage; null = the campaign is not won. `next` is the ending it would have now. */
+  readonly finale: { readonly allies: readonly FactionId[]; readonly needed: number; readonly next: EndingId; readonly ending: Ending | null } | null;
   /** Choices the story has asked. */
   readonly choices: readonly { readonly id: ChoiceId; readonly afterStage: number; readonly chosen: number | null; readonly options: readonly (StoryOption & { readonly refusal: Refusal | null })[] }[];
   readonly stages: readonly {
@@ -442,6 +445,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       firstMuster: d.flags.firstMusterUsed ? null : { troops: muster, cost: trainingCost(rules, muster) },
     },
     inventory: d.inventory,
+    finale: councilOpen(rules, d) ? { allies: alliesOf(rules, d), needed: rules.finale.allies.consensus, next: endingFor(rules, alliesOf(rules, d).length), ending: d.ending } : null,
     choices: (Object.keys(rules.story) as ChoiceId[]).filter((id) => d.choices[id] !== null || choiceOpen(rules, d, id))
       .map((id) => ({ id, afterStage: rules.story[id].afterStage, chosen: d.choices[id], options: rules.story[id].options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })) })),
     stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL }) => ({ stage, chapter, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
