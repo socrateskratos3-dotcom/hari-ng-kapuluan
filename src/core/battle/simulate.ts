@@ -80,7 +80,7 @@ function baseDamage(
   for (const g of TROOP_TYPES) {
     if (atkN[g] === 0) continue;
     const st = rules.troopStats[g];
-    const mod = cmdAtk * form * (1 + passiveSum(rules, atk, g, 'atk')) * (1 + atkFx.atkBuff) * (1 - defFx.atkDebuff) * mor;
+    const mod = cmdAtk * form * (1 + passiveSum(rules, atk, g, 'atk')) * (1 + atkFx.atkBuff) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
     const raw = atkN[g] * st.atk * atk.strength * mod;
     let adv = 0;
     for (const h of TROOP_TYPES) adv += (defN[h] / defTotal) * matchup(rules, g, h);

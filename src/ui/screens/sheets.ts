@@ -62,6 +62,7 @@ export function welcomeSheet(w: WelcomeBack): [string, string] {
     w.built ? noticeText({ type: 'built', ...w.built }) : '', w.trained ? noticeText({ type: 'trained', count: troopTotal(w.trained) }) : '',
     w.healed > 0 ? noticeText({ type: 'healed', count: w.healed }) : '',
     w.petitions > 0 ? `${w.petitions === 1 ? 'A petitioner has' : `${w.petitions} petitioners have`} come to the throne room` : '',
+    ...w.family.map(noticeText),
   ].filter(Boolean).map((t) => `<li>${t}</li>`).join('');
   return ['Welcome back', `<p>You were away for ${span(w.awayMs)}.</p><div class="panel">${rows || '<p>Your stores did not change.</p>'}</div>${done ? `<ul class="done">${done}</ul>` : ''}
     <p class="sub">${limited ? `Harvest and food counted for ${span(w.creditedMs)}, the longest your Kamalig allows. The kingdom rested after that.` : 'Harvest, taxes and food are already counted.'}</p>

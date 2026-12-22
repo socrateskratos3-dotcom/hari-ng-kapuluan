@@ -4,6 +4,7 @@ import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
 import { BLD, RES, clock, num } from '../text';
+import { heirsSection } from './heirs';
 import { guide } from './screens';
 
 type Bond = KingdomView['consorts'][ConsortId];
@@ -30,7 +31,7 @@ export function heroesScreen(v: KingdomView): string {
   const inv = v.inventory;
   const role = (id: HeroId): string => {
     const h = v.heroes.find((x) => x.id === id);
-    return !h?.joined ? `Joins after Stage ${h?.joinsAfterStage}` : h.post ? `Serves at ${BLD[h.post][0]}` : h.leads ? 'Leads your army' : 'Free for a post';
+    return !h?.joined ? `Joins after Stage ${h?.joinsAfterStage}` : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : 'Free for a post';
   };
   return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="people-grid">${card('bagwis', 'Bagwis', role('bagwis'))}${card('lapuLapu', 'Lapu-Lapu', role('lapuLapu'))}</div>
     <div class="panel"><b class="gold">Heroes still to be painted</b><p>Rajah Humabon, Rajah Sulayman, Lakandula, Sultan Kudarat, Diego Silang, Gabriela Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio.</p></div>
@@ -38,8 +39,8 @@ export function heroesScreen(v: KingdomView): string {
     ${button('Court posts', 'posts', { wide: true })}<p class="sub">These heroes lived in different ages, and some only in epics. The game gathers them in a fictional archipelago.</p></div>`;
 }
 
-export const consortsScreen = (v: KingdomView): string => `<div class="head"><h2>Consorts</h2></div><div class="body"><div class="people-grid">${card('hiyas', 'Hiyas', trustWord(v.consorts.hiyas))}
-  <div class="person empty"><span><b>Others will come</b><small>Each with her own story</small></span></div></div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p></div>`;
+export const familyScreen = (v: KingdomView): string => `<div class="head"><h2>Family</h2></div><div class="body"><h3>Consorts</h3><div class="people-grid">${card('hiyas', 'Hiyas', trustWord(v.consorts.hiyas))}
+  <div class="person empty"><span><b>Others will come</b><small>Each with her own story</small></span></div></div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p>${heirsSection(v)}</div>`;
 
 export function personSheet(v: KingdomView, id: PersonId, attributes: Readonly<Record<string, number>>): [string, string] {
   if (id === 'hiyas') return consortSheet(v, id);

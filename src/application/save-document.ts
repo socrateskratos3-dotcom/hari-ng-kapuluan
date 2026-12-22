@@ -1,14 +1,15 @@
 import type { BuildingId, ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
+import type { Aptitude } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  TROOP_TYPES, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heroJoined, seatCount, troopTotal, woundedTotal,
+  APTITUDES, TROOP_TYPES, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. */
-export const SAVE_SCHEMA_VERSION = 5;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. */
+export const SAVE_SCHEMA_VERSION = 6;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -71,7 +72,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, flags, battleSeed, court, posts, consorts, heirs, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
@@ -113,4 +114,22 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
         (b.lastMetUtcMs !== null && !isTime(b.lastMetUtcMs)) || !['guest', 'friend', 'consort'].includes(b.status as string) ||
         (b.status === 'consort') !== (b.scenes === total)) return fail('consorts');
   }
+  const r = rules.heirs;
+  const points = (v: unknown, max: number): boolean => isRec(v) && APTITUDES.every((a: Aptitude) => isCount(v[a]) && v[a] <= max);
+  if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail('heirs');
+  for (const h of heirs) {
+    if (!isRec(h) || (h.name !== null && !r.names.includes(h.name as string)) || !isTime(h.bornUtcMs) || !points(h.born, 100) ||
+        (h.parent !== null && !(typeof h.parent === 'string' && Object.hasOwn(rules.consorts.people, h.parent))) ||
+        !points(h.taughtMs, r.maxTaught * r.lessonMs) ||
+        (h.role !== null && !(typeof h.role === 'string' && Object.hasOwn(r.roles, h.role)))) return fail('heir');
+    if (h.role !== null && heirStage(rules, h as unknown as GameState['heirs'][number], lastSavedUtcMs as number) !== 'adult') return fail('heir role');
+    if (h.tutor !== null) {
+      const id = isRec(h.tutor) && isTime(h.tutor.sinceUtcMs) ? h.tutor.hero : null;
+      if (typeof id !== 'string' || !Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, g, id as HeroId) ||
+          !tutorSubject(rules, id as HeroId) || postOf(g, id as HeroId)) return fail('heir tutor');
+    }
+  }
+  const unique = (list: unknown[]): boolean => new Set(list).size === list.length;
+  if (![g.heirs.map((h) => h.name), g.heirs.map((h) => h.role), g.heirs.map((h) => h.tutor?.hero ?? null)]
+    .every((l) => unique(l.filter((x) => x !== null)))) return fail('heirs');
 }

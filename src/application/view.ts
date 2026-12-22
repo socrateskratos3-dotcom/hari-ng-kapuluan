@@ -2,13 +2,14 @@ import type { FormationId, TroopCounts, TroopType } from '../content/battle/type
 import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
+import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroClass, HeroId, PostBonus } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import {
   NO_TROOPS, TROOP_TYPES, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkBattle,
   consumptionPerHour, currentPetition, firstClearReward, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  meetIn, nextScene, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  APTITUDES, aptitude, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
   woundedTotal, type BattleOrder, type Commander, type Refusal, type StageReward,
 } from '../core/index';
 import type { SaveDocument } from './save-document';
@@ -38,7 +39,9 @@ export interface KingdomView {
   readonly population: number; readonly populationCap: number; readonly starving: boolean;
   readonly offlineHours: number;
   readonly buildings: readonly BuildingView[];
-  readonly heroes: readonly { readonly id: HeroId; readonly joined: boolean; readonly joinsAfterStage: number; readonly post: GameBuildingId | null; readonly leads: boolean }[];
+  readonly heroes: readonly { readonly id: HeroId; readonly joined: boolean; readonly joinsAfterStage: number; readonly post: GameBuildingId | null;
+    /** Index of the heir this hero teaches. */
+    readonly teaches: number | null; readonly subject: Aptitude | null; readonly leads: boolean }[];
   readonly posts: {
     readonly seats: number; readonly seatsKL: readonly number[]; readonly used: number;
     /** 0 = the next appointment is free. */
@@ -57,6 +60,17 @@ export interface KingdomView {
     /** Added to Ginto income while she is consort, as a fraction. */
     readonly gintoBonus: number;
   }>>;
+  readonly heirs: readonly {
+    readonly name: string | null; readonly parent: ConsortId | null; readonly stage: HeirStage;
+    readonly nextStage: { readonly stage: HeirStage; readonly inMs: number } | null;
+    readonly aptitudes: readonly { readonly id: Aptitude; readonly value: number; readonly taught: number }[];
+    readonly tutor: HeroId | null; readonly role: HeirRole | null;
+    /** What this heir would add in each role, as a fraction. */
+    readonly worth: Readonly<Record<HeirRole, number>>;
+  }[];
+  readonly heirNames: readonly string[];
+  readonly nextHeirKL: number | null;
+  readonly maxTaught: number;
   readonly army: {
     readonly available: TroopCounts; readonly wounded: TroopCounts; readonly cap: number;
     readonly nextHealSeconds: number | null;
@@ -100,13 +114,13 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId, commande
     ['trainingSpeed', (s) => Math.round(rules.trainingSpeedPerLevel * 100 * Math.max(0, buildingLevel(s, 'sanayan') - 1))],
   ];
   const r = produce[id];
-  if (r) rows.unshift(['perHour', (s) => productionPerHour(rules.economy, s.economy, productionBonuses(rules, s))[r]]);
+  if (r) rows.unshift(['perHour', (s) => productionPerHour(rules.economy, s.economy, productionBonuses(rules, s, d.lastSavedUtcMs))[r]]);
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
 export function kingdomView(rules: GameRules, d: SaveDocument, commander: Commander): KingdomView {
   const now = d.lastSavedUtcMs;
-  const make = productionPerHour(rules.economy, d.economy, productionBonuses(rules, d));
+  const make = productionPerHour(rules.economy, d.economy, productionBonuses(rules, d, now));
   const eat = consumptionPerHour(rules.economy, d.economy);
   const kl = kingdomLevel(d);
   const muster = { ...NO_TROOPS, ...rules.firstMuster };
@@ -144,7 +158,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument, commander: Comman
       },
     },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
-      id, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), leads: id === rules.heroes.commander,
+      id, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), subject: tutorSubject(rules, id), leads: id === rules.heroes.commander,
     })),
     posts: {
       seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,
@@ -167,6 +181,19 @@ export function kingdomView(rules: GameRules, d: SaveDocument, commander: Comman
         gintoBonus: def.bonus.ginto ?? 0,
       }];
     })) as unknown as KingdomView['consorts'],
+    heirs: d.heirs.map((h) => {
+      const order: readonly HeirStage[] = ['infant', 'child', 'youth', 'adult'];
+      const stage = heirStage(rules, h, now);
+      const next = order[order.indexOf(stage) + 1];
+      return {
+        name: h.name, parent: h.parent, stage, tutor: h.tutor?.hero ?? null, role: h.role,
+        nextStage: next ? { stage: next, inMs: Math.max(0, h.bornUtcMs + rules.heirs.stageAtMs[next] - now) } : null,
+        aptitudes: APTITUDES.map((a) => { const value = aptitude(rules, h, a, now); return { id: a, value, taught: value - h.born[a] }; }),
+        worth: { regent: roleWorth(rules, h, 'regent', now), marshal: roleWorth(rules, h, 'marshal', now) },
+      };
+    }),
+    heirNames: rules.heirs.names.filter((n) => !d.heirs.some((h) => h.name === n)),
+    nextHeirKL: rules.heirs.birthKL[d.heirs.length] ?? null, maxTaught: rules.heirs.maxTaught,
     army: {
       available: d.army.available, wounded: woundedTotal(d), cap: armyCap(rules, d, commander),
       nextHealSeconds: heals.length > 0 ? secondsLeft(Math.min(...heals), now) : null,
@@ -225,6 +252,7 @@ export function prepView(rules: GameRules, d: SaveDocument, order: BattleOrder, 
         stage: order.stage,
         player: {
           troops: order.troops, commander: commander.attributes, lieutenants: [], formation: order.formation, strength: 1,
+          attackBonus: roleBonus(rules, d, 'marshal', d.lastSavedUtcMs),
           starving: d.economy.starving, active: commander.active, passives: [],
         },
       }, i);

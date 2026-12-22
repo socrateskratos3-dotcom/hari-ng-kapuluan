@@ -15,6 +15,8 @@ export interface SideSetup {
   /** Enemy stage strength S(s) multiplying troop ATK/DEF/HP (SYS §18). 1 for the player. */
   readonly strength: number;
   readonly starving: boolean;
+  /** Extra army ATK as a fraction, from a marshal (SYS §23). */
+  readonly attackBonus?: number;
   readonly active?: ActiveSetup;
   readonly passives: readonly PassiveSetup[];
 }

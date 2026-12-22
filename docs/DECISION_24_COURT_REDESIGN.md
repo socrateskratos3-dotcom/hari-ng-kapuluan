@@ -1,6 +1,6 @@
 # Decision 24 — Court Redesign
 
-**Status: DIRECTION APPROVED, DETAILS PROPOSED.** The user asked for the redesign, approved the character look ("Use this look"), and with it the planned next step: the throne room, hero and consort screens. Rows marked *Proposed* need approval before implementation. The Game Bible and Systems Specification are not edited yet. Royal judging was then approved ("Save, then build judging"). Court posts followed ("Build court posts"). Courtship followed ("Start courtship"). Heirs are not yet authorized.
+**Status: DIRECTION APPROVED, DETAILS PROPOSED.** The user asked for the redesign, approved the character look ("Use this look"), and with it the planned next step: the throne room, hero and consort screens. Rows marked *Proposed* need approval before implementation. The Game Bible and Systems Specification are not edited yet. Royal judging was then approved ("Save, then build judging"). Court posts followed ("Build court posts"). Courtship followed ("Start courtship"). Heirs followed (the user answered "yes" to building them).
 
 ## 1. Direction
 The player is a king who rules from a court: judging petitions, appointing heroes, courting consorts and raising heirs. The genre reference is *Be the King: Judge Destiny*. All art, names, text, screens and numbers must be original.
@@ -54,6 +54,8 @@ Royal judging follows SYS §20: from Kingdom 2, one petition every 8 h, three wa
 Court posts follow SYS §13: seats at Kingdom 2, 5 and 8, its bonus formula and affinities, one free appointment per 24 h and otherwise 20 Dangal; a posted hero cannot go to battle. **PROVISIONAL — NOT CANON:** Lapu-Lapu joins on the first Stage 1 win (where SYS §8 gives H02), counted as a Bihira Mandirigma at level 1; calling a hero back is always free; the 24 h is one timer for the whole court. Left out: Pandayan (no crafting yet), Kamalig (storage), and Tahanan's effect on population growth. Save format v4.
 
 Courtship: Hiyas has six saved scenes. Some wait for a Stage 2 win, three judgments, or trust. She may answer a proposal with "not yet", friendship is a full outcome, and she can be asked again. From SYS §23: consort is optional and consensual, and gives +5% to a specialty resource. **PROVISIONAL — NOT CANON:** Ginto as her specialty (harbor and people's tax), all trust values, acceptance at 50 of 100, one meeting per 12 h, a shared meal (40 Palay, +4 trust), no Dynastic Pact needed, and her story. Save format v5.
+
+Heirs (SYS §23): births at Kingdom 4, 7 and 9, aptitudes, growth stages, tutors, regent and marshal follow the spec. Envoy is not built because Diplomacy does not exist yet, and no Pantas or Mandaragat hero exists, so only Digma can be taught. The Consorts tab is now Family. **PROVISIONAL — NOT CANON:** without a consort the heir is a child of the court taken into the family; Hiyas's aptitudes (55/40/70); the six names; one heir per role, changeable at any time; no penalty below 50; lessons start at the Child stage and may continue in adulthood; a tutor cannot also hold a post or lead the army. Save format v6.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

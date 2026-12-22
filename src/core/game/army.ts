@@ -5,7 +5,8 @@ import { trySpend } from '../economy/rates';
 import { simulate } from '../battle/api';
 import { TROOP_TYPES } from '../battle/troops';
 import type { ActiveSetup, BattleResult } from '../battle/types';
-import { postBonuses, postOf } from './posts';
+import { roleBonus } from './heirs';
+import { postBonuses, postOf, tutorOf } from './posts';
 import {
   NO_TROOPS, addTroops, buildingLevel, earn, kingdomLevel, shortfall, troopTotal,
   type GameState, type Outcome, type Refusal,
@@ -99,7 +100,7 @@ export interface BattleReport { readonly result: BattleResult; readonly reward: 
 
 export function checkBattle(rules: GameRules, s: GameState, o: BattleOrder, commander: Commander): Refusal | undefined {
   if (!Number.isInteger(o.stage) || !stageUnlocked(s, o.stage)) return { ok: false, code: 'STAGE_LOCKED' };
-  if (postOf(s, rules.heroes.commander)) return { ok: false, code: 'COMMANDER_AWAY' }; // SYS §13: stationed heroes cannot join
+  if (postOf(s, rules.heroes.commander) || tutorOf(s, rules.heroes.commander) !== null) return { ok: false, code: 'COMMANDER_AWAY' }; // SYS §13: stationed heroes cannot join
   const kl = Object.hasOwn(rules.formationUnlockKL, o.formation) ? rules.formationUnlockKL[o.formation] : Infinity;
   if (kingdomLevel(s) < kl) return { ok: false, code: 'FORMATION_LOCKED', amount: kl };
   if (!validCounts(o.troops)) return { ok: false, code: 'INVALID_AMOUNT' };
@@ -119,7 +120,7 @@ export function fightStage<G extends GameState>(
     stage: o.stage,
     player: {
       troops: o.troops, commander: commander.attributes, lieutenants: [], formation: o.formation,
-      strength: 1, starving: s.economy.starving, active: commander.active, passives: [],
+      strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), active: commander.active, passives: [],
     },
   }, s.battleSeed);
   const { lost, wounded } = result.player;

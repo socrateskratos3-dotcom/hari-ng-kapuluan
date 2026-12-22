@@ -58,6 +58,9 @@ export function validateBattleInput(rules: BattleRules, input: BattleInput): voi
   if (p.strength !== 1) throw new BattleInputError('INVALID_CONFIGURATION', 'player.strength', 'must be 1 (stage strength applies to the enemy only)');
   if (!Object.hasOwn(rules.formations, p.formation)) throw new BattleInputError('INVALID_CONFIGURATION', 'player.formation', 'unknown formation');
   if (typeof p.starving !== 'boolean') throw new BattleInputError('INVALID_CONFIGURATION', 'player.starving', 'must be a boolean');
+  if (p.attackBonus !== undefined && (typeof p.attackBonus !== 'number' || !Number.isFinite(p.attackBonus) || p.attackBonus < 0)) {
+    throw new BattleInputError('INVALID_CONFIGURATION', 'player.attackBonus', 'must be zero or more');
+  }
   const skill = (s: { level: number; rarityScale: number }, field: string): void => {
     if (!Number.isFinite(s.level) || !Number.isFinite(s.rarityScale)) throw new BattleInputError('NON_FINITE_VALUE', field, 'must be finite');
     if (!Number.isInteger(s.level) || s.level < rules.minSkillLevel || s.level > rules.maxSkillLevel) {

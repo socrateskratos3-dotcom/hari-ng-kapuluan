@@ -1,6 +1,7 @@
 import type { TroopCounts } from '../../content/battle/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
 import type { ConsortId } from '../../content/court/consorts';
+import type { Aptitude, HeirRole } from '../../content/court/heirs';
 import type { HeroId } from '../../content/heroes/roster';
 import type { ResourceId } from '../../content/economy/types';
 import type { EconomyState } from '../economy/types';
@@ -34,6 +35,18 @@ export interface GameState {
   readonly court: CourtState;
   readonly posts: PostsState;
   readonly consorts: Readonly<Record<ConsortId, Bond>>;
+  readonly heirs: readonly Heir[];
+}
+export interface Heir {
+  /** null until the player has chosen. */
+  readonly name: string | null;
+  /** The consort when the heir arrived, if any. */
+  readonly parent: ConsortId | null;
+  readonly bornUtcMs: number;
+  readonly born: Readonly<Record<Aptitude, number>>;
+  readonly taughtMs: Readonly<Record<Aptitude, number>>;
+  readonly tutor: { readonly hero: HeroId; readonly sinceUtcMs: number } | null;
+  readonly role: HeirRole | null;
 }
 export interface Bond {
   readonly trust: number;
@@ -65,7 +78,7 @@ export type RefusalCode =
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
   | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY'
-  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED';
+  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -119,6 +132,6 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     stageStars: rules.battle.stages.map(() => 0),
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS,
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, heirs: [],
   };
 }

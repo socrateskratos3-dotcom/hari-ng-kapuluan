@@ -1,10 +1,11 @@
 import type { FormationId, TroopCounts } from '../content/battle/types';
 import type { ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
+import type { HeirRole, HeirStage } from '../content/court/heirs';
 import type { HeroId } from '../content/heroes/roster';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, judge, meet, productionBonuses, recall, shareMeal, troopTotal,
+  appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, setRole, setTutor, shareMeal, troopTotal,
   type BattleReport, type Commander, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -24,6 +25,7 @@ export interface WelcomeBack {
   readonly trained: TroopCounts | null;
   readonly healed: number;
   readonly petitions: number;
+  readonly family: readonly Notice[];
 }
 export type SaveStatus =
   | { readonly state: 'saved'; readonly atUtcMs: number } | { readonly state: 'saving' } | { readonly state: 'failed' };
@@ -31,7 +33,8 @@ export type StartStatus =
   | { readonly status: 'ready' } | { readonly status: 'recovery_required' } | { readonly status: 'unsupported_version' };
 export type Notice = { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
   | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
-  | { readonly type: 'petition' };
+  | { readonly type: 'petition' } | { readonly type: 'heirBorn' }
+  | { readonly type: 'heirGrown'; readonly name: string | null; readonly stage: HeirStage };
 
 export interface SessionDeps {
   readonly rules: GameRules;
@@ -91,22 +94,35 @@ export class GameSession {
 
   private settleTo(now: number, offline: boolean): void {
     const before = this.document;
-    const r = settleKingdom(before, now, this.d.rules, productionBonuses(this.d.rules, before));
+    const r = settleKingdom(before, now, this.d.rules, productionBonuses(this.d.rules, before, before.lastSavedUtcMs));
     this.doc = r.document;
     if (r.clockWentBackwards) this.clockWarning = true;
+    const family = this.familyNews(before, r.document);
     if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
       const change = Object.fromEntries((Object.keys(before.economy.resources) as ResourceId[])
         .map((k) => [k, r.document.economy.resources[k] - before.economy.resources[k]])) as Record<ResourceId, number>;
       this.welcome = {
         awayMs: r.elapsedMs, creditedMs: r.creditedMs, change, built: r.built, trained: r.trained, healed: troopTotal(r.healed),
-        petitions: r.petitions,
+        petitions: r.petitions, family,
       };
       return;
     }
     if (r.built) this.notices.push({ type: 'built', ...r.built });
     if (r.trained) this.notices.push({ type: 'trained', count: troopTotal(r.trained) });
+    this.notices.push(...family);
     if (r.petitions > 0) this.notices.push({ type: 'petition' });
     if (troopTotal(r.healed) > 0) this.notices.push({ type: 'healed', count: troopTotal(r.healed) });
+  }
+
+  /** New heirs, and heirs who reached a new stage of life. */
+  private familyNews(before: SaveDocument, after: SaveDocument): Notice[] {
+    const { rules } = this.d;
+    return after.heirs.flatMap((h, i): Notice[] => {
+      const old = before.heirs[i];
+      if (!old) return [{ type: 'heirBorn' }];
+      const stage = heirStage(rules, h, after.lastSavedUtcMs);
+      return stage === heirStage(rules, old, before.lastSavedUtcMs) ? [] : [{ type: 'heirGrown', name: h.name, stage }];
+    });
   }
 
   /** Current game time. A wall clock far ahead of the session means the device slept: treat it as time away. */
@@ -127,10 +143,10 @@ export class GameSession {
 
   /** Call about once a second while visible. */
   tick(): void {
-    const { builder, training, army, court } = this.document;
+    const { builder, training, army, court, heirs } = this.document;
     this.advance();
     const d = this.document;
-    const completed = builder !== d.builder || training !== d.training || army !== d.army || court !== d.court;
+    const completed = builder !== d.builder || training !== d.training || army !== d.army || court !== d.court || heirs !== d.heirs;
     if (completed || this.d.clock.monotonicMs() - this.lastSaveMono >= AUTOSAVE_MS) void this.save();
   }
   /** Call when the app becomes visible again. */
@@ -172,6 +188,9 @@ export class GameSession {
     return this.commit((s, now) => meet(this.d.rules, s, id, scene, path, now));
   }
   shareMeal(id: ConsortId): Refusal | { ok: true; trust: number } { return this.commit((s, now) => shareMeal(this.d.rules, s, id, now)); }
+  nameHeir(heir: number, name: string): Refusal | { ok: true } { return this.commit((s) => nameHeir(this.d.rules, s, heir, name)); }
+  setTutor(heir: number, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s, now) => setTutor(this.d.rules, s, heir, hero, now)); }
+  setRole(heir: number, role: HeirRole | null): Refusal | { ok: true } { return this.commit((s, now) => setRole(this.d.rules, s, heir, role, now)); }
 
   exportSave(): Promise<string> { this.advance(); return this.d.saves.exportText(this.document); }
   /** Replaces the running game with a verified export; throws (and changes nothing) if the text is not valid. */

@@ -1,4 +1,4 @@
-import type { HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { Aptitude, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
 
 export const RES: Record<ResourceId, readonly [name: string, gloss: string]> = {
   palay: ['Palay', 'rice'], kahoy: ['Kahoy', 'wood'], bakal: ['Bakal', 'iron'], ginto: ['Ginto', 'gold'], dangal: ['Dangal', 'honor'],
@@ -31,6 +31,13 @@ export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = 
 export const POST: Record<PostBonus, string> = {
   palay: 'more Palay', kahoy: 'more Kahoy', bakal: 'more Bakal', ginto: 'more harbor Ginto', dangal: 'more Dangal',
   tahananTax: 'more Ginto from your people', trainingTime: 'less training time',
+};
+export const STAGE: Record<HeirStage, string> = { infant: 'Infant', child: 'Child', youth: 'Youth', adult: 'Adult' };
+export const APT: Record<Aptitude, readonly [name: string, gloss: string]> = {
+  pamamahala: ['Pamamahala', 'governing'], digma: ['Digma', 'war'], kalakalan: ['Kalakalan', 'trade'],
+};
+export const ROLE: Record<HeirRole, readonly [name: string, gloss: string]> = {
+  regent: ['Regent', 'more of everything your kingdom makes'], marshal: ['Marshal', 'stronger attacks in battle'],
 };
 export const percent = (v: number): string => `${(v * 100).toFixed(1)}%`;
 
@@ -75,9 +82,13 @@ export function refusalText(r: Refusal): string {
     case 'HERO_ABSENT': return 'That hero is not free for this post.';
     case 'SEATS_FULL': return 'Every court seat is taken. Call someone back first.';
     case 'ALREADY_POSTED': return 'That hero already holds this post.';
-    case 'COMMANDER_AWAY': return 'Bagwis holds a court post, so your army has no leader.';
+    case 'COMMANDER_AWAY': return 'Bagwis is busy at court, so your army has no leader.';
     case 'NOT_FREE_TO_MEET': return 'She has her own work to do right now.';
     case 'STORY_LOCKED': return 'She is not ready to talk about that yet.';
+    case 'NO_HEIR': return 'That is no longer possible for this heir.';
+    case 'TOO_YOUNG': return 'This heir is still too young.';
+    case 'HERO_BUSY': return 'That hero already has a duty at court.';
+    case 'ROLE_TAKEN': return 'Another heir already has this role.';
     case 'OVER_ARMY_CAP': return `You can send ${r.amount} troops at most.`;
   }
 }
@@ -87,6 +98,8 @@ export const EFFECT: Record<EffectName, readonly [label: string, unit: string]> 
   dangalCap: ['Dangal you can hold', ''], kingdomLevel: ['Kingdom Level', ''],
 };
 export function noticeText(n: Notice): string {
+  if (n.type === 'heirBorn') return 'An heir has come to your family';
+  if (n.type === 'heirGrown') return `${n.name ?? 'Your heir'} is now ${{ infant: 'an infant', child: 'a child', youth: 'a youth', adult: 'an adult' }[n.stage]}`;
   if (n.type === 'petition') return 'A petitioner waits in the throne room';
   if (n.type === 'built') return `${BLD[n.building][0]} is now level ${n.level}`;
   return n.type === 'trained' ? `${n.count} troops finished training` : `${n.count} wounded are ready again`;

@@ -15,7 +15,7 @@ export function topBar(v: KingdomView): string {
     ${icon('i-people', 18)} ${num(v.population)}</button><span class="kl">Kingdom ${v.kingdomLevel}</span></div><div class="chips">${chips}</div></header>`;
 }
 export function tabBar(tab: string): string {
-  const tabs = [['court', 'Court', 't-council'], ['kingdom', 'Kingdom', 't-kingdom'], ['heroes', 'Heroes', 't-heroes'], ['consorts', 'Consorts', 'i-people'], ['campaign', 'Campaign', 't-campaign']] as const;
+  const tabs = [['court', 'Court', 't-council'], ['kingdom', 'Kingdom', 't-kingdom'], ['heroes', 'Heroes', 't-heroes'], ['consorts', 'Family', 'i-people'], ['campaign', 'Campaign', 't-campaign']] as const;
   return `<nav class="tabs" aria-label="Main">${tabs.map(([id, label, ic]) =>
     `<button type="button" data-act="tab:${id}"${tab === id ? ' aria-current="page"' : ''}>${icon(ic, 24)}<span>${label}</span></button>`).join('')}</nav>`;
 }
@@ -23,6 +23,8 @@ export function tabBar(tab: string): string {
 /** The next useful step while the kingdom is new. */
 export function guide(v: KingdomView): [text: string, act: string, label: string] | null {
   const level = (id: string): number => v.buildings.find((b) => b.id === id)?.level ?? 0;
+  const unnamed = v.heirs.findIndex((h) => h.name === null);
+  if (unnamed >= 0) return ['An heir has come to your family. The court awaits a name.', `heir:${unnamed}`, 'Choose'];
   if (level('sanayan') === 0) return ['Raiders are on the river. Build a Sanayan to train defenders.', 'building:sanayan', 'Build'];
   if (v.army.firstMuster && troopTotal(v.army.available) === 0) return ['Call the first muster: 40 Bantay and 40 Talim.', 'army', 'Train'];
   if ((v.stages[0]?.stars ?? 0) === 0 && troopTotal(v.army.available) > 0) return ['Your troops are ready. Face the first raiders.', 'tab:campaign', 'March'];

@@ -127,3 +127,5 @@ table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-nu
 
 @media (max-height: 700px) { .paint.large { height: 30dvh; } }
 @media (min-height: 701px) { .paint.large { height: min(38dvh, 420px); } }
+
+.names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .skills { display: grid; gap: 12px; }

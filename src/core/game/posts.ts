@@ -12,6 +12,12 @@ export const seatCount = (r: HeroRules, s: GameState): number => r.seatsKL.filte
 export const postOf = (s: GameState, id: HeroId): GameBuildingId | null =>
   (Object.keys(s.posts.seats) as GameBuildingId[]).find((b) => s.posts.seats[b] === id) ?? null;
 
+/** Index of the heir this hero is teaching. */
+export const tutorOf = (s: GameState, id: HeroId): number | null => {
+  const i = s.heirs.findIndex((h) => h.tutor?.hero === id);
+  return i < 0 ? null : i;
+};
+
 /** SYS §13: A = min(0.30, (RarityBase + 0.0005 × HeroLevel) × AffinityMult). */
 export function advisorBonus(r: HeroRules, id: HeroId, building: GameBuildingId): number {
   const post = r.posts[building];
@@ -43,6 +49,7 @@ export function appoint<S extends GameState>(rules: GameRules, s: S, building: G
   if (seats === 0) return { ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: r.seatsKL[0] ?? 0 };
   if (buildingLevel(s, building) < 1) return { ok: false, code: 'NEEDS_BUILDING', building, amount: 1 };
   if (s.posts.seats[building] === id) return { ok: false, code: 'ALREADY_POSTED' };
+  if (tutorOf(s, id) !== null) return { ok: false, code: 'HERO_BUSY' };
   const kept = Object.fromEntries(Object.entries(s.posts.seats).filter(([b, h]) => b !== building && h !== id));
   if (Object.keys(kept).length >= seats) return { ok: false, code: 'SEATS_FULL' };
   const free = freeMoveIn(r, s, now) === 0;

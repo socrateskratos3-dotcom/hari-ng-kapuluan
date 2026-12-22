@@ -2,6 +2,7 @@ import type { ConsortId, Scene, TalkChoice } from '../../content/court/consorts'
 import type { ProductionBonuses } from '../../content/economy/bonuses';
 import type { GameRules } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
+import { roleBonus } from './heirs';
 import { postBonuses } from './posts';
 import { shortfall, type Bond, type GameState, type Outcome, type Refusal } from './state';
 
@@ -67,12 +68,14 @@ export function shareMeal<S extends GameState>(rules: GameRules, s: S, id: Conso
   return { ok: true, ...met(rules, { ...s, economy }, id, trust, now, { meals: s.consorts[id].meals + 1 }) };
 }
 
-/** Everything that raises production: court posts (SYS §13) and consorts (SYS §23). Additive (SYS §6). */
-export function productionBonuses(rules: GameRules, s: GameState): ProductionBonuses {
+/** Everything that raises production: court posts (SYS §13), consorts and a regent (SYS §23). Additive (SYS §6). */
+export function productionBonuses(rules: GameRules, s: GameState, now: number): ProductionBonuses {
   const all = { ...postBonuses(rules.heroes, s).production };
   for (const id of Object.keys(s.consorts) as ConsortId[]) {
     if (s.consorts[id].status !== 'consort') continue;
     for (const [k, v] of Object.entries(rules.consorts.people[id].bonus) as [keyof ProductionBonuses, number][]) all[k] += v;
   }
+  const regent = roleBonus(rules, s, 'regent', now);
+  for (const k of Object.keys(all) as (keyof ProductionBonuses)[]) all[k] += regent;
   return all;
 }

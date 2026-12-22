@@ -3,9 +3,8 @@ import { parseSaveDocument, type SaveDocument } from '../../application/save-doc
 import { kingdomView } from '../../application/view';
 import type { Scene } from '../../content/court/consorts';
 import { meet, productionBonuses, shareMeal, type Bond, type Outcome } from '../../core/index';
-import { migrateV4ToV5 } from '../../infrastructure/migrations/v4-to-v5';
 import { CONSORT } from '../../ui/consort-text';
-import { G, T0, commander, fresh, harness, rich } from '../fixtures/game';
+import { G, T0, commander, fresh, harness, rich, upgrade } from '../fixtures/game';
 
 const H = 3_600_000;
 const HIYAS = G.consorts.people.hiyas;
@@ -62,13 +61,13 @@ describe('the proposal', () => {
     expect(r.state.consorts.hiyas).toMatchObject({ status: 'consort', scenes: TIDE + 1 });
     const ginto = (d: SaveDocument): number => kingdomView(G, d, commander).resources.find((x) => x.id === 'ginto')?.perHour ?? 0;
     expect(ginto(r.state)).toBeCloseTo(ginto(at({})) * 1.05, 10);
-    expect(productionBonuses(G, r.state)).toMatchObject({ ginto: 0.05, tahananTax: 0.05, palay: 0 });
+    expect(productionBonuses(G, r.state, T0)).toMatchObject({ ginto: 0.05, tahananTax: 0.05, palay: 0 });
     expect(parseSaveDocument(r.state, G)).toEqual(r.state);
   });
   it('friendship and letting her go keep the question open and add no bonus', () => {
     expect(ask(60, 1).state.consorts.hiyas).toMatchObject({ status: 'friend', scenes: TIDE });
     expect(ask(60, 2).state.consorts.hiyas).toMatchObject({ status: 'guest', scenes: TIDE });
-    expect(productionBonuses(G, ask(60, 1).state).ginto).toBe(0);
+    expect(productionBonuses(G, ask(60, 1).state, T0).ginto).toBe(0);
   });
 });
 
@@ -87,7 +86,7 @@ describe('content and saves', () => {
   });
   it('migrates v4 and rejects impossible relationships', () => {
     const { consorts: _consorts, ...rest } = fresh();
-    expect(parseSaveDocument(migrateV4ToV5({ ...rest, schemaVersion: 4 }), G)).toEqual(fresh());
+    expect(parseSaveDocument(upgrade(rest, 4), G)).toEqual(fresh());
     for (const b of [{ trust: 101 }, { trust: -1 }, { scenes: 9 }, { status: 'wife' }, { status: 'consort' }, { scenes: TIDE + 1 }, { lastMetUtcMs: 'x' }]) {
       expect(() => parseSaveDocument(at(b as Partial<Bond>), G), JSON.stringify(b)).toThrow();
     }
