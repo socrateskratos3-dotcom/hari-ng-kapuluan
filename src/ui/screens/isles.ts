@@ -28,8 +28,8 @@ function map(s: Isles, i: One): string {
   const at = (k: number): string => `left:${(k % i.columns) * w}%;top:${Math.floor(k / i.columns) * h}%;width:${w}%;height:${h}%`;
   const tiles = i.tiles.map((t, k) => {
     const mist = `<i class="mist${t.clear ? ' gone' : ''}" data-key="m${k}" style="${at(k)};${puff(k)}"></i>`;
-    if (t.waiting) return `${mist}<button type="button" class="spot waits${t.place === 'chief' ? ' chief' : ''}" data-key="t${k}" style="${at(k)}" data-act="isle-go:${i.id}:${k}" aria-label="${WAITS[t.place!] ?? ''}">${FACE[t.place!] ?? ''}</button>`;
-    if (t.reach) return `${mist}<button type="button" class="spot reach" data-key="t${k}" style="${at(k)}" data-act="isle-step:${i.id}:${k}" aria-label="Explore, row ${Math.floor(k / i.columns) + 1}, column ${(k % i.columns) + 1}"${s.baon < 1 ? ' disabled' : ''}><b>?</b></button>`;
+    if (t.waiting) return `${mist}<button type="button" class="stop waits${t.place === 'chief' ? ' chief' : ''}" data-key="t${k}" style="${at(k)}" data-act="isle-go:${i.id}:${k}" aria-label="${WAITS[t.place!] ?? ''}">${FACE[t.place!] ?? ''}</button>`;
+    if (t.reach) return `${mist}<button type="button" class="stop reach" data-key="t${k}" style="${at(k)}" data-act="isle-step:${i.id}:${k}" aria-label="Explore, row ${Math.floor(k / i.columns) + 1}, column ${(k % i.columns) + 1}"${s.baon < 1 ? ' disabled' : ''}><b>?</b></button>`;
     return `${mist}${t.done && k !== i.at && t.place !== 'landing' ? `<i class="trail" data-key="t${k}" style="${at(k)}"></i>` : ''}`;
   }).join('');
   return `<div class="isle-map" data-key="map-${i.id}"><div class="ground" data-key="ground" style="background-image:url('${isleArt(i.id)}')"></div>${tiles}<button type="button" class="ahead" data-key="ahead" style="${at(i.at)}" data-act="isle-guide" aria-label="${HERO[s.guide]} is your guide. Choose another.">${painting(s.guide)}</button></div>`;
