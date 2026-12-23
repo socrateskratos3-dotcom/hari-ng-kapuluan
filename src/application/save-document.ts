@@ -5,17 +5,18 @@ import type { BuildingId, ResourceId } from '../content/economy/types';
 import type { AniGoodId } from '../content/game/festival';
 import type { ConsortId } from '../content/court/consorts';
 import type { Aptitude } from '../content/court/heirs';
+import type { JourneyId } from '../content/court/heir-deeds';
 import type { HeroId } from '../content/heroes/roster';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import { weeklyProgress,
-  APTITUDES, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. v26: hard mode, the watchtower, rematches and the harvest festival. v27: six more heroes. */
-export const SAVE_SCHEMA_VERSION = 27;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. v26: hard mode, the watchtower, rematches and the harvest festival. v27: six more heroes. v28: journeys, border battles and the successor. */
+export const SAVE_SCHEMA_VERSION = 28;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -79,7 +80,7 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, successor, border, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   const isRanks = (v: unknown, of: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => (v as TroopCounts[])[0]![t] + (v as TroopCounts[])[1]![t] <= (of[t] as number));
@@ -225,11 +226,23 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
         !inRange(h.taughtMs, r.maxTaught * r.lessonMs) ||
         (h.role !== null && !(typeof h.role === 'string' && Object.hasOwn(r.roles, h.role)))) return fail('heir');
     if (h.role !== null && heirStage(rules, h as unknown as GameState['heirs'][number], lastSavedUtcMs as number) !== 'adult') return fail('heir role');
+    const age = heirStage(rules, h as unknown as GameState['heirs'][number], lastSavedUtcMs as number);
+    if (!isCount(h.renown) || !isCount(h.journeys) || (h.lastBattleUtcMs !== null && !(isTime(h.lastBattleUtcMs) && age === 'adult')) || (h.name === null && (h.renown > 0 || h.journey !== null))) return fail('heir deeds');
+    if (h.journey !== null) {
+      const j = h.journey;
+      if (!isRec(j) || typeof j.to !== 'string' || !Object.hasOwn(rules.deeds.journeys, j.to) || !isTime(j.startUtcMs) || !isTime(j.endUtcMs) || j.endUtcMs - j.startUtcMs !== rules.deeds.journeys[j.to as JourneyId].ms ||
+          h.tutor !== null || (age !== 'adult' && age !== rules.deeds.journeys[j.to as JourneyId].from)) return fail('heir journey');
+    }
     if (h.tutor !== null) {
       const id = isRec(h.tutor) && isTime(h.tutor.sinceUtcMs) ? h.tutor.hero : null;
       if (typeof id !== 'string' || !Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, g, id as HeroId) ||
           !tutorSubject(rules, id as HeroId) || postOf(g, id as HeroId) || abroad.includes(id as HeroId)) return fail('heir tutor');
     }
+  }
+  if (!isCount(border) || border > rules.deeds.border.top || (border > 0 && !g.heirs.some((h) => h.lastBattleUtcMs !== null))) return fail('border');
+  if (successor !== null) {
+    const h = isCount(successor) ? g.heirs[successor] : undefined;
+    if (!h?.name || heirStage(rules, h, lastSavedUtcMs as number) !== 'adult' || titleOf(rules, h) < 1) return fail('successor');
   }
   const unique = (list: unknown[]): boolean => new Set(list).size === list.length;
   if (![g.heirs.map((h) => h.name), g.heirs.map((h) => h.role), g.heirs.map((h) => h.tutor?.hero ?? null)]

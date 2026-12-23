@@ -62,11 +62,15 @@ import lamang from './assets/art/lamang.webp';
 import humadapnon from './assets/art/humadapnon.webp';
 import labaw from './assets/art/labaw.webp';
 import bernardo from './assets/art/bernardo.webp';
+import heir1 from './assets/art/heir1.webp';
+import heir2 from './assets/art/heir2.webp';
+import heir3 from './assets/art/heir3.webp';
+import roadArt from './assets/art/road.webp';
 import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Places for an evening out. */
 export const DATE_ART = { river: dateRiver, market: dateMarket, dance: dateDance } as const;
 export const TROOP_ART = { bantay, talim, mamamana, sagwan } as const;
@@ -102,3 +106,6 @@ export const neighborArt = (id: (typeof LANDS)[number], cls: string): string => 
 const AGES: readonly HeirStage[] = ['infant', 'child', 'youth', 'adult'];
 /** The nth heir keeps the same looks while growing up. */
 export const heirFace = (nth: number, stage: HeirStage, cls = ''): string => face(heirFaces, 4, 3, AGES.indexOf(stage), nth % 3, `heir ${cls}`);
+export { roadArt };
+/** The grown heir, painted in full. */
+export const heirPerson = (nth: number): 'heir1' | 'heir2' | 'heir3' => (['heir1', 'heir2', 'heir3'] as const)[nth % 3]!;

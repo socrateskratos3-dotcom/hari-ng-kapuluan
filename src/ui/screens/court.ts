@@ -4,7 +4,7 @@ import type { ChoiceId } from '../../application';
 import { DECISION } from '../story-text';
 import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, SkillSlot, SkillView, Verdict } from '../../application';
 import { gearPlaces } from './gear';
-import { ART, painting, petitionerFace } from '../art';
+import { heirPerson, ART, painting, petitionerFace } from '../art';
 import { gameIcon, type GameIcon } from '../live/icons';
 import { live } from '../live/live';
 import { cutout } from '../live/scenes';
@@ -36,14 +36,16 @@ export function courtScreen(v: KingdomView, online = false): string {
   const n = v.neighbors;
   const news = n.list.filter((f) => f.envoy?.secondsLeft === 0 || f.request).length;
   const lead = v.heroes.find((x) => x.leads)?.id ?? 'bagwis';
+  const next = v.heirs.findIndex((x) => x.successor);
   const speaks = h.arrived && h.waitSeconds === 0 && h.scene !== null && !h.needs;
   const asker = c.petition ? `<button type="button" class="asker-call" data-act="judge"><span>${petitionerFace(c.petition.id, 'big')}</span><b>Someone asks for justice</b></button>` : '';
   const f = v.festival;
   const pista = f.open ? `<button type="button" class="pista" data-act="pista">${bannerPicture()}<b>Pista ng Ani</b><small>${f.earned >= f.decreeAt && !f.decree ? 'Your decree is ready' : `${num(f.marks)} marks`}</small></button>` : v.banner.hung ? `<button type="button" class="pista quiet" data-act="pista" aria-label="Harvest banner">${bannerPicture()}</button>` : '';
   const person = (id: PersonId, name: string, about: string, side: string, bubble = ''): string =>
     `<button type="button" class="stand ${side}" data-act="person:${id}">${cutout(isConsort(id) ? looks(v, id) : id)}${bubble ? `<span class="bubble">${bubble}</span>` : ''}<span class="plate"><b>${name}</b><small>${about}</small></span></button>`;
-  return `<div class="court${g ? ' led' : ''}">${live(h.arrived ? `court|${lead}|${looks(v, her)}` : `court|${lead}`, ART.throneRoom, 'hall')}
+  return `<div class="court${g ? ' led' : ''}">${live(h.arrived ? `court|${lead}|${looks(v, her)}${next >= 0 ? `|${heirPerson(next)}` : ''}` : `court|${lead}`, ART.throneRoom, 'hall')}
     <div class="throne"><h2 class="sr">Throne room</h2>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}${pista}${asker}</div>
+    ${next >= 0 && h.arrived ? `<button type="button" class="next-ruler" data-act="heir:${next}"><b>${v.heirs[next]!.name}</b><small>Your successor</small></button>` : ''}
     <div class="stands${h.arrived ? '' : ' one'}">${person(lead, HERO[lead], 'Leads your army', 'left')}${h.arrived ? person(her, CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : trustWord(h), 'right', speaks ? 'May I speak with you?' : v.moment?.waitSeconds === 0 && v.moment.her === her ? 'Come home a while. You must see this.' : '') : ''}</div>
     <div class="altar">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
     <div class="doors">${door('judge', 'judge', 'Judge', !c.open ? `From Kingdom ${c.unlockKL}` : c.waiting > 0 ? 'Someone waits' : 'The court is quiet', c.waiting, !c.open)}${door('army', 'army', 'Army', 'Train troops')}${door('missions', 'chest', 'Missions', m.ready + m.week.ready > 0 ? 'Claim your reward' : ready > 0 ? 'A gift for today' : m.list.length === 0 ? `From Kingdom ${m.unlockKL}` : `${m.points} of 100 points`, ready)}${door('summons', 'horn', 'Summon', 'Call heroes', v.inventory.panawagan)}

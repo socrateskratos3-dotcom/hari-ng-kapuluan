@@ -32,6 +32,9 @@ import dTower from '../assets/live/tower.webp';
 import marikit from '../assets/live/marikit.webp';
 import salihah from '../assets/live/salihah.webp';
 import sulayman from '../assets/live/sulayman.webp';
+import heir1 from '../assets/live/heir1.webp';
+import heir2 from '../assets/live/heir2.webp';
+import heir3 from '../assets/live/heir3.webp';
 import humabon from '../assets/live/humabon.webp';
 import diego from '../assets/live/diego.webp';
 import lamang from '../assets/live/lamang.webp';
@@ -41,8 +44,8 @@ import bernardo from '../assets/live/bernardo.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes, cut out by the same mask. */
-type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'baha' | 'silim' | 'laho' | 'tuklaw';
-const MAP: Readonly<Record<Person, string>> = { humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag };
+type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3';
+const MAP: Readonly<Record<Person, string>> = { heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 /** A still cut-out of a person, seen only where living scenes cannot run. */
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;
@@ -59,13 +62,14 @@ const GLOW = { common: [0.16, 0.3, 0.55], rare: [0.42, 0.2, 0.75], epic: [0.95, 
 
 /** What a `data-live` name shows, or null if it means nothing. */
 export function sceneOf(name: string, wide: boolean): SceneSpec | null {
-  const [kind, a, b] = name.split('|');
+  const [kind, a, b, c] = name.split('|');
   if (kind === 'title') return { back: { pic: keyArt, map: dKey, relief: 0.085, fire: 0.8, clouds: 0.12 }, figures: [], dots: [{ kind: 'embers', n: 70 }] };
   if (kind === 'court') {
     const two = isPerson(a) && isPerson(b);
     return {
       back: THRONE, dots: [{ kind: 'embers', n: 46 }, { kind: 'dust', n: 40 }],
-      figures: [...(isPerson(b) ? [figure(b, { x: wide ? 0.68 : 0.75, h: 0.66, foot: 0.17 })] : []), ...(isPerson(a) ? [figure(a, { x: two ? (wide ? 0.34 : 0.27) : 0.5, h: 0.7, foot: 0.14 })] : [])],
+      // The chosen successor stands behind the two, in the middle.
+      figures: [...(isPerson(c) ? [figure(c, { x: 0.51, h: 0.56, foot: 0.3 })] : []), ...(isPerson(b) ? [figure(b, { x: wide ? 0.68 : 0.75, h: 0.66, foot: 0.17 })] : []), ...(isPerson(a) ? [figure(a, { x: two ? (wide ? 0.34 : 0.27) : 0.5, h: 0.7, foot: 0.14 })] : [])],
     };
   }
   if (kind === 'field') return { back: { pic: fieldArt, map: dBattle, relief: 0.03, fire: 0.8, water: 0.8, clouds: 0.3 }, figures: [], dots: [{ kind: 'dust', n: 40 }, { kind: 'embers', n: 20 }] };

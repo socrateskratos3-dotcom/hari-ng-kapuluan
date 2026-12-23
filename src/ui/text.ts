@@ -121,6 +121,9 @@ export function refusalText(r: Refusal): string {
     case 'STORY_LOCKED': return 'She is not ready to talk about that yet.';
     case 'NO_HEIR': return 'That is no longer possible for this heir.';
     case 'TOO_YOUNG': return 'This heir is still too young.';
+    case 'HEIR_AWAY': return 'This heir is away on a journey.';
+    case 'HEIR_RESTS': return 'This heir has fought today and needs rest.';
+    case 'NEEDS_TITLE': return `A successor needs a title first. It takes ${r.amount} respect.`;
     case 'HERO_BUSY': return 'That hero already has another duty.';
     case 'LIEUTENANTS_FULL': return `Your army can have ${r.amount} lieutenants.`;
     case 'SWEEP_LOCKED': return 'Win this stage with three stars to sweep it.';
@@ -183,6 +186,7 @@ export function noticeText(n: Notice): string {
   if (n.type === 'shipReady') return 'Your new ship is ready';
   if (n.type === 'shipHome') return `${HERO[n.captain]} is home from the sea`;
   if (n.type === 'heirBorn') return 'An heir has come to your family';
+  if (n.type === 'heirHome') return `${n.name ?? 'Your heir'} is home from the journey`;
   if (n.type === 'heirGrown') return `${n.name ?? 'Your heir'} is now ${{ infant: 'an infant', child: 'a child', youth: 'a youth', adult: 'an adult' }[n.stage]}`;
   if (n.type === 'petition') return 'A petitioner waits in the throne room';
   if (n.type === 'built') return `${BLD[n.building][0]} is now level ${n.level}`;
@@ -238,11 +242,11 @@ export const chapterOf = (stage: number) => CHAPTER[Math.min(CHAPTER.length, Mat
 /** PROVISIONAL - NOT CANON: the watchtower and who waits there. */
 export const shadowOf = (name: string): string => `Shadow of ${name}`;
 export const bossOf = (r: BattleReport) => {
-  const boss = BOSS[r.challenge ? r.challenge.boss ?? 0 : r.result.stage];
+  const boss = r.border ? undefined : BOSS[r.challenge ? r.challenge.boss ?? 0 : r.result.stage];
   return boss && r.challenge?.mode === 'tower' ? { ...boss, name: shadowOf(boss.name), skill: `The shadow uses ${boss.name}’s own skill.` } : boss;
 };
 export const foeOf = (r: BattleReport): { readonly foe: string; readonly they: string; readonly meet: string } =>
-  (r.challenge?.mode === 'tower' ? { foe: 'Tower guards', they: 'guards', meet: `The guards of Floor ${r.challenge.n} are waiting.` } : chapterOf(r.result.stage));
+  (r.border ? { foe: 'Border raiders', they: 'raiders', meet: 'The raiders wait behind the border stones.' } : r.challenge?.mode === 'tower' ? { foe: 'Tower guards', they: 'guards', meet: `The guards of Floor ${r.challenge.n} are waiting.` } : chapterOf(r.result.stage));
 
 /** Chapter 2: the king meets each of the five regions (Bible §6, §19). Chapter 3: famine, fear of an omen, and sabotage traced to the coalition. Chapter 4: the Council at Limang Ilog, its defense, and Tuklaw. PROVISIONAL - NOT CANON: the scenes and words. */
 export const STORY: Readonly<Record<number, { readonly before: string; readonly after: string }>> = {
@@ -307,3 +311,7 @@ export const STORY: Readonly<Record<number, { readonly before: string; readonly 
     after: 'The black sails are down. At Limang Ilog, the mats are laid out in a circle, and the peoples are waiting for you.',
   },
 };
+
+/** Who led the player's side: a hero, or an heir at the border. `name` is the heir's. */
+export const captainOf = (r: BattleReport): { readonly art: HeroId | 'heir1' | 'heir2' | 'heir3'; readonly name: string } =>
+  (r.border ? { art: (['heir1', 'heir2', 'heir3'] as const)[r.border.heir % 3]!, name: r.border.name } : { art: r.leader, name: HERO[r.leader] });

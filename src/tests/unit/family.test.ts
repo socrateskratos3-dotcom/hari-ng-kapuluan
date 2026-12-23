@@ -71,7 +71,7 @@ describe('gifts and private talks', () => {
 });
 
 describe('moments at home', () => {
-  const heir = { name: 'Amihan', parent: 'hiyas' as const, bornUtcMs: T0, born: { pamamahala: 50, digma: 100, kalakalan: 50 }, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: null };
+  const heir = { name: 'Amihan', parent: 'hiyas' as const, bornUtcMs: T0, born: { pamamahala: 50, digma: 100, kalakalan: 50 }, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: null, renown: 0, journeys: 0, journey: null, lastBattleUtcMs: null };
   it('happen only to those who are there, and take turns', () => {
     expect(momentNow(G, at({ hiyas: { bond: 500 } }), T0)).toBeNull();
     const ids = (d: SaveDocument): Set<string> => new Set(F.moments.map((_, i) => momentNow(G, { ...d, family: { moments: i, lastUtcMs: T0 } }, T0)?.moment.id ?? ''));

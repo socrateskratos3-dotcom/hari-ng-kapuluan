@@ -37,7 +37,7 @@ export function welcomeHeirs<S extends GameState>(rules: GameRules, s: S, now: n
       const other = parent ? r.consortAptitude[parent][a] : r.noConsortAptitude;
       return [a, Math.round((r.rulerAptitude + other) / 2) + Math.floor(prng.next() * (2 * r.spread + 1)) - r.spread];
     })) as Record<Aptitude, number>;
-    heirs.push({ name: null, parent, bornUtcMs: now, born, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: null });
+    heirs.push({ name: null, parent, bornUtcMs: now, born, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: null, renown: 0, journeys: 0, journey: null, lastBattleUtcMs: null });
   }
   return { ...s, heirs };
 }
@@ -58,6 +58,7 @@ export function setTutor<S extends GameState>(rules: GameRules, s: S, i: number,
   if (hero !== null) {
     if (!Object.hasOwn(rules.heroes.roster, hero) || !heroJoined(rules.heroes, s, hero) || !tutorSubject(rules, hero)) return { ok: false, code: 'HERO_ABSENT' };
     if (heirStage(rules, h, now) === 'infant') return { ok: false, code: 'TOO_YOUNG' };
+    if (h.journey) return { ok: false, code: 'HEIR_AWAY' };
     if (postOf(s, hero) || tutorOf(s, hero) !== null || isAway(s, hero)) return { ok: false, code: 'HERO_BUSY' };
   }
   const taughtMs = Object.fromEntries(APTITUDES.map((a) => [a, lessonTime(rules, h, a, now)])) as Record<Aptitude, number>;

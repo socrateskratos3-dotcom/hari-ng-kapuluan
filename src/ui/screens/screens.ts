@@ -37,6 +37,8 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   const level = (id: string): number => v.buildings.find((b) => b.id === id)?.level ?? 0;
   const unnamed = v.heirs.findIndex((h) => h.name === null);
   if (unnamed >= 0) return ['An heir has come to your family. The court awaits a name.', `heir:${unnamed}`, 'Choose'];
+  const back = v.heirs.findIndex((h) => h.journey?.secondsLeft === 0);
+  if (back >= 0) return [`${v.heirs[back]!.name} is home from the journey, and has a story to tell.`, `heir-home:${back}`, 'Listen'];
   if (level('sanayan') === 0) return ['Raiders are on the river. Build a Sanayan to train defenders.', 'building:sanayan', 'Build'];
   if (v.army.firstMuster && troopTotal(v.army.available) === 0) return ['Call the first muster: 40 Bantay and 40 Talim.', 'army', 'Train'];
   if ((v.stages[0]?.stars ?? 0) === 0 && troopTotal(v.army.available) > 0) return ['Your troops are ready. Face the first raiders.', 'tab:campaign', 'March'];
@@ -152,8 +154,9 @@ export function councilSheet(v: KingdomView): [string, string] {
   if (f.ending) {
     const e = ENDING[f.ending.id];
     const heirs = v.heirs.flatMap((h) => (h.name ? [h.name] : []));
+    const next = v.heirs.find((h) => h.successor);
     const judged = v.court.habag >= 20 ? JUDGED.kind : v.court.habag <= -20 ? JUDGED.strict : JUDGED.even;
-    return [e.name, `<img class="ending" src="${ART[f.ending.id]}" alt="${e.alt}">${e.story.map((x) => `<p>${x}</p>`).join('')}${f.ending.allies.map((a) => `<p>${AT_COUNCIL[a]}</p>`).join('')}<p>${judged}</p>${heirs.length > 0 ? `<p>${heirs.length > 1 ? `${heirs.slice(0, -1).join(', ')} and ${heirs.at(-1)}` : heirs[0]} will want to hear the whole story, and will correct the parts you leave out.</p>` : ''}
+    return [e.name, `<img class="ending" src="${ART[f.ending.id]}" alt="${e.alt}">${e.story.map((x) => `<p>${x}</p>`).join('')}${f.ending.allies.map((a) => `<p>${AT_COUNCIL[a]}</p>`).join('')}<p>${judged}</p>${heirs.length > 0 ? `<p>${heirs.length > 1 ? `${heirs.slice(0, -1).join(', ')} and ${heirs.at(-1)}` : heirs[0]} will want to hear the whole story, and will correct the parts you leave out.</p>` : ''}${next ? `<p>When people ask who will follow you one day, they look at ${next.name}, and they are not worried.</p>` : ''}
       <div class="panel"><small>Your title</small><b class="gold">${e.title}</b></div><p class="sub">The story ends here. Your kingdom does not: you can keep building, judging, sailing and winning allies.</p>${button('Continue', 'close', { kind: 'primary', wide: true })}`];
   }
   const n = f.allies.length;

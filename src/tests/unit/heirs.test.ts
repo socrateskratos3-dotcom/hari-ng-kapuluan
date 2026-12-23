@@ -14,7 +14,7 @@ const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Er
 const code = (r: Outcome<SaveDocument>): string => (r.ok ? 'ok' : r.code);
 const kl = (n: number): SaveDocument => ({ ...rich(levels(fresh(), { bahayHari: n }, 1)), stageStars: won(1) });
 const heir = (over: Partial<Heir> = {}): Heir => ({
-  name: null, parent: null, bornUtcMs: T0, born: { pamamahala: 60, digma: 55, kalakalan: 50 }, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: null, ...over,
+  name: null, parent: null, bornUtcMs: T0, born: { pamamahala: 60, digma: 55, kalakalan: 50 }, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: null, renown: 0, journeys: 0, journey: null, lastBattleUtcMs: null, ...over,
 });
 const family = (...heirs: Heir[]): SaveDocument => ({ ...kl(9), heirs });
 

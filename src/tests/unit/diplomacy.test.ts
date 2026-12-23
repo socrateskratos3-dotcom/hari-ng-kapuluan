@@ -80,7 +80,7 @@ describe('envoys', () => {
     expect(code(sendEnvoy(G, home.state, 'ilaya', 'marikit', T0 + 5 * H))).toBe('ENVOY_SENT');
   });
   it('are helped by an heir who serves as envoy, +1 for each 25 Kalakalan', () => {
-    const heir = { name: 'Likha', parent: null, bornUtcMs: T0 - 20 * DAY, born: { pamamahala: 50, digma: 50, kalakalan: 74 }, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: 'envoy' as const };
+    const heir = { name: 'Likha', parent: null, bornUtcMs: T0 - 20 * DAY, born: { pamamahala: 50, digma: 50, kalakalan: 74 }, taughtMs: { pamamahala: 0, digma: 0, kalakalan: 0 }, tutor: null, role: 'envoy' as const, renown: 0, journeys: 0, journey: null, lastBattleUtcMs: null };
     const d = { ...land(), heirs: [heir] };
     expect(envoyWorth(G, d, 'amihan', 'marikit', T0) - envoyWorth(G, land(), 'amihan', 'marikit', T0)).toBe(2);
     expect(kingdomView(G, d).heirs[0]!.worth.envoy).toBe(2);

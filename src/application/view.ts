@@ -7,6 +7,8 @@ import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
 import type { DateId, GiftId, MomentOption, Taste } from '../content/court/family';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
+import type { JourneyId, JourneyOption } from '../content/court/heir-deeds';
+import type { BorderOrder } from '../core/index';
 import type { HeroClass, SignatureKind, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { ChestReward, MissionId, WeeklyId } from '../content/game/missions';
@@ -17,7 +19,7 @@ import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import { daysToNewWeek, loginReady, weeklyOpen, weeklyProgress,
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
+  bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
   APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
@@ -192,9 +194,17 @@ export interface KingdomView {
     readonly nextStage: { readonly stage: HeirStage; readonly inMs: number } | null;
     readonly aptitudes: readonly { readonly id: Aptitude; readonly value: number; readonly taught: number }[];
     readonly tutor: HeroId | null; readonly role: HeirRole | null;
+    readonly renown: number; readonly title: number; /** Respect that brings the next title; null = highest. */ readonly nextTitle: number | null; readonly best: Aptitude;
+    readonly journey: { readonly to: JourneyId; readonly secondsLeft: number; readonly progress: number; readonly story: number; readonly options: readonly JourneyOption[] } | null;
+    /** Troops this heir may lead, and the rest still needed after the last border battle. */
+    readonly cap: number; readonly restSeconds: number;
+    readonly successor: boolean; /** What this heir would add to all production as the successor. */ readonly successorWorth: number; readonly successorRefusal: Refusal | null;
     /** What this heir would add in each role, as a fraction. */
     readonly worth: Readonly<Record<HeirRole, number>>;
   }[];
+  readonly journeys: readonly { readonly id: JourneyId; readonly from: 'youth' | 'adult'; readonly ms: number; readonly cost: Cost; readonly affordable: boolean }[];
+  /** The next border battle. */
+  readonly border: { readonly next: number; readonly top: number; readonly renown: number; readonly every: number };
   readonly heirNames: readonly string[];
   readonly nextHeirKL: number | null;
   readonly maxTaught: number;
@@ -497,11 +507,16 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     challenges: challengesView(rules, d), festival: festivalView(rules, d), banner: d.banner,
     familyRules: { datesAfterScenes: rules.family.datesAfterScenes, festivalLevel: rules.family.festivalDressLevel, dateEveryHours: rules.family.dateEveryMs / 3_600_000, giftEveryHours: rules.family.giftEveryMs / 3_600_000 },
     moment: here && { id: here.moment.id, her: here.her, other: here.other, heir: here.heir === null ? null : d.heirs[here.heir]?.name ?? null, waitSeconds: Math.ceil(here.waitMs / 1000), options: here.moment.options.map((o) => ({ ...o, affordable: canPay(o.cost ?? {}) })) },
-    heirs: d.heirs.map((h) => {
+    journeys: (Object.keys(rules.deeds.journeys) as JourneyId[]).map((id) => { const { from, ms, cost } = rules.deeds.journeys[id]; return { id, from, ms, cost, affordable: canPay(cost) }; }),
+    border: { next: d.border + 1, top: rules.deeds.border.top, renown: rules.deeds.border.renown, every: rules.deeds.border.every },
+    heirs: d.heirs.map((h, i) => {
       const order: readonly HeirStage[] = ['infant', 'child', 'youth', 'adult'];
       const stage = heirStage(rules, h, now);
       const next = order[order.indexOf(stage) + 1];
       return {
+        renown: h.renown, title: titleOf(rules, h), nextTitle: rules.deeds.titles[titleOf(rules, h)] ?? null, best: bestAptitude(rules, h, now), cap: borderCap(rules, h, now), restSeconds: secondsLeft(now + restIn(rules, h, now), now),
+        successor: d.successor === i, successorWorth: titleOf(rules, h) * rules.deeds.successorPerTitle, successorRefusal: refusalOf(nameSuccessor(rules, d, i, now)),
+        journey: h.journey && { to: h.journey.to, secondsLeft: secondsLeft(h.journey.endUtcMs, now), progress: Math.min(1, (now - h.journey.startUtcMs) / (h.journey.endUtcMs - h.journey.startUtcMs)), story: journeyStory(rules, d, i, h.journey.to), options: rules.deeds.journeys[h.journey.to].stories[journeyStory(rules, d, i, h.journey.to)]! },
         name: h.name, parent: h.parent, stage, tutor: h.tutor?.hero ?? null, role: h.role,
         nextStage: next ? { stage: next, inMs: Math.max(0, h.bornUtcMs + rules.heirs.stageAtMs[next] - now) } : null,
         aptitudes: APTITUDES.map((a) => { const value = aptitude(rules, h, a, now); return { id: a, value, taught: value - h.born[a] }; }),
@@ -619,6 +634,21 @@ export function challengeView(rules: GameRules, d: SaveDocument, order: Challeng
     outlook = outlookOf(wins);
   }
   return { ...marchView(rules, d), cap: challengeCap(rules, d, mode, n), ...foeView(rules, d, enemy), prize: challengePrize(rules, d, mode, n), condition, formation: enemy.formation, swiftRounds: rules.challenges.swiftRounds, refusal, outlook };
+}
+export interface BorderView extends Omit<ChallengeView, 'condition' | 'swiftRounds' | 'prize'> { readonly prize: ChestReward }
+export function borderView(rules: GameRules, d: SaveDocument, order: BorderOrder): BorderView {
+  const now = d.lastSavedUtcMs;
+  const enemy = borderEnemy(rules, order.stage);
+  const refusal = checkBorder(rules, d, order, now) ?? null;
+  let outlook: Outlook | null = null;
+  if (!refusal) {
+    const player = borderSide(rules, d, order, now);
+    let wins = 0;
+    for (let i = 1; i <= OUTLOOK_SAMPLES; i++) if (skirmish(rules.battle, player, enemy, 0, i).winner === 'player') wins++;
+    outlook = outlookOf(wins);
+  }
+  const h = d.heirs[order.heir];
+  return { ...marchView(rules, d), cap: h ? borderCap(rules, h, now) : 0, ...foeView(rules, d, enemy), prize: borderPrize(rules, order.stage), formation: enemy.formation, refusal, outlook };
 }
 function foeView(rules: GameRules, d: SaveDocument, enemy: SideSetup): Pick<PrepView, 'enemy' | 'counters' | 'trainable'> {
   const beats = {} as Record<TroopType, TroopType>;

@@ -11,7 +11,7 @@ import { rematchesSheet, towerSheet, trialPrepSheet, trialResultScreen } from '.
 import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
-  TROOP_TYPES, kingdomView, envoyChoice, tradeQuote, sailQuote, challengeView, prepView, suggestedArmy, trainQuote, troopTotal,
+  TROOP_TYPES, borderView, type Homecoming, type JourneyId, kingdomView, envoyChoice, tradeQuote, sailQuote, challengeView, prepView, suggestedArmy, trainQuote, troopTotal,
   type AralSize, type ArenaResult, type ArenaRival, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
@@ -38,7 +38,7 @@ import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './sc
 import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
-import { heirSheet } from './screens/heirs';
+import { borderResultScreen, borderSheet, heirSheet, homecomingSheet, journeysSheet, toldSheet } from './screens/heirs';
 import { postSheet, postsSheet } from './screens/posts';
 import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
 import { RES, num, BLD, HERO, noticeText, rewardText, refusalText, span } from './text';
@@ -52,7 +52,7 @@ type Layer =
   | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
-  | { readonly kind: 'heir'; readonly index: number } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
+  | { readonly kind: 'heir' | 'journeys' | 'homecoming' | 'border'; readonly index: number } | { readonly kind: 'told'; readonly index: number; readonly home: Homecoming } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
   | { readonly kind: 'council' }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
@@ -203,10 +203,12 @@ export class App {
     const gained = (Object.keys(now.economy.resources) as ResourceId[]).map((id) => [id, now.economy.resources[id] - before.economy.resources[id]] as const).filter(([, n]) => n >= 5);
     if (this.outcome === false) { play('no'); el.isConnected && el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 180); return; }
     if (this.outcome) {
-      if (gained.length > 0 && !name.endsWith('fight') && name !== 'challenge-go') fly(this.root, from, gained);
-      if (now.inventory.panawagan > before.inventory.panawagan && !name.endsWith('fight') && name !== 'challenge-go') celebrate(this.root, 'horn', 'Panawagan Token');
+      if (gained.length > 0 && !name.endsWith('fight') && !name.endsWith('-go')) fly(this.root, from, gained);
+      if (now.inventory.panawagan > before.inventory.panawagan && !name.endsWith('fight') && !name.endsWith('-go')) celebrate(this.root, 'horn', 'Panawagan Token');
       else if (name === 'star') celebrate(this.root, 'star', 'A new star');
       else if (name === 'choose-hero' || name === 'guest') celebrate(this.root, 'hero', 'A hero joins you');
+      else if (name === 'successor' && now.successor !== null) celebrate(this.root, 'house', 'A successor is named');
+      else if (name === 'heir-tell' && this.top()?.kind === 'told' && (this.top() as Layer & { kind: 'told' }).home.newTitle) celebrate(this.root, 'star', 'A new title');
       else if (name === 'pact') celebrate(this.root, 'boat', 'Allies');
       else if (name === 'proclaim') celebrate(this.root, 'palay', 'Harvest decree');
       else if (name === 'ani') celebrate(this.root, action.split(':')[1] === 'banner' ? 'palay' : 'chest', action.split(':')[1] === 'banner' ? 'Harvest banner' : 'Reward');
@@ -228,7 +230,24 @@ export class App {
       case 'building': this.open({ kind: 'building', id: a as GameBuildingId }); break;
       case 'resource': this.open({ kind: 'resource', id: a as ResourceId }); break;
       case 'person': this.open({ kind: 'person', id: a as PersonId }); break;
-      case 'heir': this.open({ kind: 'heir', index: Number(a) }); break;
+      case 'heir': if (this.top()?.kind === 'told') this.layers = this.layers.filter((l) => l.kind !== 'told' && l.kind !== 'heir'); this.open({ kind: 'heir', index: Number(a) }); break;
+      case 'journeys': this.open({ kind: 'journeys', index: Number(a) }); break;
+      case 'heir-go': if (this.did(this.game.sendHeir(Number(a), b as JourneyId), `${this.view().heirs[Number(a)]?.name ?? ''} sets out`)) this.layers.pop(); break;
+      case 'heir-home': this.open({ kind: 'homecoming', index: Number(a) }); break;
+      case 'heir-tell': {
+        const r = this.game.welcomeHeir(Number(a), Number(b));
+        if (this.did(r) && r.ok) { this.layers.pop(); this.open({ kind: 'told', index: Number(a), home: r.home }); }
+        break;
+      }
+      case 'successor': this.did(this.game.nameSuccessor(a === '' ? null : Number(a)), a === '' ? 'The succession is open again' : `${this.view().heirs[Number(a)]?.name ?? ''} will follow you one day`); break;
+      case 'border': preloadBattle(); this.open({ kind: 'border', index: Number(a) }); this.army = suggestedArmy(this.view().army.byRank, this.cap()); break;
+      case 'border-go': {
+        const l = this.top();
+        if (l?.kind !== 'border') break;
+        const r = this.game.fightBorder(l.index, this.view().border.next, this.army, this.formation);
+        if (this.did(r) && r.ok) { this.duel = null; this.play(r.report); }
+        break;
+      }
       case 'name': this.did(this.game.nameHeir(Number(a), b), `Welcome, ${b}`); break;
       case 'tutor': this.did(this.game.setTutor(Number(a), b === '' ? null : b as HeroId), b === '' ? 'Lessons have ended' : 'Lessons begin today'); break;
       case 'role': this.did(this.game.setRole(Number(a), b === '' ? null : b as HeirRole)); break;
@@ -578,7 +597,7 @@ export class App {
   /** How many troops the battle being prepared allows. */
   private cap(): number {
     const l = this.top();
-    return l?.kind === 'trial' ? this.trial(l).cap : this.view().army.cap;
+    return l?.kind === 'border' ? this.view().heirs[l.index]?.cap ?? 0 : l?.kind === 'trial' ? this.trial(l).cap : this.view().army.cap;
   }
   private lead(id: HeroId): void {
     const before = { ...kingdomView(this.game.rules, this.game.document).army, cap: this.cap() };
@@ -765,6 +784,7 @@ export class App {
     let body: string;
     if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
     else if (screen === 'results' && this.duel) body = arenaResultScreen(this.duel);
+    else if (screen === 'results' && this.report?.border) body = borderResultScreen(this.report, v);
     else if (screen === 'results' && this.report?.challenge) body = trialResultScreen(this.report, v);
     else if (screen === 'results' && this.report) body = resultsScreen(this.report, v.stages[this.report.result.stage],
       this.report.reward && !this.report.repeat ? v.heroes.filter((h) => h.joinsAfterStage === this.report?.result.stage).map((h) => `${HERO[h.id]} has heard of your victory and joins your court.`).concat((Object.keys(CONSORT) as ConsortId[])
@@ -789,6 +809,10 @@ export class App {
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
     else if (top?.kind === 'person') sheet = personSheet(v, top.id);
     else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
+    else if (top?.kind === 'journeys') sheet = journeysSheet(v, top.index);
+    else if (top?.kind === 'homecoming') sheet = homecomingSheet(v, top.index);
+    else if (top?.kind === 'told') sheet = toldSheet(v, top.index, top.home);
+    else if (top?.kind === 'border') sheet = borderSheet(v, top.index, this.army, this.formation, borderView(this.game.rules, this.game.document, { heir: top.index, stage: v.border.next, troops: this.army, formation: this.formation }));
     else if (top?.kind === 'neighbors') sheet = neighborsSheet(v);
     else if (top?.kind === 'folk') sheet = folkSheet(v, top.folk, top.parts, top.hero, (h) => envoyChoice(game.rules, game.document, top.folk, h));
     else if (top?.kind === 'trade') sheet = tradeSheet(v, top.folk, top.give, top.take, top.share, tradeQuote(game.rules, game.document, top.folk, top.give, top.take, top.share));

@@ -1,7 +1,7 @@
 import type { KingdomView, ResourceId, WelcomeBack, BattleReport, GameBuildingId, TroopType } from '../../application';
 import { troopTotal } from '../../application';
 import { button, costRow, icon, note } from '../components/parts';
-import { bossOf, BOSS_SKILL, HERO, SKILL, BLD, EFFECT, RES, TRP, clock, noticeText, num, rate, refusalText, span } from '../text';
+import { bossOf, BOSS_SKILL, captainOf, SKILL, BLD, EFFECT, RES, TRP, clock, noticeText, num, rate, refusalText, span } from '../text';
 
 const fmt = (v: number): string => (Number.isInteger(v) ? num(v) : v.toFixed(1));
 
@@ -78,7 +78,7 @@ export function reportSheet(r: BattleReport): [string, string] {
     if (e.type === 'skill') {
       const boss = bossOf(r);
       const pct = Math.round(e.effect * 1000) / 10;
-      out.push(e.side === 'enemy' && boss ? `<p>${boss.name} uses <b>${SKILL[e.skill][0]}</b>: ${BOSS_SKILL[e.skill](pct)} this round${e.skill === 'hasik' ? ' and the next' : ''}.</p>` : `<p>${HERO[r.leader]} uses <b>${SKILL[e.skill][0]}</b>: ${SKILL[e.skill][1](pct)} this round${e.skill === 'hasik' ? ' and the next' : ''}.</p>`);
+      out.push(e.side === 'enemy' && boss ? `<p>${boss.name} uses <b>${SKILL[e.skill][0]}</b>: ${BOSS_SKILL[e.skill](pct)} this round${e.skill === 'hasik' ? ' and the next' : ''}.</p>` : `<p>${captainOf(r).name} uses <b>${SKILL[e.skill][0]}</b>: ${SKILL[e.skill][1](pct)} this round${e.skill === 'hasik' ? ' and the next' : ''}.</p>`);
     }
     if (e.type === 'attack') {
       const lost = (Object.entries(e.losses) as [TroopType, number][]).filter(([, n]) => n > 0).map(([t, n]) => `${n} ${TRP[t][0]}`).join(', ');

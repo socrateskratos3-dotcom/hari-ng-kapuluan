@@ -18,6 +18,7 @@ import { NEW_FESTIVAL, NO_BANNER, type BannerState, type FestivalState } from '.
 import type { ConsortId } from '../../content/court/consorts';
 import type { GiftId } from '../../content/court/family';
 import type { Aptitude, HeirRole } from '../../content/court/heirs';
+import type { JourneyId } from '../../content/court/heir-deeds';
 import type { HeroId, SkillSlot } from '../../content/heroes/roster';
 import type { ResourceId } from '../../content/economy/types';
 import type { EconomyState } from '../economy/types';
@@ -60,6 +61,10 @@ export interface GameState {
   readonly festival: FestivalState;
   readonly banner: BannerState;
   readonly heirs: readonly Heir[];
+  /** Index of the heir who is to follow the ruler. */
+  readonly successor: number | null;
+  /** Border battles won by the heirs. */
+  readonly border: number;
   /** The hero who leads the army. */
   readonly leader: HeroId;
   /** Up to two heroes who fight beside the leader (SYS §15). One with a court duty stays chosen but does not fight. */
@@ -90,6 +95,11 @@ export interface Heir {
   readonly taughtMs: Readonly<Record<Aptitude, number>>;
   readonly tutor: { readonly hero: HeroId; readonly sinceUtcMs: number } | null;
   readonly role: HeirRole | null;
+  /** Respect earned on journeys and at the border; it brings titles. */
+  readonly renown: number;
+  readonly journeys: number;
+  readonly journey: { readonly to: JourneyId; readonly startUtcMs: number; readonly endUtcMs: number } | null;
+  readonly lastBattleUtcMs: number | null;
 }
 export interface Bond {
   readonly trust: number;
@@ -138,7 +148,7 @@ export type RefusalCode =
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
   | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY'
-  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'NOT_ENOUGH_TOKENS' | 'CHOICE_LOCKED' | 'NOT_READY' | 'NO_ITEM' | 'NO_SHIP' | 'DAILY_LIMIT' | 'NO_REQUEST' | 'NEEDS_UGNAYAN' | 'TRIAL_NOT_MET' | 'NOT_ALLIED' | 'ENVOY_SENT' | 'FESTIVAL_SOON' | 'TRADE_CLOSED' | 'TRADE_LIMIT' | 'TRADERS_AWAY' | 'STORAGE_FULL' | 'SHIPYARD_BUSY' | 'HARBOR_FULL' | 'VOYAGES_FULL' | 'NEEDS_REPAIR' | 'GEAR_FULL' | 'MAX_STAR' | 'SKILL_LOCKED' | 'MAX_SKILL' | 'NOT_ENOUGH_HUSAY' | 'NOT_ENOUGH_FRAGMENTS' | 'LIEUTENANTS_FULL';
+  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HEIR_AWAY' | 'HEIR_RESTS' | 'NEEDS_TITLE' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'NOT_ENOUGH_TOKENS' | 'CHOICE_LOCKED' | 'NOT_READY' | 'NO_ITEM' | 'NO_SHIP' | 'DAILY_LIMIT' | 'NO_REQUEST' | 'NEEDS_UGNAYAN' | 'TRIAL_NOT_MET' | 'NOT_ALLIED' | 'ENVOY_SENT' | 'FESTIVAL_SOON' | 'TRADE_CLOSED' | 'TRADE_LIMIT' | 'TRADERS_AWAY' | 'STORAGE_FULL' | 'SHIPYARD_BUSY' | 'HARBOR_FULL' | 'VOYAGES_FULL' | 'NEEDS_REPAIR' | 'GEAR_FULL' | 'MAX_STAR' | 'SKILL_LOCKED' | 'MAX_SKILL' | 'NOT_ENOUGH_HUSAY' | 'NOT_ENOUGH_FRAGMENTS' | 'LIEUTENANTS_FULL';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -193,7 +203,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     choices: { rations: null, aid: null }, ending: null,
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], successor: null, border: 0, leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
     heroSkills: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])) as GameState['heroSkills'],
     heroStars: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])) as Record<HeroId, number>,
     heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,

@@ -11,6 +11,7 @@ import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
 import type { FamilyRules } from '../court/family';
 import type { HeirRules } from '../court/heirs';
+import type { HeirDeedRules } from '../court/heir-deeds';
 import type { CourtRules } from '../court/types';
 import type { BattleRules, FormationId, TroopType } from '../battle/types';
 import type { BuildingId, EconomyRules, ResourceId } from '../economy/types';
@@ -40,6 +41,7 @@ export interface GameRules {
   readonly consorts: ConsortRules;
   readonly family: FamilyRules;
   readonly heirs: HeirRules;
+  readonly deeds: HeirDeedRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;
   readonly maxBuildingLevel: number;
   readonly buildCostFactorL1: number;

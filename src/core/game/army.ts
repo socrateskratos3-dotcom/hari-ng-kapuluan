@@ -1,5 +1,5 @@
 import type { FactionId } from '../../content/game/diplomacy';
-import type { FormationId, TroopCounts, TroopType } from '../../content/battle/types';
+import type { Attributes, FormationId, TroopCounts, TroopType } from '../../content/battle/types';
 import type { ResourceId } from '../../content/economy/types';
 import { addRanks, allOfRank, quality, rankCount, rankShare, strongest } from './ranks';
 import type { Cost, GameRules, TroopRank } from '../../content/game/types';
@@ -13,6 +13,7 @@ import type { BattleResult, SideSetup } from '../battle/types';
 import { dropGear, type GearItem } from './gear';
 import { roleBonus } from './heirs';
 import { signature } from './signature';
+import type { BorderResult } from './heir-deeds';
 import { addHeroXp, heroLevel } from './hero-level';
 import { commanderFor, heroBusy, lieutenantsReady } from './leader';
 import { countMission } from './missions';
@@ -143,6 +144,8 @@ export interface BattleReport { readonly result: BattleResult; readonly own: Own
   /** Every hero who fought, the leader first, with the level before and after. Each gains the reward's hero XP. */
   /** Hard mode, the watchtower or a rematch. */
   readonly challenge?: ChallengeResult;
+  /** Led by an heir against raiders at the border. */
+  readonly border?: BorderResult;
   /** The other player, in the Arena. */
   readonly rival?: { readonly name: string; readonly leader: HeroId };
   readonly party: readonly { readonly id: HeroId; readonly before: number; readonly after: number }[] }
@@ -150,13 +153,16 @@ export interface BattleReport { readonly result: BattleResult; readonly own: Own
 /** Whether these troops can march now, whoever they fight. */
 export function checkArmy(rules: GameRules, s: GameState, o: BattleOrder): Refusal | undefined {
   if (heroBusy(s, s.leader)) return { ok: false, code: 'COMMANDER_AWAY' }; // SYS §13: stationed heroes cannot join
+  return checkTroops(rules, s, o, armyCap(rules, s));
+}
+/** The troops themselves, whoever leads them. */
+export function checkTroops(rules: GameRules, s: GameState, o: BattleOrder, cap: number): Refusal | undefined {
   const kl = Object.hasOwn(rules.formationUnlockKL, o.formation) ? rules.formationUnlockKL[o.formation] : Infinity;
   if (kingdomLevel(s) < kl) return { ok: false, code: 'FORMATION_LOCKED', amount: kl };
   if (!validCounts(o.troops)) return { ok: false, code: 'INVALID_AMOUNT' };
   if (TROOP_TYPES.some((t) => o.troops[t] > s.army.available[t])) return { ok: false, code: 'NOT_ENOUGH_TROOPS' };
   if (troopTotal(o.troops) === 0) return { ok: false, code: 'EMPTY_ARMY' };
   if (o.ally && !isAllied(rules, s, o.ally)) return { ok: false, code: 'NOT_ALLIED' };
-  const cap = armyCap(rules, s);
   return troopTotal(o.troops) > cap ? { ok: false, code: 'OVER_ARMY_CAP', amount: cap } : undefined;
 }
 
@@ -171,11 +177,11 @@ export const aidTroops = (rules: GameRules, ally: FactionId | null | undefined):
   (ally ? { ...NO_TROOPS, [rules.diplomacy.aid.troops[ally]]: rules.diplomacy.aid.count } : NO_TROOPS);
 
 /** Shares each type's losses between the player and the ally by numbers. Nobody pays for the ally's losses. */
-function ownPart(rules: GameRules, leader: HeroId, sent: TroopCounts, aid: TroopCounts, result: BattleResult): { own: OwnTroops; lost: TroopCounts } {
+function ownPart(rules: GameRules, leader: HeroId | null, sent: TroopCounts, aid: TroopCounts, result: BattleResult): { own: OwnTroops; lost: TroopCounts } {
   const all = result.player.lost;
   const lost = { ...NO_TROOPS } as Record<TroopType, number>;
   for (const t of TROOP_TYPES) lost[t] = aid[t] === 0 ? all[t] : all[t] - Math.round((all[t] * aid[t]) / (sent[t] + aid[t]));
-  return { lost, own: { sent, standing: addTroops(sent, lost, -1), ...splitCasualties(lost, Math.min(100, rules.battle.woundedSharePercent + 100 * signature(rules, leader, 'saved'))) } };
+  return { lost, own: { sent, standing: addTroops(sent, lost, -1), ...splitCasualties(lost, Math.min(100, rules.battle.woundedSharePercent + 100 * (leader ? signature(rules, leader, 'saved') : 0))) } };
 }
 
 /** The player's army for a battle: leader, lieutenants (SYS §11, §16: their passives count half), troops and marshal. */
@@ -192,9 +198,14 @@ export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUt
   };
 }
 
+/** Troops led by someone who is not a hero: no skills, no lieutenants, no ally. */
+export const troopSide = (rules: GameRules, s: GameState, o: BattleOrder, commander: Attributes): SideSetup => ({
+  troops: o.troops, quality: quality(rules, o.troops, strongest(s.army.ranks, o.troops)), commander, lieutenants: [], formation: o.formation, strength: 1, starving: s.economy.starving, passives: [],
+});
+
 /** Takes the losses of a finished battle from the army; the wounded come back later. `unhurt` = everyone goes home. */
-export function settleBattle<G extends GameState>(rules: GameRules, s: G, o: BattleOrder, result: BattleResult, nowUtcMs: number, unhurt = false): { readonly state: G; readonly own: OwnTroops; readonly aid: BattleReport['aid'] } {
-  const { own, lost } = ownPart(rules, s.leader, o.troops, aidTroops(rules, o.ally), result);
+export function settleBattle<G extends GameState>(rules: GameRules, s: G, o: BattleOrder, result: BattleResult, nowUtcMs: number, unhurt = false, leader: HeroId | null = s.leader): { readonly state: G; readonly own: OwnTroops; readonly aid: BattleReport['aid'] } {
+  const { own, lost } = ownPart(rules, leader, o.troops, aidTroops(rules, o.ally), result);
   const aid = o.ally ? { from: o.ally, sent: troopTotal(aidTroops(rules, o.ally)), lost: troopTotal(result.player.lost) - troopTotal(lost) } : null;
   if (unhurt) return { state: s, own, aid };
   const { wounded } = own;

@@ -4,6 +4,7 @@ import type { FormationId, TroopCounts } from '../content/battle/types';
 import type { ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
 import type { HeirRole, HeirStage } from '../content/court/heirs';
+import type { JourneyId } from '../content/court/heir-deeds';
 import type { HeroId, SkillSlot } from '../content/heroes/roster';
 import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { DateId, GiftId, Taste } from '../content/court/family';
@@ -14,7 +15,7 @@ import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, wear, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, wear, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -45,6 +46,7 @@ export type StartStatus =
 export type Notice = { readonly type: 'envoyHome'; readonly hero: HeroId } | { readonly type: 'shipReady' } | { readonly type: 'shipHome'; readonly captain: HeroId } | { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
   | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
   | { readonly type: 'chests'; readonly granted: Granted } | { readonly type: 'petition' } | { readonly type: 'heirBorn' }
+  | { readonly type: 'heirHome'; readonly name: string | null }
   | { readonly type: 'heirGrown'; readonly name: string | null; readonly stage: HeirStage };
 
 export interface SessionDeps {
@@ -129,7 +131,8 @@ export class GameSession {
   private travelNews(d: SaveDocument, from: number): Notice[] {
     const due = (t: number): boolean => t > from && t <= d.lastSavedUtcMs;
     const envoys = Object.values(d.ties).flatMap((t): Notice[] => (t.envoy && due(t.envoy.endUtcMs) ? [{ type: 'envoyHome', hero: t.envoy.hero }] : []));
-    return envoys.concat(d.sea.ships.flatMap((x): Notice[] => (due(x.readyUtcMs) ? [{ type: 'shipReady' }] : x.voyage && due(x.voyage.endUtcMs) ? [{ type: 'shipHome', captain: x.voyage.captain }] : [])));
+    const heirs = d.heirs.flatMap((h): Notice[] => (h.journey && due(h.journey.endUtcMs) ? [{ type: 'heirHome', name: h.name }] : []));
+    return envoys.concat(heirs,d.sea.ships.flatMap((x): Notice[] => (due(x.readyUtcMs) ? [{ type: 'shipReady' }] : x.voyage && due(x.voyage.endUtcMs) ? [{ type: 'shipHome', captain: x.voyage.captain }] : [])));
   }
 
   /** New heirs, and heirs who reached a new stage of life. */
@@ -193,6 +196,12 @@ export class GameSession {
   /** The result, casualties and reward are committed together before the battle is shown. */
   fight(stage: number, troops: TroopCounts, formation: FormationId, ally: FactionId | null = null): Refusal | { ok: true; report: BattleReport } {
     return this.commit((s, now) => fightStage(this.d.rules, s, { stage, troops, formation, ally }, now));
+  }
+  sendHeir(heir: number, to: JourneyId): Refusal | { ok: true } { return this.commit((s, now) => sendHeir(this.d.rules, s, heir, to, now)); }
+  welcomeHeir(heir: number, option: number): Refusal | { ok: true; home: Homecoming } { return this.commit((s, now) => welcomeHeir(this.d.rules, s, heir, option, now)); }
+  nameSuccessor(heir: number | null): Refusal | { ok: true } { return this.commit((s, now) => nameSuccessor(this.d.rules, s, heir, now)); }
+  fightBorder(heir: number, stage: number, troops: TroopCounts, formation: FormationId): Refusal | { ok: true; report: BattleReport } {
+    return this.commit((s, now) => fightBorder(this.d.rules, s, { heir, stage, troops, formation }, now));
   }
   challenge(mode: ChallengeMode, stage: number, troops: TroopCounts, formation: FormationId, ally: FactionId | null = null): Refusal | { ok: true; report: BattleReport } {
     return this.commit((s, now) => fightChallenge(this.d.rules, s, { mode, stage, troops, formation, ally }, now));
