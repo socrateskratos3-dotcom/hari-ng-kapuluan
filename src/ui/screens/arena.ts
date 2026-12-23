@@ -13,7 +13,7 @@ export interface ArenaState { readonly view: ArenaView | null; readonly busy: bo
 const title = (place: number): string => (place === 1 ? 'Champion of the Arena' : place <= 3 ? 'Master of the Arena' : place <= 10 ? 'Veteran of the Arena' : '');
 const points = (n: number): string => `${num(n)} ${n === 1 ? 'point' : 'points'}`;
 const signed = (n: number): string => `${n < 0 ? '−' : '+'}${Math.abs(n)}`;
-const mix = (a: ArenaArmy): string => `<div class="mix">${TROOP_TYPES.filter((t) => a.troops[t] > 0).map((t) => `<div>${troopArt(t)}<b>${num(a.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>`;
+export const mix = (a: ArenaArmy): string => `<div class="mix">${TROOP_TYPES.filter((t) => a.troops[t] > 0).map((t) => `<div>${troopArt(t)}<b>${num(a.troops[t])}</b><small>${TRP[t][0]}</small></div>`).join('')}</div>`;
 
 const battles = (log: NonNullable<ArenaState['view']>['log'], name = 'Latest battles'): string => log.length === 0 ? '' : `<section class="panel"><b class="gold">${name}</b>${log.map((b) => {
     const who = b.name === null ? 'a ruler who left' : plain(b.name);

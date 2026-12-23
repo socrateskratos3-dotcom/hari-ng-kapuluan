@@ -187,7 +187,7 @@ export const preloadBattle = (): void => { for (const src of [battlefield, fight
 
 /** The painted map of each chapter. */
 export const MAPS = [riverArt, strait, dilim, delta] as const;
-export { towerArt, bannerArt, battlefield as fieldArt, keyArt, townArt, walkersArt, stewardArt, townsfolkArt, letterArt };
+export { seaSheetArt as seaPicture, towerArt, bannerArt, battlefield as fieldArt, keyArt, townArt, walkersArt, stewardArt, townsfolkArt, letterArt };
 /** Each building as it looks when small, when prosperous and when grand. */
 const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = {
   bahayHari: [bahayHari, bahayHari2, bahayHari3],

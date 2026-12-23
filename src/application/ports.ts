@@ -1,4 +1,5 @@
 import type { GiantId } from '../content/game/samahan';
+import type { WarOutcome } from '../content/game/war';
 import type { GameBuildingId } from '../content/game/types';
 import type { ArenaArmy, HeirCard, ArenaOrder, BattleReport } from '../core/index';
 // Ports: the application depends on these; infrastructure/platform implement them.
@@ -49,7 +50,7 @@ export interface SaveRepository<T> {
 export interface SeedSource { nextSeed(): number }
 
 /** Why something online did not work. `offline` covers no connection and a server that does not answer. */
-export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'not_free' | 'left' | 'unwilling' | 'waiting' | 'in_samahan' | 'too_small' | 'full' | 'no_work' | 'no_strikes' | 'giant_beaten' | 'refused';
+export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'not_free' | 'left' | 'unwilling' | 'waiting' | 'in_samahan' | 'too_small' | 'full' | 'no_work' | 'no_strikes' | 'giant_beaten' | 'war_on' | 'war_week' | 'war_few' | 'war_over' | 'no_attacks' | 'fought' | 'refused';
 export class OnlineError extends Error {
   constructor(readonly problem: OnlineProblem) { super(problem); this.name = 'OnlineError'; }
 }
@@ -153,6 +154,28 @@ export interface SamahanView {
   /** Quarters of the giant's health taken, this week and last week, where the player fought too. */
   readonly rewards: readonly { readonly week: number; readonly level: number; readonly tiers: number }[];
 }
+export interface WarFlag { readonly name: string; readonly color: number; readonly sign: number }
+export interface WarFighter {
+  readonly tag: string; readonly ours: boolean; readonly name: string | null; readonly level: number; readonly army: ArenaArmy; readonly me: boolean;
+  /** Attacks made, the best attack on this army, if any, and whether the player has attacked it. */
+  readonly attacks: number; readonly stars: number | null; readonly fought: boolean;
+}
+/** Wars between samahan. `result` is 1 for a war won, -1 for one lost, and 0 for an even one. */
+export interface WarView {
+  /** The player has a defending army; how many members can fight; wars left this week; seconds since the search for a rival began. */
+  readonly army: boolean; readonly ready: number; readonly left: number; readonly seeking: number | null;
+  readonly war: {
+    readonly id: number; readonly endsSeconds: number; readonly foe: WarFlag;
+    /** `share`: strength left in the best attacks, which decides when the stars are even. */
+    readonly us: { readonly stars: number; readonly share: number }; readonly them: { readonly stars: number; readonly share: number };
+    readonly fights: boolean; readonly left: number; readonly fighters: readonly WarFighter[];
+    readonly log: readonly { readonly ours: boolean; readonly by: string | null; readonly on: string | null; readonly stars: number; readonly agoSeconds: number }[];
+  } | null;
+  readonly last: { readonly result: number; readonly foe: WarFlag; readonly us: number; readonly them: number } | null;
+  readonly rewards: readonly { readonly war: number; readonly result: number; readonly stars: number }[];
+  readonly top: readonly (WarFlag & { readonly place: number; readonly points: number; readonly won: number; readonly me: boolean })[];
+}
+export const warOutcome = (result: number): WarOutcome => (result > 0 ? 'won' : result < 0 ? 'lost' : 'even');
 export type ChiefDeed = 'accept' | 'refuse' | 'remove' | 'chief';
 /** Every call may throw an OnlineError. */
 export interface Samahan {
@@ -168,6 +191,11 @@ export interface Samahan {
   giveHelp(): Promise<void>;
   /** A battle against the giant, fought on the server. */
   strike(order: ArenaOrder): Promise<BattleReport>;
+  war(): Promise<WarView>;
+  /** Looks for a rival samahan, or stops looking. Only for the chief. */
+  seekWar(on: boolean): Promise<void>;
+  /** A battle against a rival's defending army, fought on the server. */
+  warFight(tag: string, order: ArenaOrder): Promise<BattleReport>;
 }
 
 /** Small values that must be readable at once. */

@@ -8,6 +8,7 @@ import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
 import type { DateId, GiftId, MomentOption, Taste } from '../content/court/family';
 import type { IsleId } from '../content/game/isles';
+import type { WarRules } from '../content/game/war';
 import type { CompanionId } from '../content/game/companions';
 import type { OutfitNeed } from '../content/heroes/outfits';
 import type { LetterId, Writer } from '../content/court/mail';
@@ -248,7 +249,8 @@ export interface KingdomView {
   /** The next border battle. */
   readonly border: { readonly next: number; readonly top: number; readonly renown: number; readonly every: number };
   /** What the samahan rules mean on the screens; `taken` are the giant's rewards already taken. */
-  readonly samahan: { readonly foundKL: number; readonly members: number; readonly helps: number; readonly helpEach: number; readonly strikes: number; readonly rewards: readonly ChestReward[]; readonly perLevel: number; readonly taken: readonly GiantClaim[] };
+  readonly samahan: { readonly foundKL: number; readonly members: number; readonly helps: number; readonly helpEach: number; readonly strikes: number; readonly rewards: readonly ChestReward[]; readonly perLevel: number; readonly taken: readonly GiantClaim[];
+    readonly war: Pick<WarRules, 'fighters' | 'min' | 'attacks' | 'hours' | 'perWeek' | 'rewards' | 'dangalPerStar'> & { readonly last: number } };
   readonly heirNames: readonly string[];
   /** What a match brings, by what the other heir is best at, and how good someone must be for an heir to say yes. */
   readonly marriageBonus: Readonly<Record<Aptitude, Partial<ProductionBonuses>>>; readonly admires: number;
@@ -645,7 +647,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     heirNames: rules.heirs.names.filter((n) => !d.heirs.some((h) => h.name === n) && !Object.hasOwn(rules.consorts.people, n.toLowerCase())),
     isles: islesView(rules, d, now),
     companions: companionIds(rules).map((id) => animal(rules, d, id)),
-    samahan: { foundKL: rules.samahan.foundKL, members: rules.samahan.members, helps: rules.samahan.help.max, helpEach: rules.samahan.help.each, strikes: rules.samahan.giant.strikesPerDay, rewards: rules.samahan.giant.rewards, perLevel: rules.samahan.giant.perLevel, taken: d.giants ?? [] },
+    samahan: { foundKL: rules.samahan.foundKL, members: rules.samahan.members, helps: rules.samahan.help.max, helpEach: rules.samahan.help.each, strikes: rules.samahan.giant.strikesPerDay, rewards: rules.samahan.giant.rewards, perLevel: rules.samahan.giant.perLevel, taken: d.giants ?? [], war: { ...rules.war, last: d.lastWar ?? 0 } },
     marriageBonus: rules.marriage.bonus, admires: rules.marriage.admires,
     nextHeirKL: rules.heirs.birthKL[d.heirs.length] ?? null, maxTaught: rules.heirs.maxTaught,
     army: {

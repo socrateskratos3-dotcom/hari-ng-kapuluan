@@ -30,12 +30,18 @@ export const ONLINE_PROBLEM: Record<OnlineProblem, string> = {
   no_work: 'Nothing is being built in your kingdom now.',
   no_strikes: 'You have used all your battles against the giant for today.',
   giant_beaten: 'The giant has already gone home. Well done!',
+  war_on: 'Your samahan is already in a war.',
+  war_week: 'Your samahan has fought all its wars for this week.',
+  war_few: 'Too few members can fight now. Each one needs a defending army and a place in the ranking.',
+  war_over: 'That war is over, or this ruler is no longer in it.',
+  no_attacks: 'You have used all your attacks in this war.',
+  fought: 'You have already attacked this ruler. Choose another one.',
   refused: 'The server did not accept that. Try again later.',
 };
 /** PROVISIONAL: a plain statement of what is stored. It needs a contact address and a legal check before public release. */
 export const PRIVACY = `<p>To keep your kingdom online, the game stores your email address, a protected form of your password, your kingdom, a random name for each browser you play in, and the time of your last save.</p>
   <p>They are kept with Supabase, the company that hosts the game’s server. They are used only to run the game. The game shows no ads and does not sell your data.</p>
-  <p>If you join the player ranking, other players see the ruler name you choose, your Kingdom Level, and your campaign stages and stars. In the Arena they also see your defending army, your points and your battles against them. They never see your email address. If you join a samahan, its members see your ruler name, your Kingdom Level, what you are building, and your battles against the giant. If you let an heir meet other families, those players see the heir’s name, title and aptitudes.</p>
+  <p>If you join the player ranking, other players see the ruler name you choose, your Kingdom Level, and your campaign stages and stars. In the Arena and in samahan wars they also see your defending army, your points and your battles against them. They never see your email address. If you join a samahan, its members see your ruler name, your Kingdom Level, what you are building, and your battles against the giant. If you let an heir meet other families, those players see the heir’s name, title and aptitudes.</p>
   <p>You can delete your account and your kingdom at any time, under More.</p>`;
 const MIN_PASSWORD = 8;
 export const LOGO = '<div class="logo"><h1><small>Hari ng</small> Kapuluan</h1><i class="rule"></i></div>';

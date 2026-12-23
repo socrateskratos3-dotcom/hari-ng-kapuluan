@@ -151,8 +151,10 @@ export interface BattleReport { readonly result: BattleResult; readonly own: Own
   readonly challenge?: ChallengeResult;
   /** Led by an heir against raiders at the border. */
   readonly border?: BorderResult;
-  /** The other player, in the Arena. */
   readonly giant?: GiantReport;
+  /** An attack in a war between samahan. */
+  readonly war?: { readonly stars: number };
+  /** The other player, in the Arena or in a war. */
   readonly rival?: { readonly name: string; readonly leader: HeroId; readonly squads?: Squads };
   readonly party: readonly { readonly id: HeroId; readonly before: number; readonly after: number }[] }
 

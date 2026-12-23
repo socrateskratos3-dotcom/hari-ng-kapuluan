@@ -67,6 +67,8 @@ export interface GameState {
   readonly battleSeed: number;
   /** Rewards taken for giants, the latest weeks only. Missing until the first. */
   readonly giants?: readonly GiantClaim[];
+  /** The number of the last samahan war whose reward was taken. Missing until the first. */
+  readonly lastWar?: number;
   readonly court: CourtState;
   readonly posts: PostsState;
   readonly consorts: Readonly<Record<ConsortId, Bond>>;

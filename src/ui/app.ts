@@ -12,7 +12,7 @@ import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, borderView, type Homecoming, type JourneyId, kingdomView, envoyChoice, tradeQuote, sailQuote, challengeView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type ArenaResult, type ArenaRival, type CompanionId, type IsleId, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type ArenaResult, type ArenaRival, type CompanionId, type IsleId, arenaRefusal, warOutcome, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -47,6 +47,7 @@ import { outfitSheet } from './screens/outfit';
 import { OUTFIT } from './outfit-text';
 import { forged } from './screens/weapon';
 import { letterSheet, mailSheet } from './screens/mail';
+import { warPrepSheet, warResultScreen } from './screens/war';
 import { bannerSheet, giantPrepSheet, giantResultScreen, leavingSheet, memberSheet, samahanCalls, samahanSheet, type Flag, type SamahanState, type SamahanTab } from './screens/samahan';
 import { matchSheet, suitorSheet, weddingSheet, type MarriageState } from './screens/marriage';
 import { metSheet, streetSheet, townSheet, visitSheet, visitedSheet, type Met, type Visited } from './screens/visits';
@@ -75,7 +76,7 @@ type Layer =
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'missions'; readonly tab: MissionTab } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' }
-  | { readonly kind: 'arena' } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking'; readonly tower: boolean } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
+  | { readonly kind: 'arena' } | { readonly kind: 'war-prep'; readonly tag: string } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking'; readonly tower: boolean } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
 const FAMILY_ACTS: readonly string[] = ['say', 'meal', 'answer', 'offer', 'secret', 'moment-choice'];
@@ -99,9 +100,10 @@ export class App {
   private timer = 0;
   private arena: ArenaState = { view: null, busy: false, problem: null };
   private duel: ArenaResult | null = null;
-  private samahan: SamahanState = { view: null, busy: false, problem: null };
+  private samahan: SamahanState = { view: null, war: null, busy: false, problem: null };
   private samahanAt = 0;
   private samahanTab: SamahanTab = 'hall';
+  private warOurs = false;
   private flag: Flag = { color: 0, sign: 0, open: true };
   private matches: MarriageState = { view: null, busy: false, problem: null };
   private matchesAt = 0;
@@ -462,6 +464,24 @@ export class App {
         this.open({ kind: 'giant-prep' });
         break;
       }
+      case 'war-seek': void this.askSamahan((m) => m.seekWar(a === '1')); break;
+      case 'war-side': this.warOurs = a === '1'; break;
+      case 'war-take': {
+        const r = this.samahan.war?.rewards.find((x) => x.war === Number(a));
+        const got = r && this.game.takeWar(r.war, warOutcome(r.result), r.stars);
+        if (got && this.did(got) && got.ok) celebrate(this.root, 'chest', 'Gifts of the war', rewardText(got.granted));
+        break;
+      }
+      case 'war-prep': {
+        const { army } = kingdomView(this.game.rules, this.game.document);
+        this.army = suggestedArmy(army.byRank, army.cap);
+        this.samahan = { ...this.samahan, problem: null };
+        preloadBattle();
+        this.open({ kind: 'war-prep', tag: a });
+        break;
+      }
+      case 'war-go': void this.warGo(); return;
+      case 'war-back': this.tab = 'kingdom'; this.layers = []; this.samahanTab = 'war'; this.warOurs = false; this.open({ kind: 'samahan' }); void this.askSamahan(null); break;
       case 'giant-go': void this.giantGo(); return;
       case 'giant-back': this.tab = 'kingdom'; this.layers = []; this.samahanTab = 'giant'; this.open({ kind: 'samahan' }); void this.askSamahan(null); break;
       case 'arena': this.openArena(); break;
@@ -933,6 +953,7 @@ export class App {
       this.arena = { ...this.arena, busy: false };
       if (!r) {
         this.say('Your defenders are ready');
+        if (this.samahan.view?.mine) void this.askSamahan(null, '', true);
         if (this.top() === l) this.back();
         void this.askArena();
         return;
@@ -980,7 +1001,9 @@ export class App {
     let problem: OnlineProblem | null = quiet ? this.samahan.problem : null;
     const say = (e: unknown): OnlineProblem => (e instanceof OnlineError ? e.problem : 'refused');
     try { await todo?.(this.online.samahan); } catch (e) { problem = say(e); }
-    try { this.samahan = { view: await this.online.samahan.view(), busy: false, problem }; } catch (e) { this.samahan = { ...this.samahan, busy: false, problem: problem ?? (quiet ? null : say(e)) }; }
+    // A server without wars yet must not hide the rest.
+    const war = this.online.samahan.war().catch(() => null);
+    try { const view = await this.online.samahan.view(); this.samahan = { view, war: await war, busy: false, problem }; } catch (e) { this.samahan = { ...this.samahan, busy: false, problem: problem ?? (quiet ? null : say(e)) }; }
     if (this.stopped) return;
     if (todo && !problem) {
       const k = this.top()?.kind;
@@ -1020,6 +1043,26 @@ export class App {
       this.render();
     }
   }
+  /** Attacks a ruler of the rival samahan, in a battle that the server fights. */
+  private async warGo(): Promise<void> {
+    const l = this.top();
+    if (l?.kind !== 'war-prep' || !this.online || this.samahan.busy) return;
+    this.samahan = { ...this.samahan, busy: true, problem: null };
+    this.render();
+    try {
+      await this.game.save();
+      const report = await this.online.samahan.warFight(l.tag, { troops: this.army, formation: this.formation });
+      this.samahan = { ...this.samahan, busy: false };
+      this.duel = null;
+      this.play(report);
+      this.render();
+    } catch (e) {
+      const problem = e instanceof OnlineError ? e.problem : 'refused';
+      this.samahan = { ...this.samahan, busy: false, problem };
+      if (['war_over', 'no_attacks', 'fought'].includes(problem) && this.top() === l) { this.back(); void this.askSamahan(null, '', true); }
+      this.render();
+    }
+  }
   /** Looks for news now and then, but only for kingdoms with a grown heir. */
   private watchMatches(v: KingdomView): void {
     if (!this.online || this.matches.busy || this.top()?.kind === 'battle' || (this.matchesAt > 0 && performance.now() - this.matchesAt < (this.tab === 'consorts' ? 60_000 : 600_000))) return;
@@ -1051,6 +1094,7 @@ export class App {
     let body: string;
     if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed, this.report.border ? null : v.heroes.find((h) => h.id === this.report?.leader)?.companion ?? null);
     else if (screen === 'results' && this.report?.giant) body = giantResultScreen(this.report);
+    else if (screen === 'results' && this.report?.war) body = warResultScreen(this.report);
     else if (screen === 'results' && this.duel) body = arenaResultScreen(this.duel);
     else if (screen === 'results' && this.report?.border) body = borderResultScreen(this.report, v);
     else if (screen === 'results' && this.report?.challenge) body = trialResultScreen(this.report, v);
@@ -1132,7 +1176,8 @@ export class App {
     else if (top?.kind === 'letter') sheet = letterSheet(v, top.id);
     else if (top?.kind === 'town') sheet = townSheet(v);
     else if (top?.kind === 'visit') sheet = visitSheet(v, top.id);
-    else if (top?.kind === 'samahan') sheet = samahanSheet(v, this.samahan, this.samahanTab);
+    else if (top?.kind === 'samahan') sheet = samahanSheet(v, this.samahan, this.samahanTab, this.warOurs);
+    else if (top?.kind === 'war-prep') sheet = warPrepSheet(v, top.tag, this.army, this.formation, marchView(game.rules, game.document), arenaRefusal(game.rules, game.document, { troops: this.army, formation: this.formation }), this.samahan);
     else if (top?.kind === 'samahan-banner') sheet = bannerSheet(this.samahan, this.flag, this.typedUnion());
     else if (top?.kind === 'samahan-leaving') sheet = leavingSheet(this.samahan);
     else if (top?.kind === 'samahan-member') sheet = memberSheet(this.samahan, top.tag);

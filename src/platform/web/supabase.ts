@@ -1,6 +1,6 @@
 import type { BattleReport } from '../../core/index';
 import type { ArenaOrder } from '../../core/index';
-import { OnlineError, type Account, type ArenaResult, type ArenaView, type KingdomServer, type MarriageView, type SamahanView, type ChiefDeed, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
+import { OnlineError, type Account, type ArenaResult, type ArenaView, type KingdomServer, type MarriageView, type SamahanView, type WarView, type ChiefDeed, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
 
 interface Session { readonly access: string; readonly refresh: string; readonly expiresMs: number; readonly player: Player }
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
@@ -14,8 +14,8 @@ const AUTH_PROBLEMS: Readonly<Record<string, OnlineProblem>> = {
   over_request_rate_limit: 'too_many', over_email_send_rate_limit: 'too_many',
 };
 
-const ARENA_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'no_army', 'no_fights', 'gone', 'bad_army', 'server_old', 'left', 'no_strikes', 'giant_beaten'];
-const SOCIAL_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'not_free', 'left', 'unwilling', 'waiting', 'in_samahan', 'too_small', 'full', 'no_work', 'bad_name', 'name_taken'];
+const ARENA_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'no_army', 'no_fights', 'gone', 'bad_army', 'server_old', 'left', 'no_strikes', 'giant_beaten', 'war_over', 'no_attacks', 'fought'];
+const SOCIAL_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'not_free', 'left', 'unwilling', 'waiting', 'in_samahan', 'too_small', 'full', 'no_work', 'bad_name', 'name_taken', 'war_on', 'war_week', 'war_few'];
 
 /** Accounts and online saves on a Supabase project, over plain HTTPS requests. */
 export class Supabase implements Account, KingdomServer, Ranking {
@@ -164,6 +164,17 @@ export class Supabase implements Account, KingdomServer, Ranking {
     giveHelp: (): Promise<void> => this.social('help_builds', {}),
     strike: async (order: ArenaOrder): Promise<BattleReport> => {
       const b = await this.arenaCall({ action: 'giant', order });
+      if (typeof b.report !== 'object' || b.report === null) throw new OnlineError('server_old');
+      return b.report as BattleReport;
+    },
+    war: async (): Promise<WarView> => {
+      const b = await this.call('view_war', {});
+      if (!Array.isArray(b.top) || !Array.isArray(b.rewards)) throw new OnlineError('refused');
+      return b as unknown as WarView;
+    },
+    seekWar: (on: boolean): Promise<void> => this.social('seek_war', { p_on: on }),
+    warFight: async (tag: string, order: ArenaOrder): Promise<BattleReport> => {
+      const b = await this.arenaCall({ action: 'war', tag, order });
       if (typeof b.report !== 'object' || b.report === null) throw new OnlineError('server_old');
       return b.report as BattleReport;
     },

@@ -57,7 +57,7 @@ describe('the Arena server', () => {
       const fn = url.split('/').pop() ?? '';
       calls.push({ fn, body: JSON.parse(o.body ?? '{}') as Record<string, unknown>, headers: o.headers });
       const foe = { side: side(10), army: { leader: d.leader, troops: { ...NO_TROOPS, bantay: 10 }, formation: 'hanay' }, name: 'Lakan' };
-      return new Response(JSON.stringify(over[fn] ?? { arena_load: { save, ...foe }, arena_defend: {}, arena_finish: { change: 20, points: 1020 }, giant_load: { save, giant: 'buwaya', level: 2, hp: 5000, done: 100 }, giant_finish: { before: 150, done: 900, hp: 5000 } }[fn]));
+      return new Response(JSON.stringify(over[fn] ?? { arena_load: { save, ...foe }, arena_defend: {}, arena_finish: { change: 20, points: 1020 }, war_load: { save, ...foe, name: null }, war_finish: {}, giant_load: { save, giant: 'buwaya', level: 2, hp: 5000, done: 100 }, giant_finish: { before: 150, done: 900, hp: 5000 } }[fn]));
     });
     const serve = arenaServer({ url: 'https://x.test', secret: { apikey: 'secret' }, now: () => 0, seed: () => 7 });
     const send = async (body: unknown, token = 'good') => {
@@ -96,6 +96,15 @@ describe('the Arena server', () => {
     expect(calls.map((c) => c.fn)).toEqual(['giant_load', 'giant_finish']);
     expect(calls[1]?.body).toEqual({ p_user: 'me', p_damage: r.body.report.giant.damage });
     expect(r.body.report.giant.damage).toBeGreaterThan(100);
+  });
+  it('fights in a war with the stored armies, and gives the stars itself', async () => {
+    const { calls, send } = await setup(withTroops(100));
+    const r = await send({ action: 'war', tag: 't', order: order(100), stars: 0 });
+    expect(r.body).toMatchObject({ report: { war: { stars: 3 }, rival: { name: 'A ruler' } } });
+    expect(calls.map((c) => c.fn)).toEqual(['war_load', 'war_finish']);
+    expect(calls[1]?.body).toMatchObject({ p_user: 'me', p_tag: 't', p_stars: 3 });
+    expect(calls[1]?.body.p_share).toBeGreaterThan(50);
+    expect((await send({ action: 'war', order: order(5) })).body).toEqual({ problem: 'refused' });
   });
   it('says so when a kingdom comes from a newer game', async () => {
     const { send } = await setup(withTroops(5), { arena_load: { save: JSON.stringify({ kind: 'hari-ng-kapuluan-save', schemaVersion: 999, sha256: 'x', payload: '{}' }) } });

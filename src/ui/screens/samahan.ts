@@ -1,4 +1,4 @@
-import type { BattleReport, FormationId, KingdomView, MarchView, OnlineProblem, Refusal, SamahanView, TroopCounts } from '../../application';
+import type { BattleReport, FormationId, KingdomView, MarchView, OnlineProblem, Refusal, SamahanView, TroopCounts, WarView } from '../../application';
 import { troopTotal } from '../../application';
 import { hallArt, painting, ART } from '../art';
 import { bar, button, note, plain } from '../components/parts';
@@ -7,10 +7,11 @@ import { live } from '../live/live';
 import { COLORS, GIANT, SIGNS } from '../samahan-text';
 import { BLD, num, refusalText, rewardText, span } from '../text';
 import { march } from './screens';
+import { warCalls, warCard, warPage } from './war';
 import { showcase } from './showcase';
 
-export interface SamahanState { readonly view: SamahanView | null; readonly busy: boolean; readonly problem: OnlineProblem | null }
-export type SamahanTab = 'hall' | 'giant' | 'people';
+export interface SamahanState { readonly view: SamahanView | null; /** Null until the server has answered. */ readonly war: WarView | null; readonly busy: boolean; readonly problem: OnlineProblem | null }
+export type SamahanTab = 'hall' | 'giant' | 'war' | 'people';
 /** The banner and the door that are being chosen. */
 export interface Flag { readonly color: number; readonly sign: number; readonly open: boolean }
 type Mine = NonNullable<SamahanView['mine']>;
@@ -40,13 +41,13 @@ const needy = (m: Mine, max: number): number => m.builds.filter((b) => !b.me && 
 /** How many things wait in the hall. */
 export function samahanCalls(v: KingdomView, s: SamahanState): number {
   const m = s.view?.mine;
-  return spoils(v, s).length + (m ? Number(needy(m, v.samahan.helps) > 0) + m.requests.length + Number(m.giant.left > 0 && m.giant.done < m.giant.hp) : 0);
+  return spoils(v, s).length + warCalls(v, s.war) + (m ? Number(needy(m, v.samahan.helps) > 0) + m.requests.length + Number(m.giant.left > 0 && m.giant.done < m.giant.hp) : 0);
 }
 
 const problem = (s: SamahanState): string => (s.problem ? note('warn', ONLINE_PROBLEM[s.problem]) : '');
 const prizes = (v: KingdomView, s: SamahanState): string => spoils(v, s).map((r) => `<section class="panel secret"><b class="gold">The giant’s gifts</b><p>Your samahan has earned ${r.tiers - taken(v, r.week) === 1 ? 'a reward' : `${r.tiers - taken(v, r.week)} rewards`}${r.week === s.view?.mine?.giant.week ? '' : ' last week'}.</p>${button('Take them', `giant-take:${r.week}`, { kind: 'primary', wide: true })}</section>`).join('');
 
-export function samahanSheet(v: KingdomView, s: SamahanState, tab: SamahanTab): [string, string] {
+export function samahanSheet(v: KingdomView, s: SamahanState, tab: SamahanTab, warOurs = false): [string, string] {
   if (!s.view) return ['Samahan', s.busy ? '<p role="status">Asking the server…</p>' : `${problem(s)}${button('Try again', 'samahan-load', { kind: 'primary', wide: true })}`];
   const m = s.view.mine;
   const top = live('hall', hallArt, 'showcase evening', 'An open meeting hall above a harbor, with cloths from many kingdoms');
@@ -59,8 +60,9 @@ export function samahanSheet(v: KingdomView, s: SamahanState, tab: SamahanTab): 
   }
   const g = m.giant;
   const waiting = needy(m, v.samahan.helps);
-  const tabs = `<div class="pages three" role="group" aria-label="Samahan">${([['hall', 'Hall', waiting], ['giant', 'Giant', spoils(v, s).length], ['people', 'Members', m.requests.length]] as const).map(([id, name, n]) => `<button type="button" data-act="samahan-tab:${id}" aria-pressed="${id === tab}">${name}${n > 0 ? ` <em>${n}</em>` : ''}</button>`).join('')}</div>`;
+  const tabs = `<div class="pages four" role="group" aria-label="Samahan">${([['hall', 'Hall', waiting], ['giant', 'Giant', spoils(v, s).length], ['war', 'War', warCalls(v, s.war)], ['people', 'Members', m.requests.length]] as const).map(([id, name, n]) => `<button type="button" data-act="samahan-tab:${id}" aria-pressed="${id === tab}">${name}${n > 0 ? ` <em>${n}</em>` : ''}</button>`).join('')}</div>`;
   if (tab === 'giant') return [m.name, `${tabs}<div class="tab" data-key="giant">${giantPage(v, m, s)}</div>`];
+  if (tab === 'war') return [m.name, `${tabs}<div class="tab" data-key="war">${problem(s)}${warPage(v, m, s.war, s.busy, warOurs)}</div>`];
   if (tab === 'people') return [m.name, `${tabs}<div class="tab" data-key="people">${problem(s)}${peoplePage(m, s, v.samahan.members)}</div>`];
   const mine = m.builds.find((b) => b.me);
   const work = v.buildings.find((b) => b.secondsLeft !== null);
@@ -70,6 +72,7 @@ export function samahanSheet(v: KingdomView, s: SamahanState, tab: SamahanTab): 
   const others = m.builds.filter((b) => !b.me).map((b) => `<div class="row"><span><b>${who(b.name)}</b><br><small class="sub">${BLD[b.building]?.[0] ?? 'A building'}, level ${b.level}</small></span><b class="${b.helped ? 'good' : 'gold'}">${b.helped ? 'You helped' : `${b.helps} of ${v.samahan.helps}`}</b></div>`).join('');
   return [m.name, `${tabs}<div class="tab" data-key="hall"><div class="hall">${top}${flag(m.color, m.sign, 'large')}</div>${problem(s)}${prizes(v, s)}
     <button type="button" class="behind-card giant-card" data-act="samahan-tab:giant"><i class="behind" style="background-image:url('${ART[g.id]}')"></i><span><b>${GIANT[g.id].name}</b><small>${g.done >= g.hp ? 'Driven home this week' : `${Math.ceil((1 - g.done / g.hp) * 100)}% strength left · ${g.left} of ${v.samahan.strikes} battles left today`}</small>${bar(Math.max(0, 1 - g.done / g.hp), 'The giant’s strength', 'red')}</span></button>
+    ${warCard(v, m, s.war)}
     <section class="panel"><b class="gold">Your building</b>${own}</section>
     <section class="panel"><b class="gold">They are building</b>${others || '<p>No member needs help now.</p>'}${others ? button(waiting > 0 ? `Help ${waiting === 1 ? 'one ruler' : `${waiting} rulers`}` : 'Everyone is helped', 'samahan-help', { kind: 'primary', wide: true, off: s.busy || waiting === 0 }) : ''}</section></div>`];
 }

@@ -1954,6 +1954,50 @@ var SAMAHAN_RULES = {
 		]
 	}
 };
+// src/content/game/war.ts
+/** PROVISIONAL - NOT CANON: everything here. */
+var WAR_RULES = {
+	fighters: 10,
+	min: 2,
+	attacks: 2,
+	hours: 24,
+	perWeek: 2,
+	stars: [.5, .75],
+	rewards: {
+		won: {
+			resources: {
+				ginto: 600,
+				palay: 600,
+				dangal: 80
+			},
+			items: {
+				panawagan: 2,
+				bituin: 3,
+				perlas: 30
+			}
+		},
+		even: {
+			resources: {
+				ginto: 400,
+				palay: 400,
+				dangal: 50
+			},
+			items: {
+				panawagan: 1,
+				husay: 3
+			}
+		},
+		lost: {
+			resources: {
+				ginto: 250,
+				palay: 250,
+				dangal: 30
+			},
+			items: { husay: 3 }
+		}
+	},
+	dangalPerStar: 10
+};
 // src/content/court/marriage.ts
 /** PROVISIONAL - NOT CANON: everything here. */
 var MARRIAGE_RULES = {
@@ -3552,6 +3596,7 @@ var GAME_RULES = {
 	deeds: HEIR_DEEDS,
 	marriage: MARRIAGE_RULES,
 	samahan: SAMAHAN_RULES,
+	war: WAR_RULES,
 	buildings: {
 		bahayHari: {
 			unlockKL: 1,
@@ -4921,6 +4966,11 @@ function strikeGiant(rules, side, army, giant, seed) {
 }
 var KEPT = 4;
 var isGiants = (rules, x) => Array.isArray(x) && x.length <= KEPT && x.every((g, i) => typeof g === "object" && g !== null && Number.isSafeInteger(g.week) && Number.isInteger(g.tiers) && g.tiers > 0 && g.tiers <= rules.samahan.giant.rewards.length && (i === 0 || x[i - 1].week < g.week));
+// src/core/game/war.ts
+/** One to three stars for a won attack, by the strength the attacker has left; none for a lost one. */
+function warStars(rules, r) {
+	return r.winner !== "player" ? 0 : 1 + rules.war.stars.filter((x) => r.player.hpPct >= x).length;
+}
 // src/core/game/isles.ts
 var SIGN = {
 	"~": "sea",
@@ -5158,6 +5208,7 @@ function parseGame(raw, rules, economy, fail) {
 	if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail("stageStars");
 	if (g.isles !== void 0 && !isIsles(rules, g, g.isles)) return fail("isles");
 	if (g.companions !== void 0 && !isCompanions(rules, g, g.companions)) return fail("companions");
+	if (g.lastWar !== void 0 && (!isCount(g.lastWar) || g.lastWar < 1)) return fail("last war");
 	if (g.giants !== void 0 && !isGiants(rules, g.giants)) return fail("giants");
 	if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail("heirs");
 	for (const h of heirs) {
@@ -5948,8 +5999,11 @@ function arenaServer(o) {
 	const run = async (r) => {
 		const id = await player(r);
 		const { action, tag, order } = await r.json();
-		if (action !== "defend" && action !== "fight" && action !== "giant" || action === "fight" && typeof tag !== "string" || typeof order?.troops !== "object" || order.troops === null) throw new Problem("refused");
-		const got = action === "giant" ? await ask("giant_load", { p_user: id }) : await ask("arena_load", {
+		if (action !== "defend" && action !== "fight" && action !== "giant" && action !== "war" || (action === "fight" || action === "war") && typeof tag !== "string" || typeof order?.troops !== "object" || order.troops === null) throw new Problem("refused");
+		const got = action === "giant" ? await ask("giant_load", { p_user: id }) : action === "war" ? await ask("war_load", {
+			p_user: id,
+			p_tag: tag
+		}) : await ask("arena_load", {
 			p_user: id,
 			p_tag: action === "fight" ? tag : null
 		});
@@ -5993,6 +6047,23 @@ function arenaServer(o) {
 			p_army: mine.army
 		});
 		const result = arenaBattle(GAME_RULES, mine.side, got.side, o.seed());
+		if (action === "war") {
+			const stars = warStars(GAME_RULES, result);
+			await ask("war_finish", {
+				p_user: id,
+				p_tag: tag,
+				p_stars: stars,
+				p_share: stars > 0 ? Math.round(result.player.hpPct * 100) : 0
+			});
+			return { report: {
+				...arenaReport(result, mine.army, {
+					name: typeof got.name === "string" ? got.name : "A ruler",
+					leader: got.army.leader,
+					squads: got.army.squads ?? NO_SQUADS
+				}),
+				war: { stars }
+			} };
+		}
 		const { change, points } = await ask("arena_finish", {
 			p_user: id,
 			p_tag: tag,
