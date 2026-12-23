@@ -10,6 +10,7 @@ import { newMissions, type MissionsState } from './missions';
 import { NEW_LOGIN, NEW_WEEK, type LoginState, type WeekState } from './week';
 import type { ItemId } from '../../content/game/missions';
 import { NEW_MAIL, type MailState } from './mail';
+import { noWeapons, type Weapons } from './weapon';
 import { newVisits, type VisitState } from './visits';
 import { FIRST_SKILLS } from './hero-skill';
 import { newSummon, type SummonState } from './summon';
@@ -63,6 +64,7 @@ export interface GameState {
   readonly family: FamilyState;
   readonly visits: VisitState;
   readonly mail: MailState;
+  readonly weapons: Weapons;
   readonly challenge: ChallengeState;
   readonly festival: FestivalState;
   readonly banner: BannerState;
@@ -149,7 +151,7 @@ export interface CourtState {
 export const NEW_COURT: CourtState = { habag: 0, judged: 0, waiting: 0, nextPetitionUtcMs: null };
 
 export type RefusalCode =
-  | 'NO_TRIES' | 'NO_WALKS' | 'NO_LETTER' | 'BEATEN_THIS_WEEK' | 'NO_ALLIES_HERE' | 'FESTIVAL_CLOSED' | 'SOLD_OUT' | 'NOT_ENOUGH_MARKS'
+  | 'NO_TRIES' | 'NO_WALKS' | 'NO_LETTER' | 'NOT_ENOUGH_METAL' | 'BEATEN_THIS_WEEK' | 'NO_ALLIES_HERE' | 'FESTIVAL_CLOSED' | 'SOLD_OUT' | 'NOT_ENOUGH_MARKS'
   | 'BUILDER_BUSY' | 'NOTHING_TO_CANCEL' | 'MAX_LEVEL' | 'NEEDS_KINGDOM_LEVEL' | 'NEEDS_OTHER_BUILDINGS'
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
@@ -204,12 +206,12 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
   return {
     economy, facilities: { sanayan: 0, pandayan: 0 }, builder: null, training: null,
     army: { available: NO_TROOPS, ranks: NO_RANKS, wounded: [] },
-    inventory: { panawagan: rules.startPanawagan, aralSmall: 0, aralMedium: 0, aralLarge: 0, husay: 0, perlas: 0 },
+    inventory: { panawagan: rules.startPanawagan, aralSmall: 0, aralMedium: 0, aralLarge: 0, husay: 0, perlas: 0, bituin: 0 },
     stageStars: rules.battle.stages.map(() => 0),
     choices: { rations: null, aid: null }, ending: null,
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, visits: newVisits(rules), mail: NEW_MAIL, challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], successor: null, border: 0, leader: rules.heroes.firstLeader, squads: NO_SQUADS, summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, visits: newVisits(rules), mail: NEW_MAIL, weapons: noWeapons(rules), challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], successor: null, border: 0, leader: rules.heroes.firstLeader, squads: NO_SQUADS, summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
     heroSkills: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])) as GameState['heroSkills'],
     heroStars: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])) as Record<HeroId, number>,
     heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,

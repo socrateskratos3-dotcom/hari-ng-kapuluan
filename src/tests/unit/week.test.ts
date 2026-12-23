@@ -49,7 +49,7 @@ describe('weekly missions (SYS §24)', () => {
     const s = at(5, { wins: 15 });
     const r = claimWeekly(G, s, 'win');
     if (!r.ok) throw new Error(r.code);
-    expect(r.granted).toEqual({ resources: { dangal: 100 }, items: { panawagan: 1 } });
+    expect(r.granted).toEqual({ resources: { dangal: 100 }, items: { panawagan: 1, bituin: 3 } });
     expect(r.state.inventory.panawagan).toBe(s.inventory.panawagan + 1);
     expect(claimWeekly(G, r.state, 'win')).toMatchObject({ code: 'NOT_READY' });
   });

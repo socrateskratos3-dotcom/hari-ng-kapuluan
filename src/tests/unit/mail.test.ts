@@ -18,7 +18,7 @@ describe('letters', () => {
   it('come when something has happened', () => {
     const d = fresh();
     expect(letters(G, d)).toEqual(['welcome']);
-    expect(letters(G, levels(d, { bahayHari: 5 }))).toEqual(['welcome', 'granary', 'towers']);
+    expect(letters(G, levels(d, { bahayHari: 5 }))).toEqual(['welcome', 'granary', 'star', 'towers']);
     expect(letters(G, { ...d, stageStars: won(1, 1, 1, 1, 1) })).toEqual(expect.arrayContaining(['gate', 'ledger', 'channel', 'river']));
     expect(letters(G, { ...d, summon: { ...d.summon, called: ['alon'] } })).toContain('alonJoins');
     const her = (over: object): SaveDocument => ({ ...d, consorts: { ...d.consorts, hiyas: { ...d.consorts.hiyas, ...over } } });

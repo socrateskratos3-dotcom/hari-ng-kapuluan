@@ -4,7 +4,7 @@ import type { TownId } from './visits';
 import type { HeroId } from '../heroes/roster';
 import type { ChestReward } from '../game/missions';
 
-export type LetterId = 'welcome' | 'gate' | 'ledger' | 'channel' | 'granary' | 'river' | 'strait' | 'dark' | 'islands' | 'towers' | 'elders' | 'alonJoins' | 'lagudJoins' | 'salihahJoins' | 'agumJoins'
+export type LetterId = 'welcome' | 'gate' | 'ledger' | 'channel' | 'granary' | 'river' | 'strait' | 'dark' | 'islands' | 'star' | 'towers' | 'elders' | 'alonJoins' | 'lagudJoins' | 'salihahJoins' | 'agumJoins'
   | 'hiyasFirst' | 'ligayaFirst' | 'mayumiFirst' | 'sinagFirst' | 'hiyasHome' | 'ligayaHome' | 'mayumiHome' | 'sinagHome';
 /** Only original characters write. The people of the record and of the epics are never given invented words. */
 export type Writer = 'masinop' | ConsortId | TownId | Extract<HeroId, 'bagwis' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'salihah' | 'agum'>;
@@ -36,6 +36,7 @@ export const MAIL_RULES: MailRules = {
     agumJoins: from('agum', { hero: 'agum' }, { aralSmall: 2 }),
     mayumiFirst: from('mayumi', { her: 'mayumi', scenes: 1 }),
     sinagFirst: from('sinag', { her: 'sinag', scenes: 1 }),
+    star: from('masinop', { kl: 4 }, { bituin: 5 }),
     towers: from('masinop', { kl: 5 }, { husay: 3 }),
     strait: from('habagat', { stage: 10 }, { panawagan: 1 }),
     hiyasHome: from('hiyas', { wed: 'hiyas' }, { husay: 2 }),

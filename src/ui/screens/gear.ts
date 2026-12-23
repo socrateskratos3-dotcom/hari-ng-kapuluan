@@ -2,6 +2,7 @@ import type { Cost, GearRarity, GearSlot, HeroId, KingdomView } from '../../appl
 import { gearArt } from '../art';
 import { button, costRow, icon, note } from '../components/parts';
 import { RARITY } from '../hero-text';
+import { weaponRack } from './weapon';
 import { ATTR, GEAR, HERO, refusalText } from '../text';
 
 type Item = KingdomView['gear']['items'][number];
@@ -40,7 +41,7 @@ export function smithySheet(v: KingdomView): [string, string] {
       ${closed ? '' : `<div class="places">${SLOTS.map((s) => `<button type="button" class="place ${c.rarity}" data-act="craft:${s}:${c.rarity}" aria-label="Make a ${RARITY[c.rarity][0]} ${GEAR[s][0]}"${c.refusal ? ' disabled' : ''}>${gearArt(s, c.rarity)}<b>${GEAR[s][0]}</b><small>${ATTR[g.slots[s]]}</small></button>`).join('')}</div>`}</section>`;
   };
   const items = [...g.items].sort((a, b) => Number(a.hero !== null) - Number(b.hero !== null) || b.main[1] - a.main[1]);
-  return ['Pandayan smithy', `<p>Tap an item to make it. Each one also raises a second attribute, which you see when it is finished.</p>${g.saving > 0 ? note('good', `Your smith at the Pandayan makes everything ${Math.round(g.saving * 1000) / 10}% cheaper.`) : ''}
+  return ['Pandayan smithy', `${weaponRack(v)}<h3>Other equipment</h3><p>Tap an item to make it. Each one also raises a second attribute, which you see when it is finished.</p>${g.saving > 0 ? note('good', `Your smith at the Pandayan makes everything ${Math.round(g.saving * 1000) / 10}% cheaper.`) : ''}
     ${g.items.length >= g.limit ? note('warn', refusalText({ ok: false, code: 'GEAR_FULL', amount: g.limit })) : ''}${g.craft.map(make).join('')}
     <div class="row"><h3>Your equipment</h3><b>${g.items.length} / ${g.limit}</b></div>${items.length > 0 ? items.map((i) => tile(i, `item:${i.id}`)).join('') : '<p class="sub">Nothing yet. The first win of a stage can also bring you an item.</p>'}`];
 }

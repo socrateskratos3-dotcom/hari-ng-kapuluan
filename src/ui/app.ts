@@ -39,6 +39,7 @@ import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
 import type { LetterId, TownId } from '../application';
+import { forged } from './screens/weapon';
 import { letterSheet, mailSheet } from './screens/mail';
 import { townSheet, visitSheet, visitedSheet, type Visited } from './screens/visits';
 import { TOWNSFOLK } from './visit-text';
@@ -347,6 +348,12 @@ export class App {
       case 'craft': {
         const r = this.game.craft(a as GearSlot, b as GearRarity);
         if (this.did(r, r.ok ? `${gearName(r.item)} is ready` : undefined) && r.ok) this.open({ kind: 'item', item: r.item.id });
+        break;
+      }
+      case 'weapon': this.open({ kind: 'person', id: a as HeroId, tab: 'gear' }); break;
+      case 'forge': {
+        const r = this.game.forge(a as HeroId);
+        if (this.did(r) && r.ok) celebrate(this.root, 'gear', forged(a as HeroId), r.level === 1 ? 'The weapon is forged' : `Level ${r.level}`);
         break;
       }
       case 'improve': { const r = this.game.improve(Number(a)); this.did(r, r.ok ? `The item is now level ${r.level}` : undefined); break; }

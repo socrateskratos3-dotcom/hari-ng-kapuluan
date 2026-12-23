@@ -4,7 +4,7 @@ import delta from './assets/art/delta.webp';
 import consensus from './assets/art/end-consensus.webp';
 import arms from './assets/art/end-arms.webp';
 import council from './assets/art/end-council.webp';
-import type { GearRarity, GearSlot, GameBuildingId, HeirStage } from '../application';
+import type { GearRarity, GearSlot, GameBuildingId, HeirStage, HeroId } from '../application';
 import baha from './assets/art/baha.webp';
 import bagwis from './assets/art/bagwis.webp';
 import bahayHari from './assets/art/b-bahayHari.webp';
@@ -54,6 +54,7 @@ import marketPlace from './assets/art/p-market.webp';
 import arenaPlace from './assets/art/p-arena.webp';
 import towerPlace from './assets/art/p-tower.webp';
 import stewardArt from './assets/art/steward.webp';
+import weaponSheet from './assets/art/weapons.webp';
 import letterArt from './assets/art/letter.webp';
 import townsfolkArt from './assets/art/townsfolk.webp';
 import walkersArt from './assets/art/walkers.webp';
@@ -140,6 +141,8 @@ export function petitionerFace(id: PetitionerId, cls = ''): string {
 }
 const SLOTS: readonly GearSlot[] = ['sandata', 'panangga', 'kasuotan', 'alahas'];
 const GRADES: readonly GearRarity[] = ['karaniwan', 'bihira', 'dakila'];
+const OWNERS: readonly HeroId[] = ['bagwis', 'lapuLapu', 'marikit', 'habagat', 'alon', 'lagud', 'salihah', 'agum', 'sulayman', 'lakandula', 'gabriela', 'kudarat', 'humabon', 'diego', 'lamang', 'humadapnon', 'labaw', 'bernardo'];
+export const weaponArt = (id: HeroId): string => face(weaponSheet, 6, 3, OWNERS.indexOf(id) % 6, Math.floor(OWNERS.indexOf(id) / 6), 'weapon');
 export const gearArt = (slot: GearSlot, rarity: GearRarity): string => face(gearSheet, 4, 3, SLOTS.indexOf(slot), GRADES.indexOf(rarity), 'item');
 const SEA = ['coast', 'strait', 'openSea', 'balangay', 'karakoa', 'pier'] as const;
 export const seaArt = (id: (typeof SEA)[number], cls: string): string => face(seaSheetArt, 3, 2, SEA.indexOf(id) % 3, Math.floor(SEA.indexOf(id) / 3), `sea ${cls}`);

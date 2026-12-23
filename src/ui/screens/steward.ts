@@ -7,6 +7,7 @@ import { gameIcon, type GameIcon } from '../live/icons';
 import { ATTR, BLD, FOLK, HERO, ITEM, RES, num } from '../text';
 import { gearName } from './gear';
 import { unread } from './mail';
+import { WEAPON } from '../weapon-text';
 import { missionsReady } from './missions';
 
 /** One thing the steward has noticed: a picture, what it is, why it matters, and where it is done. */
@@ -56,6 +57,8 @@ export function ideas(v: KingdomView): Task[] {
   const aral = inv.aralSmall + inv.aralMedium + inv.aralLarge;
   const learn = mine.filter((h) => h.aralToCap > 0).sort((a, b) => Number(b.leads) - Number(a.leads) || Number(b.squad !== null) - Number(a.squad !== null))[0];
   if (aral > 0 && learn) add('hero', `Teach ${HERO[learn.id]}`, `You have ${num(aral)} Aral to read`, `person:${learn.id}`);
+  const smith = mine.filter((h) => h.weapon.next && !h.weapon.next.refusal).sort((a, b) => Number(b.leads) - Number(a.leads) || Number(b.squad !== null) - Number(a.squad !== null))[0];
+  if (smith) add('gear', WEAPON[smith.id][0], `${smith.weapon.level > 0 ? 'Make stronger' : 'Forge'} the weapon of ${HERO[smith.id]}`, `weapon:${smith.id}`);
   const bare = v.gear.items.find((i) => i.hero === null && mine.some((h) => (h.leads || h.squad !== null) && !v.gear.items.some((x) => x.hero === h.id && x.slot === i.slot)));
   if (bare) add('gear', gearName(bare), 'Nobody wears it yet', `item:${bare.id}`);
   if (v.posts.used < v.posts.seats && mine.some((h) => !h.busy)) add('sash', 'Court posts', `${count(v.posts.seats - v.posts.used, 'seat is', 'seats are')} empty`, 'posts');
@@ -82,7 +85,7 @@ export function bagSheet(v: KingdomView): [string, string] {
   const thing = (art: GameIcon, name: string, n: number, about: string, act = ''): string => `<${act ? `button type="button" data-act="${act}"` : 'div'} class="slot${n > 0 ? '' : ' none'}">${gameIcon(art, 52)}<em>${num(n)}</em><b>${name}</b><small>${about}</small></${act ? 'button' : 'div'}>`;
   const goods = v.resources.map((r) => `<button type="button" class="store" data-act="resource:${r.id}">${gameIcon(r.id, 34)}<span><b>${RES[r.id][0]}</b>${bar(r.cap > 0 ? r.amount / r.cap : 0, `${RES[r.id][0]} in store`)}</span><b>${num(r.amount)} / ${num(r.cap)}</b></button>`).join('');
   const gear = [...v.gear.items].sort((a, b) => Number(a.hero !== null) - Number(b.hero !== null) || b.main[1] - a.main[1]);
-  return ['Your bag', `<div class="slots">${thing('horn', ITEM.panawagan[1], inv.panawagan, 'Call new heroes', 'summons')}${thing('star', 'Fragments', v.summon.fragments, 'Raise a hero’s stars', 'tab:heroes')}${thing('gong', ITEM.husay[1], inv.husay, 'Raise hero skills', 'tab:heroes')}
+  return ['Your bag', `<div class="slots">${thing('horn', ITEM.panawagan[1], inv.panawagan, 'Call new heroes', 'summons')}${thing('star', 'Fragments', v.summon.fragments, 'Raise a hero’s stars', 'tab:heroes')}${thing('gong', ITEM.husay[1], inv.husay, 'Raise hero skills', 'tab:heroes')}${thing('bakal', ITEM.bituin[1], inv.bituin, 'Forge heroes’ weapons', v.gear.smithy > 0 ? 'smithy' : 'building:pandayan')}
     ${thing('judge', ITEM.aralSmall[1], inv.aralSmall, 'Hero experience', 'tab:heroes')}${thing('judge', ITEM.aralMedium[1], inv.aralMedium, 'More experience', 'tab:heroes')}${thing('judge', ITEM.aralLarge[1], inv.aralLarge, 'Most experience', 'tab:heroes')}</div>
     <h3>In store</h3><div class="stores">${goods}</div>
     <div class="row"><h3>Equipment</h3><b>${gear.length} / ${v.gear.limit}</b></div>${gear.length > 0 ? `<div class="slots">${gear.map((i) => `<button type="button" class="slot worn-${i.hero ? 'yes' : 'no'}" data-act="item:${i.id}">${gearArt(i.slot, i.rarity)}<b>${gearName(i)}</b><small>+${Math.round(i.main[1] * 10) / 10} ${ATTR[i.main[0]]}</small>${i.hero ? `<span class="who" title="Worn by ${HERO[i.hero]}">${painting(i.hero)}</span>` : ''}</button>`).join('')}</div>` : `<p class="sub">Nothing yet. Make some at the Pandayan, or win a stage for the first time.</p>`}

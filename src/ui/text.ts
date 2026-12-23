@@ -154,6 +154,7 @@ export function refusalText(r: Refusal): string {
     case 'NEEDS_REPAIR': return `Repair this ship first. It needs a condition of ${r.amount} to sail.`;
     case 'NO_ITEM': return 'That item is not available.';
     case 'GEAR_FULL': return `Your store holds ${r.amount} items. Discard one first.`;
+    case 'NOT_ENOUGH_METAL': return `You need ${r.amount} more Bakal-Bituin.`;
     case 'NO_LETTER': return 'You have already answered this letter.';
     case 'NO_WALKS': return 'You have walked enough for now. Rest a while, and you can go out again.';
     case 'NO_TRIES': return 'You have no tries left in the watchtower today.';
@@ -182,7 +183,7 @@ export const EFFECT: Record<EffectName, readonly [label: string, unit: string]> 
 };
 export const ITEM: Record<ItemId, readonly [one: string, many: string]> = {
   panawagan: ['Panawagan Token', 'Panawagan Tokens'], aralSmall: ['Small Aral', 'Small Aral'], aralMedium: ['Medium Aral', 'Medium Aral'],
-  aralLarge: ['Large Aral', 'Large Aral'], husay: ['Husay Token', 'Husay Tokens'], perlas: ['Perlas', 'Perlas'],
+  aralLarge: ['Large Aral', 'Large Aral'], husay: ['Husay Token', 'Husay Tokens'], perlas: ['Perlas', 'Perlas'], bituin: ['Bakal-Bituin', 'Bakal-Bituin'],
 };
 export const rewardText = (r: { readonly resources: Cost; readonly items: Granted['items'] }): string => [
   ...(Object.entries(r.resources) as [ResourceId, number][]).filter(([, n]) => n >= 1).map(([k, n]) => `${num(n)} ${RES[k][0]}`),

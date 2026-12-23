@@ -48,12 +48,12 @@ export const CHALLENGE_RULES: ChallengeRules = {
   fewShare: 0.7, swiftRounds: 5,
   hard: {
     conditions: ['few', 'guard', 'alone', 'rage', 'swift', 'guard', 'few', 'rage', 'alone', 'swift', 'rage', 'alone', 'guard', 'few', 'swift', 'guard', 'alone', 'rage', 'few', 'swift'],
-    strength: 1.25, troops: 1.15, resources: 2, heroXp: 2, items: { husay: 2, aralMedium: 1, panawagan: 1 }, bossItems: { husay: 5, aralLarge: 1, panawagan: 5 },
+    strength: 1.25, troops: 1.15, resources: 2, heroXp: 2, items: { husay: 2, aralMedium: 1, panawagan: 1, bituin: 2 }, bossItems: { husay: 5, aralLarge: 1, panawagan: 5, bituin: 5 },
   },
   tower: {
     afterStage: 5, step: 0.6, firstStage: 3, top: 200, tries: 5, bossEvery: 5,
-    resources: { palay: [30, 8], kahoy: [30, 8], ginto: [40, 10] }, heroXp: [20, 5], bossItems: { panawagan: 1, husay: 2 }, tenthItems: { panawagan: 1, husay: 2, aralLarge: 1 },
+    resources: { palay: [30, 8], kahoy: [30, 8], ginto: [40, 10] }, heroXp: [20, 5], bossItems: { panawagan: 1, husay: 2, bituin: 1 }, tenthItems: { panawagan: 1, husay: 2, aralLarge: 1, bituin: 3 },
   },
   // Resources and hero XP are for the first boss; the second gives twice as much, and so on.
-  rematch: { strength: 1.1, perWin: 0.08, maxPower: 25, items: { husay: 3, aralLarge: 1, panawagan: 1 }, resources: { ginto: 200, dangal: 30 }, rewardPerWin: 0.1, heroXp: 100 },
+  rematch: { strength: 1.1, perWin: 0.08, maxPower: 25, items: { husay: 3, aralLarge: 1, panawagan: 1, bituin: 4 }, resources: { ginto: 200, dangal: 30 }, rewardPerWin: 0.1, heroXp: 100 },
 };

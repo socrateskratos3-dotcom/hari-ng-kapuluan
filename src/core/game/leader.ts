@@ -6,6 +6,7 @@ import { TROOP_TYPES } from '../battle/troops';
 import { skillEffect } from '../battle/skills';
 import { gearBonus } from './gear';
 import { heroLevel } from './hero-level';
+import { weaponAttribute, weaponStrike } from './weapon';
 import { isAway, heroJoined, postOf, tutorOf } from './posts';
 import { NO_SQUADS, kingdomLevel, type GameState, type Outcome, type Squads } from './state';
 
@@ -24,7 +25,7 @@ export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Comman
   const worn = gearBonus(rules, s, id);
   const at = (k: keyof Attributes): number => {
     const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;
-    return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1)) + worn[k] * armas;
+    return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1)) + (worn[k] + weaponAttribute(rules, s, id, k)) * armas;
   };
   const skill = r.active[heroClass];
   return {
@@ -35,12 +36,12 @@ export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Comman
   };
 }
 
-/** The same hero in front of one kind of troops: the passive skill from level 10, and a special skill as strong as the active one. */
+/** The same hero in front of one kind of troops: the passive skill from level 10, and a special skill as strong as the active one, which the hero's own weapon strengthens. */
 export function squadFor(rules: GameRules, s: GameState, id: HeroId): SquadSetup {
   const { attributes, passives: [p] } = commanderFor(rules, s, id);
   const { rarity, strike } = rules.heroes.roster[id];
   return {
-    attributes, strike: { kind: strike, level: s.heroSkills[id].active, rarityScale: rules.heroes.attributes[rarity].skillScale },
+    attributes, strike: { kind: strike, level: s.heroSkills[id].active, rarityScale: rules.heroes.attributes[rarity].skillScale * weaponStrike(rules, s.weapons[id]) },
     ...(p ? { passive: { id: p.id, level: p.level, rarityScale: p.rarityScale } } : {}),
   };
 }
