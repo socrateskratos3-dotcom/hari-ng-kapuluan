@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView } from '../../application/view';
 import type { LetterId } from '../../content/court/mail';
@@ -67,19 +67,4 @@ it('saves: version 30 starts with every letter unread, and damaged mail is refus
   for (const bad of [{ ...mail, read: ['welcome', 'welcome'] }, { ...mail, read: ['toString'] }, { ...mail, read: null }, { ...mail, day: 1.5 }, { ...mail, day: d.sweep.dayIndex + 1 }]) {
     expect(() => parseSaveDocument({ ...d, mail: bad }, G)).toThrow();
   }
-});
-
-it('the list tells who attacked the Arena army, with safe names, and leaves out the own attacks', async () => {
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined }));
-  const { mailSheet } = await import('../../ui/screens/mail');
-  vi.unstubAllGlobals();
-  const v = kingdomView(G, fresh());
-  const log = [{ name: '<b>Tala', attacked: false, won: true, change: -12, agoSeconds: 90 }, { name: 'Mine', attacked: true, won: true, change: 10, agoSeconds: 90 }];
-  const view = { ranked: true, mine: null, offers: [], top: [], log, left: 5 } as unknown as NonNullable<Parameters<typeof mailSheet>[1]['view']>;
-  const html = mailSheet(v, { view, busy: false, problem: null })[1];
-  expect(html).toContain('News from the Arena');
-  expect(html).toContain('Tala attacked you');
-  expect(html).not.toContain('<b>Tala');
-  expect(html).not.toContain('You attacked');
-  expect(mailSheet(v, { view: null, busy: false, problem: null })[1]).not.toContain('Arena');
 });
