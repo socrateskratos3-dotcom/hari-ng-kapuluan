@@ -1,7 +1,9 @@
+import type { ConsortId } from '../../content/court/consorts';
 import type { TownId, VisitOption } from '../../content/court/visits';
 import type { ResourceId } from '../../content/economy/types';
 import type { ChestReward } from '../../content/game/missions';
 import type { Cost, GameRules } from '../../content/game/types';
+import { arrived } from './consorts';
 import { grant, type Granted } from './reward';
 import { kingdomLevel, shortfall, type GameState, type Outcome } from './state';
 
@@ -21,6 +23,25 @@ export const nextWalkIn = (rules: GameRules, s: GameState, now: number): number 
 /** Who is out in the streets now: those the king knows least, in the order of the list. */
 export const outside = (rules: GameRules, s: GameState): readonly TownId[] =>
   [...townIds(rules)].sort((a, b) => s.visits.met[a] - s.visits.met[b]).slice(0, rules.visits.atOnce);
+
+const friends = (rules: GameRules, s: GameState): number => townIds(rules).filter((id) => isFriend(rules, s, id)).length;
+/** A woman the king may meet in the streets now; one at a time. */
+export const womanOut = (rules: GameRules, s: GameState): ConsortId | null =>
+  (Object.keys(rules.consorts.people) as ConsortId[]).find((id) => {
+    const { town } = rules.consorts.people[id];
+    return town && !arrived(rules, s, id) && (s.consorts[id].street > 0 || friends(rules, s) >= town.friends);
+  }) ?? null;
+/** One walk spent talking with her. After the last talk she comes to court, because she wants to. */
+export function meetInTown<S extends GameState>(rules: GameRules, s: S, id: ConsortId, talk: number, option: number, now: number): Outcome<S, { trust: number; comes: boolean }> {
+  if (kingdomLevel(s) < rules.visits.unlockKL) return { ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: rules.visits.unlockKL };
+  if (womanOut(rules, s) !== id || s.consorts[id].street !== talk) return { ok: false, code: 'STORY_LOCKED' };
+  const trust = rules.consorts.people[id].town?.talks[talk]?.[option];
+  if (trust === undefined) return { ok: false, code: 'STORY_LOCKED' };
+  if (walksLeft(rules, s, now) < 1) return { ok: false, code: 'NO_WALKS' };
+  const b = s.consorts[id];
+  const state: S = { ...s, visits: { ...s.visits, fullAtUtcMs: now + toFull(s, now) + rules.visits.everyMs }, consorts: { ...s.consorts, [id]: { ...b, street: talk + 1, trust: b.trust + trust } } };
+  return { ok: true, state, trust, comes: arrived(rules, state, id) };
+}
 
 /** The story this person tells next. When all are told, they begin again. */
 export const storyOf = (rules: GameRules, s: GameState, id: TownId): number => s.visits.met[id] % rules.visits.people[id].stories.length;

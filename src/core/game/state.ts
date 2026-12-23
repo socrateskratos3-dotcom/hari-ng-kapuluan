@@ -129,13 +129,20 @@ export interface Bond {
   readonly talks: number;
   /** Wears her festival clothes. */
   readonly festival: boolean;
+  /** Talks in the streets of the town, before she came to court. */
+  readonly street: number;
+  /** Has a room of her own, and a title at court. */
+  readonly room: boolean;
+  readonly title: boolean;
+  /** The hero she stands behind. */
+  readonly hero: HeroId | null;
 }
 /** What the family remembers: moments shared so far, and when the last one was. */
 export interface FamilyState { readonly moments: number; readonly lastUtcMs: number | null }
 export const NEW_FAMILY: FamilyState = { moments: 0, lastUtcMs: null };
 
-export const STRANGER: Bond = { trust: 0, scenes: 0, meals: 0, lastMetUtcMs: null, status: 'guest', bond: 0, dates: 0, lastDateUtcMs: null, lastGiftUtcMs: null, gifts: [], talks: 0, festival: false };
-export const NEW_CONSORTS: GameState['consorts'] = { hiyas: STRANGER, ligaya: STRANGER, mayumi: STRANGER, sinag: STRANGER };
+export const STRANGER: Bond = { trust: 0, scenes: 0, meals: 0, lastMetUtcMs: null, status: 'guest', bond: 0, dates: 0, lastDateUtcMs: null, lastGiftUtcMs: null, gifts: [], talks: 0, festival: false, street: 0, room: false, title: false, hero: null };
+export const NEW_CONSORTS: GameState['consorts'] = { hiyas: STRANGER, ligaya: STRANGER, mayumi: STRANGER, sinag: STRANGER, himig: STRANGER, sidlak: STRANGER };
 export interface PostsState {
   readonly seats: Readonly<Partial<Record<GameBuildingId, HeroId>>>;
   /** When the last free appointment was used. */

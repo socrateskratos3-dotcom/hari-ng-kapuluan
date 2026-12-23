@@ -1,4 +1,5 @@
 // Data definitions only (no logic). Words are in ui/family-text.ts, in the same order.
+import type { Attributes } from '../battle/types';
 import type { ResourceId } from '../economy/types';
 import type { Aptitude } from './heirs';
 import type { ConsortId } from './consorts';
@@ -33,6 +34,12 @@ export interface FamilyRules {
   /** Bond levels at which she tells the king something she tells nobody else. */
   readonly talksAt: readonly number[];
   readonly talkGain: Amounts;
+  /** Her own room in the palace. Meals there mean more. */
+  readonly room: { readonly level: number; readonly cost: Amounts; readonly meal: number };
+  /** Her title at court, given once. */
+  readonly title: { readonly level: number; readonly cost: Amounts; readonly bonus: number; readonly support: number };
+  /** The hero she stands behind grows stronger: her first attribute in full, her second by half. */
+  readonly support: { readonly base: number; readonly perLevel: number; readonly skills: Readonly<Record<ConsortId, readonly [keyof Attributes, keyof Attributes]>> };
   readonly festivalDressLevel: number;
   readonly momentEveryMs: number;
   readonly moments: readonly Moment[];
@@ -50,14 +57,22 @@ export const FAMILY_RULES: FamilyRules = {
   tastes: {
     hiyas: { love: 'song', like: ['garland', 'cloth'] }, ligaya: { love: 'sweets', like: ['song', 'carving'] },
     mayumi: { love: 'carving', like: ['sweets', 'song'] }, sinag: { love: 'garland', like: ['pearl', 'carving'] },
+    himig: { love: 'pearl', like: ['song', 'sweets'] }, sidlak: { love: 'cloth', like: ['garland', 'sweets'] },
   },
   answers: {
     hiyas: { river: [[2, 1, 0], [1, 0, 2]], market: [[0, 2, 1], [2, 0, 1]], dance: [[1, 2, 0], [2, 1, 0]] },
     ligaya: { river: [[1, 2, 0], [2, 0, 1]], market: [[2, 1, 0], [0, 1, 2]], dance: [[0, 2, 1], [1, 2, 0]] },
     mayumi: { river: [[2, 0, 1], [0, 2, 1]], market: [[1, 0, 2], [2, 1, 0]], dance: [[2, 1, 0], [1, 0, 2]] },
     sinag: { river: [[0, 1, 2], [2, 1, 0]], market: [[1, 2, 0], [2, 0, 1]], dance: [[2, 0, 1], [0, 2, 1]] },
+    himig: { river: [[1, 2, 0], [0, 1, 2]], market: [[2, 0, 1], [1, 2, 0]], dance: [[0, 2, 1], [2, 1, 0]] },
+    sidlak: { river: [[2, 0, 1], [1, 2, 0]], market: [[0, 1, 2], [2, 0, 1]], dance: [[1, 2, 0], [2, 0, 1]] },
   },
   talksAt: [3, 6, 9], talkGain: { dangal: 20 },
+  room: { level: 2, cost: { kahoy: 400, ginto: 200 }, meal: 6 },
+  title: { level: 4, cost: { ginto: 500, dangal: 40 }, bonus: 0.01, support: 0.02 },
+  support: { base: 0.03, perLevel: 0.01, skills: {
+    hiyas: ['pamumuno', 'talino'], ligaya: ['tatag', 'lakas'], mayumi: ['liksi', 'tatag'], sinag: ['talino', 'liksi'], himig: ['pamumuno', 'liksi'], sidlak: ['lakas', 'liksi'],
+  } },
   festivalDressLevel: 5,
   momentEveryMs: 44 * H,
   moments: [

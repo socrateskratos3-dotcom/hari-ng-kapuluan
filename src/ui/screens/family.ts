@@ -1,11 +1,11 @@
-import type { ConsortId, Cost, DateId, GiftId, KingdomView, Parting, ResourceId, Scene, Taste } from '../../application';
-import { ART, DATE_ART } from '../art';
+import type { ConsortId, Cost, HeroId, DateId, GiftId, KingdomView, Parting, ResourceId, Scene, Taste } from '../../application';
+import { ART, DATE_ART, ROOM_ART, outfitOf } from '../art';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
-import { FAMILY, GIFT, MOMENT, PLACE, TASTE } from '../family-text';
+import { AT_COURT, FAMILY, GIFT, MOMENT, PLACE, TASTE } from '../family-text';
 import { gameIcon, type GameIcon } from '../live/icons';
 import { live } from '../live/live';
-import { APT, RES, clock, num } from '../text';
+import { APT, ATTR, CLASS, HERO, RES, clock, num } from '../text';
 import { heirsSection } from './heirs';
 import { card, showcase } from './showcase';
 
@@ -30,6 +30,8 @@ function ahead(v: KingdomView, c: Bond): string {
     ...c.dates.places.filter((p) => !p.unlocked).map((p) => [p.level, PLACE[p.id][0]] as const),
     ...(c.talk && !c.talk.open ? [[c.talk.level, 'She tells you something nobody else knows'] as const] : []),
     ...(c.canDress ? [] : [[r.festivalLevel, 'Her festival clothes'] as const]),
+    ...(c.room.has ? [] : [[c.room.level, 'A room of her own, if she stays'] as const]),
+    ...(c.title.has ? [] : [[c.title.level, 'A title at court, if she stays'] as const]),
   ].sort((a, b) => a[0] - b[0]);
   return `<div class="panel"><b class="gold">Growing closer</b>${next.map(([n, what]) => `<div class="row"><span>${what}</span><b>♥ ${n}</b></div>`).join('')}<p class="sub">Meals, gifts, evenings out and her story all raise your bond. As consort, each level adds ${Math.round(c.bond.perLevel * 1000) / 10}% to her bonus.</p></div>`;
 }
@@ -43,16 +45,52 @@ function momentCard(v: KingdomView): string {
 }
 const showFace = (v: KingdomView, id: ConsortId): string => `<i style="background-image:url('${ART[looks(v, id)]}')"></i>`;
 
-export const familyScreen = (v: KingdomView): string => `<div class="head"><h2>Family</h2></div><div class="body">${momentCard(v)}<h3>Consorts</h3><div class="people-grid">${CONSORTS.map((id) => { const c = v.consorts[id]; return card(id, CONSORT[id].name, c.arrived ? `${trustWord(c)}<br>${heart(c.bond.level)}` : `Comes after Stage ${c.arrivesAfterStage}`, 'love', !c.arrived, looks(v, id)); }).join('')}</div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p>${heirsSection(v)}</div>`;
+export const familyScreen = (v: KingdomView): string => `<div class="head"><h2>Family</h2></div><div class="body">${momentCard(v)}<h3>Consorts</h3><div class="people-grid">${CONSORTS.map((id) => { const c = v.consorts[id]; return card(id, CONSORT[id].name, c.arrived ? `${trustWord(c)}<br>${heart(c.bond.level)}` : c.town ? 'Somewhere in your town' : `Comes after Stage ${c.arrivesAfterStage}`, 'love', !c.arrived, looks(v, id)); }).join('')}</div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p>${heirsSection(v)}</div>`;
 
 export const trustWord = (c: Bond): string => (c.status === 'consort' ? 'Your consort' : c.status === 'friend' ? 'Your friend and counselor'
   : c.trust < 12 ? 'Curious about you' : c.trust < 35 ? 'Beginning to trust you' : 'Trusts you');
 const trustBar = (c: Bond): string => `<div class="panel"><div class="row"><b class="gold">${trustWord(c)}</b><span>Trust ${c.trust}</span></div>${bar(c.trust / c.maxTrust, 'Trust')}</div>`;
 
+const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`;
+const inTown = (v: KingdomView, id: ConsortId): string => {
+  const t = v.consorts[id].town;
+  const out = v.visits.woman?.id === id;
+  return `${note('info', out ? `She is out in the streets today. You have talked ${t?.done ?? 0} of ${t?.total ?? 0} times.` : `She lives in your town, and you have not met yet. Walk there, and make ${t?.friends === 1 ? 'a friend' : `${t?.friends ?? 0} friends`} among your people.`)}${button(out ? 'Go and find her' : 'Walk through town', out ? `street:${id}` : 'people-out', { kind: 'primary', wide: true })}`;
+};
+/** Where she is: in her own room once she has one, else in the throne room. */
+const stageOf = (v: KingdomView, id: ConsortId, alt = ''): string => (v.consorts[id].room.has ? live(`room|${id}|${looks(v, id)}`, ROOM_ART[id], 'showcase evening', alt) : showcase(looks(v, id), 'love', alt));
+/** Her room, her title, and the hero she stands behind. */
+function placeAtCourt(v: KingdomView, id: ConsortId): string {
+  const c = v.consorts[id];
+  const t = AT_COURT[id];
+  const [a, b] = c.support.attributes;
+  if (!c.stays) return `<div class="panel court-place"><b class="gold">If she stays</b><p class="sub">As your consort or your friend, she can have a room and a title, and she will stand behind one of your heroes: ${ATTR[a]} +${pct(c.support.amount)}, ${ATTR[b]} +${pct(c.support.amount / 2)}.</p></div>`;
+  const gift = (what: 'room' | 'title', name: string, about: string, act: string, done: string): string => {
+    const g = c[what];
+    return `<div class="place-row"><span><b class="gold">${name}</b><small>${g.has ? done : g.open ? about : `Opens at bond level ${g.level}`}</small>${g.has || !g.open ? '' : `<span class="costs">${price(g.cost)}</span>`}</span>${g.has || !g.open ? '' : button(act, `${what}:${id}`, { kind: 'primary', off: !g.affordable })}</div>`;
+  };
+  const hero = c.support.hero;
+  return `<div class="panel court-place"><b class="gold">Her place at court</b>
+    <div class="place-row wide"><span><b class="gold">${t.skill[0]}</b><small>${t.skill[1]} ${ATTR[a]} +${pct(c.support.amount)}, ${ATTR[b]} +${pct(c.support.amount / 2)}${hero ? ` for ${HERO[hero]}` : ''}.</small></span>${hero ? `<i class="behind" style="background-image:url('${ART[outfitOf(hero)]}')"></i>` : ''}${button(hero ? 'Change' : 'Choose a hero', `support:${id}`, { kind: hero ? 'plain' : 'primary' })}</div>
+    ${gift('title', c.title.has ? t.title[0] : 'A title', `${t.title[0]}, ${t.title[1]}. ${c.status === 'consort' ? `Her bonus +${pct(c.title.bonus)}, her` : 'Her'} help to a hero +${pct(c.title.support)}.`, 'Give', t.title[1])}
+    ${gift('room', c.room.has ? t.room[0] : 'A room of her own', `${t.room[0]}. Meals there bring you closer.`, 'Prepare', t.room[1])}</div>`;
+}
+/** Whom she stands behind: the heroes who gain most first. */
+export function supportSheet(v: KingdomView, id: ConsortId): [string, string] {
+  const { attributes: [a, b], amount, hero } = v.consorts[id].support;
+  const list = v.heroes.filter((h) => h.joined).sort((x, y) => (y.attributes[a] + y.attributes[b] / 2) - (x.attributes[a] + x.attributes[b] / 2));
+  return [AT_COURT[id].skill[0], `<p>${CONSORT[id].name} stands behind one hero. ${AT_COURT[id].skill[1]}</p><p class="sub">${ATTR[a]} +${pct(amount)}, ${ATTR[b]} +${pct(amount / 2)}. It grows with your bond, and she can choose again at any time.</p>
+    <div class="behind-list">${list.map((h) => `<button type="button" class="behind-card${h.id === hero ? ' on' : ''}" data-act="stand:${id}:${h.id}"${h.id === hero ? ' disabled' : ''}><i class="behind" style="background-image:url('${ART[outfitOf(h.id)]}')"></i><span><b>${HERO[h.id]}</b><small>Level ${h.level} · ${CLASS[h.heroClass][0]}</small><small>${ATTR[a]} ${Math.round(h.attributes[a])} · ${ATTR[b]} ${Math.round(h.attributes[b])}</small>${h.id === hero ? '<small class="gold">She stands behind them now</small>' : h.behind ? `<small class="gold">Now with ${CONSORT[h.behind.her].name}</small>` : ''}</span></button>`).join('')}</div>
+    ${hero ? button('Nobody for now', `stand:${id}:none`, { wide: true }) : ''}`];
+}
+/** On the hero's page: who stands behind them. */
+export const behindRow = (h: { readonly id: HeroId } & Pick<KingdomView['heroes'][number], 'behind'>): string => (h.behind
+  ? `<button type="button" class="behind-card" data-act="person:${h.behind.her}"><i class="behind" style="background-image:url('${ART[h.behind.her]}')"></i><span><b>${CONSORT[h.behind.her].name} stands behind ${HERO[h.id]}</b><small>${ATTR[h.behind.attributes[0]]} +${pct(h.behind.amount)}, ${ATTR[h.behind.attributes[1]]} +${pct(h.behind.amount / 2)}</small></span></button>` : '');
+
 export function consortSheet(v: KingdomView, id: ConsortId): [string, string] {
   const c = v.consorts[id];
   const t = CONSORT[id];
-  if (!c.arrived) return [t.name, `${showcase(looks(v, id), 'love', t.alt)}<p class="sub">Age ${c.age} · ${t.role.toLowerCase()}</p><p>${t.about}</p>${note('info', `The road to your court is not safe yet. Win Stage ${c.arrivesAfterStage}, and she will come.`)}`];
+  if (!c.arrived) return [t.name, `${showcase(looks(v, id), 'love', t.alt)}<p class="sub">Age ${c.age} · ${t.role.toLowerCase()}</p><p>${t.about}</p>${c.town ? inTown(v, id) : note('info', `The road to your court is not safe yet. Win Stage ${c.arrivesAfterStage}, and she will come.`)}`];
   const n = c.needs;
   const need = !n ? '' : n.stage !== undefined ? `Win Stage ${n.stage}, and she will want to talk about it.`
     : n.judged !== undefined ? `Give ${n.judged} judgments in the throne room. She is watching how you rule.` : 'She would like to know you better first. Share a meal with her.';
@@ -68,9 +106,10 @@ export function consortSheet(v: KingdomView, id: ConsortId): [string, string] {
     deed(`gifts:${id}`, 'chest', 'Give a gift', c.gifts.waitSeconds > 0 ? soon(c.gifts.waitSeconds) : 'Six to choose from', c.gifts.waitSeconds > 0),
   ].join('');
   const secret = c.talk;
-  return [t.name, `${showcase(looks(v, id), 'love', t.alt)}<p class="sub">Age ${c.age} · ${t.role.toLowerCase()}</p>${bondBar(c)}
+  return [t.name, `${stageOf(v, id, t.alt)}<p class="sub">Age ${c.age} · ${c.title.has ? `${AT_COURT[id].title[0]}, ${AT_COURT[id].title[1]}` : t.role.toLowerCase()}</p>${bondBar(c)}
     ${talk ? note('info', c.status === 'friend' ? 'She has thought about what you said. You can ask again.' : 'She has something to tell you.') : need && !busy ? note('info', need) : ''}<div class="deeds">${deeds}</div>
     ${secret?.open ? `<div class="panel secret"><b class="gold">She wants to tell you something</b><p>She has told nobody else.</p>${button('Listen', `secret:${id}`, { kind: 'primary', wide: true })}</div>` : ''}
+    ${placeAtCourt(v, id)}
     ${c.canDress ? `<div class="panel row"><span><b class="gold">Festival clothes</b><br><small>${c.festival ? 'She is wearing them now.' : 'She will wear them if you ask.'}</small></span>${button(c.festival ? 'Everyday' : 'Festival', `dress:${id}:${c.festival ? '0' : '1'}`)}</div>` : ''}
     ${c.status === 'consort' ? note('good', t.work(Math.round(c.bonus * 1000) / 10)) : ''}
     <div class="panel"><b class="gold">About her</b><p>${t.about}</p>${knows(c)}</div>${trustBar(c)}${ahead(v, c)}`];
@@ -83,7 +122,7 @@ export const exchangeAt = (scene: Scene, path: readonly number[]): number | null
 export function talkSheet(v: KingdomView, id: ConsortId, scene: Scene, path: readonly number[]): [string, string] {
   const x = CONSORT[id].scenes[scene.id]?.[exchangeAt(scene, path) ?? 0];
   const other = CONSORTS.find((o) => o !== id && v.consorts[o].status === 'consort');
-  return [CONSORT[id].name, `${showcase(looks(v, id), 'love')}<blockquote>${(other && x?.withAnother?.replace('{other}', CONSORT[other].name)) || (x?.line ?? '')}</blockquote>${(x?.says ?? []).map(([king], i) => button(king, `say:${i}`, { wide: true })).join('')}`];
+  return [CONSORT[id].name, `${stageOf(v, id)}<blockquote>${(other && x?.withAnother?.replace('{other}', CONSORT[other].name)) || (x?.line ?? '')}</blockquote>${(x?.says ?? []).map(([king], i) => button(king, `say:${i}`, { wide: true })).join('')}`];
 }
 
 export interface Farewell { readonly id: ConsortId; readonly words: string; readonly spoken: boolean; readonly trust: number; readonly parting: Parting | 'meal' }
@@ -97,7 +136,7 @@ export const mealWords = (id: ConsortId, count: number): string => CONSORT[id].m
 
 export function farewellSheet(v: KingdomView, f: Farewell): [string, string] {
   const feeling = f.parting === 'consort' ? `${CONSORT[f.id].name} is now your consort.` : f.trust > 0 ? `Her trust in you grew by ${f.trust}.` : f.trust < 0 ? `Her trust in you fell by ${-f.trust}.` : '';
-  return [f.parting === 'meal' ? 'An evening together' : CONSORT[f.id].name, `${showcase(looks(v, f.id), 'love')}${f.spoken ? `<blockquote>${f.words}</blockquote>` : `<p>${f.words}</p>`}
+  return [f.parting === 'meal' ? 'An evening together' : CONSORT[f.id].name, `${stageOf(v, f.id)}${f.spoken ? `<blockquote>${f.words}</blockquote>` : `<p>${f.words}</p>`}
     ${feeling ? note(f.trust < 0 ? 'warn' : 'good', feeling) : ''}${trustBar(v.consorts[f.id])}${button('Farewell for now', 'close', { kind: 'primary', wide: true })}`];
 }
 
@@ -120,7 +159,7 @@ export const LIKED = ['An evening out, all the same.', 'She enjoyed that.', 'She
 export const giftWords = (id: ConsortId, taste: Taste): string => FAMILY[id].gifts[taste];
 export const secretWords = (id: ConsortId, index: number): readonly [string, string] => FAMILY[id].talks[index] ?? ['', ''];
 export function sharedSheet(v: KingdomView, s: Shared): [string, string] {
-  return [s.title, `${s.place ? eveningScene(v, s.id, s.place) : showcase(looks(v, s.id), 'love')}${s.spoken ? `<blockquote>${s.words}</blockquote>` : `<p class="told">${s.words}</p>`}
+  return [s.title, `${s.place ? eveningScene(v, s.id, s.place) : stageOf(v, s.id)}${s.spoken ? `<blockquote>${s.words}</blockquote>` : `<p class="told">${s.words}</p>`}
     ${note('good', `${s.feeling}${s.bond > 0 ? ` Bond +${s.bond}.` : ''}`)}${bondBar(v.consorts[s.id])}${button(s.place ? 'Good night' : 'Back', 'close', { kind: 'primary', wide: true })}`];
 }
 

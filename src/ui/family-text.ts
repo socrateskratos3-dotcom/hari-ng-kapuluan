@@ -200,6 +200,94 @@ export const FAMILY: Readonly<Record<ConsortId, FamilyText>> = {
       ['No terms', 'I have found out what I would have paid to stay. I worked it out at last. I am not going to tell you, because you would be impossible for a month. But I will say this: I got it for nothing, and I still look over my shoulder.'],
     ],
   },
+  himig: {
+    dates: {
+      river: [
+        { line: 'Shh. Listen. Frogs on the left, frogs on the right, and they are not singing the same song.', says: [
+          ['Which side is better?', 'The left. The right ones are only loud. You have a good ear, for a man who sings like you.'],
+          ['They are waiting for you to begin.', 'You think so? ...They stopped! They all stopped. Oh, now I am nervous. I have never sung for frogs.'],
+          ['We should go somewhere quieter.', 'Quieter than this? You did not listen at all. Sit down. Begin with one frog.']] },
+        { line: 'I am trying to remember what the moon looked like the last time I was happy. For the song. I need a good word.', says: [
+          ['Round.', 'Round. Thank you. The poets will be ruined.'],
+          ['Ask me tomorrow. I will remember this one.', 'You will remember the... oh. This one. That is a terribly good answer. I am going to steal it.'],
+          ['When was that?', 'About as long ago as it takes to row out here. You did not think it was years, did you? Put the oar in the water, my king.']] },
+      ],
+      market: [
+        { line: 'That man over there sells pearls. I always walk past slowly. I do not buy. I only like how they look like the inside of a quiet day.', says: [
+          ['Then let us walk past very slowly.', 'Three times! He is beginning to think that we are thieves. This is the nicest thing anybody has ever not bought me.'],
+          ['You do not need jewels.', 'Nobody needs jewels. Nobody needs songs either. Think about that until the next corner.'],
+          ['Why do you never buy one?', 'I had one, and I gave it away for a song about eels. I would do it again. But I do look.']] },
+        { line: 'A blind man is playing the flute beside the rice cakes, and everybody is walking past him. I know that tune. It has a second part.', says: [
+          ['I will give him a coin.', 'He will thank you for it. But look at his foot. He is waiting for the second part.'],
+          ['Go. I will hold the rice cakes.', 'Did you see his face? He has played it alone for eleven years! And you ate all of the rice cakes. I forgive you.'],
+          ['We are in a hurry.', 'We are never in that much of a hurry.']] },
+      ],
+      dance: [
+        { line: 'I am always up there with the players. I have never once been down here, where the people are. What do you all do with your arms?', says: [
+          ['Go up and play, if you miss it.', 'I do not miss it. I was asking you to dance. Slowly, so that you can follow: I was asking you to dance.'],
+          ['Hold on to me. That is most of it.', 'That is most of it? All these years I thought it was the drums. Do not let go, I am going to try a turn.'],
+          ['You watch the feet, not the arms.', 'I am watching yours. One of them has been in a fish basket.']] },
+        { line: 'They are playing mine! That is my song. They have the ending wrong. Oh, they have it wrong so beautifully.', says: [
+          ['Leave it wrong tonight.', 'Yes. Let it be theirs. That is how you know a song is alive, it stops listening to you. Dance with me until it is over.'],
+          ['Will you tell them?', 'Tomorrow. Or never. It is a better ending than I made, do not repeat that.'],
+          ['I can order them to begin again.', 'You can, and they would play it perfectly, and nobody would dance.']] },
+      ],
+    },
+    gifts: {
+      love: 'She holds it up to the lamp and says nothing at all. For her, that is a very long speech. The next morning there is a song about it, and the song is not about it.',
+      like: 'She sings her thanks, then her thanks for being allowed to thank you, and then a verse for whoever made it.',
+      plain: '“This is very... it is certainly one of those,” she says, and gives it a kind little pat.',
+    },
+    talks: [
+      ['The book', 'I cannot read. I know four hundred songs, and I sign my name with a bird. People hand me letters, and I say that I have left my eyes at home. Would you read me something, some evening? Not a song. Something that I do not already know.'],
+      ['My mother’s verse', 'There is one that I never sing. My mother made it for me, and I am the only one who knows it. I used to think that I was keeping it safe. If I am the only one, then it is not safe at all, is it? Come here. I will teach it to you. Lower.'],
+      ['The door', 'You remember the song about the one who walks to the door every evening? I finished it. The last verse is only somebody saying “you are late, there is rice”. It is not grand. I have sung it to nobody. I cry at the rice.'],
+    ],
+  },
+  sidlak: {
+    dates: {
+      river: [
+        { line: 'I have been sitting still for as long as it takes to boil rice. I would like you to know that. What do people do in boats?', says: [
+          ['This. This is all of it.', 'Nothing? On purpose? ...My shoulders have come down. I did not know that they were up.'],
+          ['We could go back and train.', 'We could. You see, I was nearly doing it, and you have reminded me that there is a yard.'],
+          ['Row, if you want to.', 'Give it to me. Oh, that is better. You may do the nothing for both of us.']] },
+        { line: 'If somebody came at us from that bank, I would go over the left side, and you would be in the way. I am sorry. I always do that. I count the doors.', says: [
+          ['Which way should I fall?', 'Backward, and flat. That is the right question. But I would also like to stop counting.'],
+          ['Tell me all of it. Then we will leave it here.', 'Two banks, one bridge, three boats, and a man asleep with his net. There. It is in the river now. The moon is very big. Was it there before?'],
+          ['There is nothing to fear here.', 'You have never once been right about that. But it is nice of you.']] },
+      ],
+      market: [
+        { line: 'That knife is a bad knife. I could tell him. It would take me an hour, and he would not enjoy it.', says: [
+          ['Leave the poor man alone.', 'The poor man is going to sell it to somebody who trusts him.'],
+          ['Tell him kindly.', 'Kindly. Is that the one where I smile first? I tried. He looked more frightened.'],
+          ['I will buy it, and you can show him.', 'He has thrown away the whole tray, and he wants to learn. You bought a bad knife so that I could be useful. I noticed.']] },
+        { line: 'This red is very soft. I was only touching it. We can go. I have two tunics.', says: [
+          ['We can stay as long as you like.', 'It is like putting your hand in warm water. I own nothing that is like this. I never thought to... no, do not buy it now. Let me only stand here.'],
+          ['It would tear in one lesson.', 'It would. That is why I have two tunics, and why I have never touched this before today.'],
+          ['Red is a brave color.', 'My aunt’s color. She said that it saves on washing. I will leave that thought with you.']] },
+      ],
+      dance: [
+        { line: 'It is only footwork. I have been watching them for a while. Four beats, a turn, and nobody guards the left side at all.', says: [
+          ['Then you should lead.', 'Good. Watch my hip, not my feet. ...No, you may look up. This is not a lesson. I keep forgetting.'],
+          ['I will guard the left side.', 'You will... Yes. All right. You do that. I have got the other one. I do not think I have ever danced with nothing in my hands.'],
+          ['It is not a fight, Sidlak.', 'I know what a fight is. I was telling you that I had been looking at it for an hour, wanting to try.']] },
+        { line: 'My pupils are here. All of them. They are hiding behind the rice, and they are giggling. I have a reputation.', says: [
+          ['Then let us give them something to see.', 'You bowed to me! In front of the grandmother! Very well. If my name is ruined, we are going to ruin it with good feet.'],
+          ['We can leave by the back.', 'I have never in my life left by the back. I thought about it, though, for you.'],
+          ['Do you want me to send them home?', 'No. I want them to see that it is allowed.']] },
+      ],
+    },
+    gifts: {
+      love: 'She puts it against her cheek before she remembers that you are there. “It is a practical color,” she says. That night there is a light in her room, and she is wearing it, all by herself.',
+      like: 'She stands very straight and thanks you, as if you had handed her a rank. Then she looks at it again, twice.',
+      plain: 'She turns it over, looking for the edge. “Thank you,” she says. “What is it for?”',
+    },
+    talks: [
+      ['The two men', 'I told you that your guards lost two men last year, because nobody had taught them to fall. I was already living here then. I had seen them train. I thought, it is not my place to speak. I think of that every morning. It is why I get up so early.'],
+      ['Afraid', 'I am afraid before every fight. Every one, even with the sticks, even with children watching. My pupils believe that I am not, and I let them. Next week I am going to tell them. I wanted to say it to somebody first, and see whether the roof stayed up.'],
+      ['Third time', 'The flower has come up again. It has two buds. I have done nothing differently, except that I talk to it now, in the evening, about the day. I believe I learned that from somebody. Do not look so pleased. Come and see it.'],
+    ],
+  },
 };
 
 /** {her}, {other} and {heir} are replaced with names. One line for each option, and what came of it. */
@@ -230,4 +318,15 @@ export const MOMENT: Readonly<Record<string, { readonly title: string; readonly 
   stars: { title: 'On the roof', line: '{heir} cannot sleep, so {her} has taken the child up on the roof to look at the stars. There is room for one more.', options: [
     ['Show how sailors find their way by them', '{heir} points out the way to every harbor by name, and gets two of them right.'],
     ['Tell of the people who live beneath them', '{heir} asks who looks after all of them. You say: we all do. The child is quiet for a long time.']] },
+};
+
+export interface PlaceAtCourt { readonly room: readonly [name: string, about: string]; readonly title: readonly [name: string, english: string, words: string]; readonly skill: readonly [name: string, how: string] }
+/** Her room, her title and what she teaches a hero. Titles are made for this game from plain Filipino words. PROVISIONAL - NOT CANON. */
+export const AT_COURT: Readonly<Record<ConsortId, PlaceAtCourt>> = {
+  hiyas: { room: ['The harbor room', 'A window over the boats, and a table for difficult letters.'], title: ['Tagapag-ingat ng Daungan', 'Keeper of the Harbor', '“I kept it before you had a word for it,” says Hiyas. Then she reads the title again, and she stands a little taller.'], skill: ['Harbor Counsel', 'She teaches how to win over a room before the first blow.'] },
+  ligaya: { room: ['The hill room', 'It looks out on the terraces. She has brought her own seedlings.'], title: ['Tagapangalaga ng Tubig', 'Guardian of the Water', '“Now I have to be right about the rain,” says Ligaya. In the evening she writes to the hills to tell them.'], skill: ['Steady Ground', 'She teaches how to stand like a terrace wall.'] },
+  mayumi: { room: ['The boat room', 'It has a dock where other rooms have a door. There are shavings in everything.'], title: ['Punong Manggagawa ng Bangka', 'Master Boatbuilder', 'Mayumi carves it over her workbench in letters as long as your arm. One of them is upside down. She likes it that way.'], skill: ['Fast Water', 'She teaches how to move before the wave does.'] },
+  sinag: { room: ['The loom room', 'Every thread has its place, and you are not to touch the blue ones.'], title: ['Punong Manghahabi', 'Master Weaver', '“And what does it cost?” asks Sinag. “Nothing,” you say. She has to sit down for a moment.'], skill: ['Long Pattern', 'She teaches how to see the whole cloth, and to pull the right thread.'] },
+  himig: { room: ['The song room', 'A ring of cushions, and always one more person than there are cushions.'], title: ['Tinig ng Bayan', 'Voice of the People', 'Himig opens her mouth, and for once nothing comes out. The whole hall waits. Then she laughs, and sings your left foot into the thanks.'], skill: ['Marching Song', 'She gives the hero a song, and the soldiers follow it.'] },
+  sidlak: { room: ['The quiet room', 'A bare floor, sticks on the wall, and one red flower in the window.'], title: ['Guro ng Sandata', 'Teacher of Arms', 'Sidlak bows, exactly as deep as she should. Her pupils cheer from the yard. They have to run around it twice for that.'], skill: ['Good Feet', 'She teaches the hero to strike from the ground up.'] },
 };

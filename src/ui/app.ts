@@ -29,9 +29,9 @@ import {
   courtScreen, decisionSheet, heroesScreen, judgeSheet, personSheet, verdictSheet, type Heard, type HeroTab,
 } from './screens/court';
 import {
-  CONSORTS, LIKED, closingWords, dateSheet, datesSheet, eveningWords, exchangeAt, familyScreen, farewellSheet, giftWords, giftsSheet, mealWords, momentSheet, momentWords, secretWords, sharedSheet, talkSheet, type Farewell, type Shared,
+  CONSORTS, LIKED, closingWords, dateSheet, datesSheet, eveningWords, exchangeAt, familyScreen, farewellSheet, giftWords, giftsSheet, mealWords, momentSheet, momentWords, secretWords, sharedSheet, talkSheet, type Farewell, type Shared, supportSheet,
 } from './screens/family';
-import { GIFT, MOMENT, PLACE, TASTE } from './family-text';
+import { AT_COURT, GIFT, MOMENT, PLACE, TASTE } from './family-text';
 import type { AniGoodId, ChallengeMode, KingdomView } from '../application';
 import type { PersonId } from './screens/showcase';
 import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './screens/gear';
@@ -43,7 +43,7 @@ import { outfitSheet } from './screens/outfit';
 import { OUTFIT } from './outfit-text';
 import { forged } from './screens/weapon';
 import { letterSheet, mailSheet } from './screens/mail';
-import { townSheet, visitSheet, visitedSheet, type Visited } from './screens/visits';
+import { metSheet, streetSheet, townSheet, visitSheet, visitedSheet, type Met, type Visited } from './screens/visits';
 import { TOWNSFOLK } from './visit-text';
 import { bagSheet, stewardSheet } from './screens/steward';
 import { borderResultScreen, borderSheet, heirSheet, homecomingSheet, journeysSheet, toldSheet } from './screens/heirs';
@@ -61,7 +61,7 @@ type Layer =
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
   | { readonly kind: 'heir' | 'journeys' | 'homecoming' | 'border'; readonly index: number } | { readonly kind: 'told'; readonly index: number; readonly home: Homecoming } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
-  | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited }
+  | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited } | { readonly kind: 'street' | 'support'; readonly id: ConsortId } | { readonly kind: 'met'; readonly was: Met }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
@@ -479,7 +479,7 @@ export class App {
         break;
       }
       case 'dress': this.did(this.game.dress(a as ConsortId, b === '1')); break;
-      case 'people-out': if (this.top()?.kind === 'visited') this.layers.pop(); if (this.top()?.kind !== 'town') this.open({ kind: 'town' }); break;
+      case 'people-out': if (this.top()?.kind === 'visited' || this.top()?.kind === 'met') this.layers.pop(); if (this.top()?.kind !== 'town') this.open({ kind: 'town' }); break;
       case 'mail': this.open({ kind: 'mail' }); void this.askArena(); break;
       case 'letter': this.open({ kind: 'letter', id: a as LetterId | 'daily' }); break;
       case 'letter-take': {
@@ -488,6 +488,43 @@ export class App {
         this.layers.pop();
         const got = rewardText(r.granted);
         this.say(got ? `You received ${got}` : 'You keep the letter');
+        break;
+      }
+      case 'street': this.open({ kind: 'street', id: a as ConsortId }); break;
+      case 'street-choice': {
+        const id = a as ConsortId;
+        const r = this.game.meetInTown(id, Number(b), Number(c));
+        if (!this.did(r) || !r.ok) break;
+        this.layers.pop();
+        this.open({ kind: 'met', was: { id, talk: Number(b), option: Number(c), trust: r.trust, comes: r.comes } });
+        if (r.comes) celebrate(this.root, 'flower', `${CONSORT[id].name} comes to court`);
+        break;
+      }
+      case 'support': this.open({ kind: 'support', id: a as ConsortId }); break;
+      case 'stand': {
+        const hero = b === 'none' ? null : b as HeroId;
+        const r = this.game.standBehind(a as ConsortId, hero);
+        if (!this.did(r) || !r.ok) break;
+        this.layers.pop();
+        this.say(hero ? `${CONSORT[a as ConsortId].name} stands behind ${HERO[hero]}` : `${CONSORT[a as ConsortId].name} stands behind nobody for now`);
+        break;
+      }
+      case 'room': {
+        const id = a as ConsortId;
+        const r = this.game.makeRoom(id);
+        if (!this.did(r) || !r.ok) break;
+        const [name, about] = AT_COURT[id].room;
+        this.open({ kind: 'shared', shared: { id, title: name, words: about, spoken: false, bond: 0, feeling: `${CONSORT[id].name} has a room of her own.` } });
+        celebrate(this.root, 'house', name);
+        break;
+      }
+      case 'title': {
+        const id = a as ConsortId;
+        const r = this.game.giveTitle(id);
+        if (!this.did(r) || !r.ok) break;
+        const [name, english, words] = AT_COURT[id].title;
+        this.open({ kind: 'shared', shared: { id, title: 'Her title', words, spoken: false, bond: 0, feeling: `${name}: ${english}.` } });
+        celebrate(this.root, 'sash', name, english);
         break;
       }
       case 'visit': this.open({ kind: 'visit', id: a as TownId }); break;
@@ -906,6 +943,9 @@ export class App {
     else if (top?.kind === 'letter') sheet = letterSheet(v, top.id);
     else if (top?.kind === 'town') sheet = townSheet(v);
     else if (top?.kind === 'visit') sheet = visitSheet(v, top.id);
+    else if (top?.kind === 'street') sheet = streetSheet(v, top.id);
+    else if (top?.kind === 'met') sheet = metSheet(v, top.was);
+    else if (top?.kind === 'support') sheet = supportSheet(v, top.id);
     else if (top?.kind === 'visited') sheet = visitedSheet(v, top.was);
     else if (top?.kind === 'moment') sheet = momentSheet(v);
     else if (top?.kind === 'shared') sheet = sharedSheet(v, top.shared);

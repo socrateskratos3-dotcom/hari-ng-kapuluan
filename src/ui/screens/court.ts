@@ -15,7 +15,7 @@ import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
 import { HISTORICAL, IMAGINED, LEGEND, RARITY, SIGNATURE, SIGNATURE_TEXT, STRIKE_NAME } from '../hero-text';
 import { APT, ATTR, BLD, CLASS, COMMAND, HERO, PASSIVE, SKILL, STRIKE, RES, TRP, clock, num } from '../text';
-import { CONSORTS, consortSheet, looks, trustWord } from './family';
+import { CONSORTS, consortSheet, looks, trustWord, behindRow } from './family';
 import { card, showcase, type PersonId } from './showcase';
 import { bannerPicture } from './festival';
 import { guide } from './screens';
@@ -103,7 +103,7 @@ function growPage(v: KingdomView, h: Hero): string {
   const next = Math.min(h.aralToNext, have);
   const all = Math.min(h.aralToCap, have);
   const bigAral = (size: string, n: number, xp: number): string => (n > 0 ? button(`Use 1 ${size} Aral of ${n} (${num(xp)} XP)`, `aral:${id}:1:${size.toLowerCase()}`, { wide: true }) : '');
-  return `${attributes(h)}<div class="panel growth"><div class="row"><b class="gold">Level ${h.level}</b><span>${h.aralToCap === 0 ? `Limit: ${h.levelCap}` : `${num(h.xp)} / ${num(h.xpNeeded)} XP`}</span></div>
+  return `${attributes(h)}${behindRow(h)}<div class="panel growth"><div class="row"><b class="gold">Level ${h.level}</b><span>${h.aralToCap === 0 ? `Limit: ${h.levelCap}` : `${num(h.xp)} / ${num(h.xpNeeded)} XP`}</span></div>
     ${bar(h.aralToCap === 0 ? 1 : h.xp / h.xpNeeded, 'Progress to the next level')}
     ${h.aralToCap === 0 ? `<p class="sub">${h.level >= 50 ? 'This is the highest level.' : `Heroes can grow 5 levels for each Kingdom Level.${h.xp > 0 ? ' Extra XP is kept until then.' : ''}`}</p>${h.level >= 50 ? '' : button('See Bahay-Hari', 'building:bahayHari', { wide: true })}`
       : `<p class="sub">You have ${have} Small Aral. Each gives 100 XP. Winning battles also trains the heroes in your army.</p>${have > 0 ? `<div class="pair">${button(`Use ${next}`, `aral:${id}:${next}`, { kind: 'primary' })}${all > next ? button(`Use ${all}`, `aral:${id}:${all}`) : ''}</div>` : ''}${bigAral('Medium', v.inventory.aralMedium, 500)}${bigAral('Large', v.inventory.aralLarge, 2500)}`}</div>

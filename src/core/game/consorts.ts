@@ -28,7 +28,8 @@ export const meetIn = (rules: GameRules, s: GameState, id: ConsortId, now: numbe
 export type Parting = 'talked' | 'consort' | 'friend' | 'leave' | 'notYet';
 /** Whether she has come to court. */
 export function arrived(rules: GameRules, s: GameState, id: ConsortId): boolean {
-  const after = rules.consorts.people[id].arrivesAfterStage;
+  const { arrivesAfterStage: after, town } = rules.consorts.people[id];
+  if (town) return s.consorts[id].street >= town.talks.length;
   return after === 0 || (s.stageStars[after - 1] ?? 0) > 0;
 }
 const known = (rules: GameRules, s: GameState, id: ConsortId): boolean => Object.hasOwn(rules.consorts.people, id) && arrived(rules, s, id);
@@ -72,14 +73,14 @@ export function shareMeal<S extends GameState>(rules: GameRules, s: S, id: Conso
   const { palay, trust } = rules.consorts.meal;
   const economy = trySpend(s.economy, { palay });
   if (!economy) return { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing: shortfall(s.economy, { palay }) ?? {} };
-  return { ok: true, ...met(rules, { ...s, economy }, id, trust, now, { meals: s.consorts[id].meals + 1, bond: s.consorts[id].bond + rules.family.points.meal }) };
+  return { ok: true, ...met(rules, { ...s, economy }, id, trust, now, { meals: s.consorts[id].meals + 1, bond: s.consorts[id].bond + rules.family.points.meal + (s.consorts[id].room ? rules.family.room.meal : 0) }) };
 }
 
 /** 1 for strangers, up to the number of levels. */
 export const bondLevel = (rules: GameRules, bond: number): number => rules.family.levels.filter((n) => bond >= n).length;
 /** What she adds to her specialty as consort. The base is SYS §23; the growth is PROVISIONAL - NOT CANON. */
 export const consortBonus = (rules: GameRules, s: GameState, id: ConsortId, base: number): number =>
-  base + (bondLevel(rules, s.consorts[id].bond) - 1) * rules.family.bonusPerLevel;
+  base + (bondLevel(rules, s.consorts[id].bond) - 1) * rules.family.bonusPerLevel + (s.consorts[id].title ? rules.family.title.bonus : 0);
 
 /** Everything that raises production: court posts (SYS §13), consorts and a regent (SYS §23). Additive (SYS §6). */
 export function productionBonuses(rules: GameRules, s: GameState, now: number): ProductionBonuses {

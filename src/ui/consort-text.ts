@@ -15,6 +15,8 @@ export interface ConsortText {
   readonly work: (pct: number) => string;
   readonly notYet: string;
   readonly meals: readonly string[];
+  /** What happens when the king meets her in town, and after each thing he does. */
+  readonly street?: readonly { readonly line: string; readonly says: readonly (readonly [king: string, after: string])[] }[];
 }
 const KNOT = 'Take this cord. I have tied one knot in it. That is what you owe me: a morning in the mud. Bring it back when you have paid.';
 const PEARL = 'We will see. Keep this pearl until I ask for it back. If you lose it, I will know what sort of king you are.';
@@ -258,6 +260,148 @@ export const CONSORT: Record<ConsortId, ConsortText> = {
       'She folds a leaf into a tiny boat while she listens. When you look down, there is a fleet beside your cup.',
       'She tells a joke with no expression at all. You understand it an hour later, and you hear her laughing in the next room.',
       'She gives you the last piece of fish, and then she watches to see whether you noticed what that means on her coast.',
+    ],
+  },
+  himig: {
+    name: 'Himig', role: 'Singer and storyteller',
+    about: 'She goes from house to house and asks the oldest person there for a song. She wants to learn every one of them before it is forgotten. The song about the king is her own, and it is not entirely polite.',
+    alt: 'Himig, a woman in a marigold blouse with blue embroidery, holding a long two-stringed boat lute',
+    work: (n) => `With her songs in the fields and the forest, your people bring in ${n}% more Palay and Kahoy.`,
+    street: [
+      { line: 'A crowd is laughing by the steps. A woman with a lute is singing about a king who got lost on the way to his own kitchen. She sees you, and does not stop.', says: [
+        ['Sing the last line with her', '“He knows it!” she shouts. “He has heard it through the window!” The crowd is delighted. So is she, although she tries to hide it.'],
+        ['Wait, and ask for another', 'She thinks about it. “I have only one about you so far,” she says. “Do something, and there will be more.”']] },
+      { line: 'Himig is sitting on the ground beside a very old woman, singing the same six notes over and over. “No,” says the old woman each time. “Lower.”', says: [
+        ['Ask what they are doing', '“There is nobody else left who knows it,” Himig says quietly. “So I must have it right by tonight.” She gets it right long after dark.'],
+        ['Sit down and listen', 'You stay until the old woman nods. Nobody has said one word to you. When you get up, Himig moves her lute so that you do not have to step over it.']] },
+      { line: '“I counted,” says Himig. “Four hundred houses, and I have songs from sixty. Yours has the most people in it, and I have never dared to knock.”', says: [
+        ['Then knock. The door is open', '“Just like that? I practiced a whole speech.” She gives it anyway. It is a good speech. She is at your court that same evening.'],
+        ['Would you trade a song for a meal?', '“I would trade a song for a rice cake,” she says. “Do not tell your cook.” She is at your court that same evening.']] },
+    ],
+    scenes: {
+      verse: [
+        { line: 'I should tell you before somebody else does. There is a new verse. You are in it, and so is your left foot.', says: [['Sing it to me.'], ['What did my foot do?']] },
+        { line: 'You are supposed to be angry! I had an answer ready for that. Now I have to stand here and sing it to your face.', says: [['I will close my eyes.'], ['And I will sing it back.']] },
+        { line: 'It went into the fish basket at the harbor. Eleven people saw it, and I have talked to all eleven. They all like you better since.', says: [['Better?'], ['Then leave it in.']] },
+        { line: 'That was worse, you looked so peaceful. Very well. It is a fond verse. I do not make songs about people I do not like, they last too long.', says: [['Then I am honored.', 'Do not be honored. Be careful at the harbor. I will be there with my lute.']] },
+        { line: 'You have a terrible voice, and you used all of it. Do you know how rare that is? People save half, in case somebody hears.', says: [['Teach me the other verses.', 'All forty? You will miss supper. Good. Sit. We begin with the fish.']] },
+        { line: 'My teacher used to say so. They will bow to a king without a mistake. They will come to the door of a king who fell in the fish.', says: [['What else did your teacher say?', 'That I talk too much between the songs. As you can hear, I was not a perfect student either.']] },
+      ],
+      names: [
+        { line: 'I was in the back when you gave judgment today. You asked the widow her name. Then you used it. Do you always do that?', says: [['I forget them. So I repeat them.'], ['It is her name. What else would I use?']] },
+        { line: 'I sing the names of people who are gone, so I notice. Most of the powerful ones say “that woman”. If I made a song about today, whom should I put in it?', says: [
+          ['The widow. It was her day.', 'Yes. Yes, that is it exactly. I had written three lines about you already. I am going to throw them away with great pleasure.'],
+          ['The king who listened.', 'I could. I would sing it once, and politely, and everybody would clap and forget it.'],
+          ['Everyone who waited in that line.', 'All nineteen? With names? That is a very long song. ...I would have to begin tonight.']] },
+      ],
+      mistake: [
+        { line: 'I sang the old flood song in the square, and I left out a verse. A man came to me afterward. It was his grandfather’s verse. He was not angry. I wish he had been.', says: [['Was there time to learn it?'], ['It is only one verse.']] },
+        { line: 'He sang it to me, and then he went home. Now everyone who heard me has it wrong, and it was I who taught them. What does a king do when he has said a wrong thing to three hundred people?', says: [
+          ['Says it right, to more of them.', 'In the square again, and louder. Will you stand there? Not in front. Only so that people stop and look.'],
+          ['Hopes that nobody noticed.', 'I am going to pretend that you did not say that. So nobody noticed. You see? It does not work.'],
+          ['Goes to the man first.', 'To his house. With the lute, and something sweet. And he can sing it himself, if he wants. That is so much better than what I had.']] },
+      ],
+      quiet: [
+        { line: 'Do not ask me to sing tonight. Everybody always asks. I came because I thought that perhaps you would not.', says: [['Then we will be quiet.'], ['Are you ill?']] },
+        { line: 'I lost my voice once, for a whole winter of rain. People were very kind for a week. Then they stopped coming. I have never told anybody that I counted the days.', says: [
+          ['They missed the songs.', 'They did. I know. That is what I am telling you, that it was the songs.'],
+          ['I would have come.', 'You did not know me then. You would have come and talked about grain for an hour, and it would have been lovely.'],
+          ['How did it come back?', 'I was angry at a chicken. Truly. I shouted, and there it was. Do not laugh. All right, laugh.']] },
+      ],
+      invitation: [
+        { line: 'A chief on the coast wants a singer for his hall. A house, two servants, and I would never have to walk in the rain again. I only have to sing what he likes.', says: [['And what do you like?'], ['You must stay. Your place is here.']] },
+        { line: 'Nobody has asked me that since the letter came. I like the rain. I like old people who say “no, lower”. I like a hall where I can sing about the foot in the fish.', says: [
+          ['Then you know your answer.', 'I knew it when I opened the letter. I only wanted to say it out loud to somebody, and see what your face did. It was a good face.'],
+          ['Your verse about me is safe here.', 'It has had two more lines since Tuesday. I am sending him a flute player. He is very good, and he agrees with everybody.']] },
+        { line: 'My place is where I put my feet. I have worn out nine pairs of sandals on it. Ask me again, and ask it as a question.', says: [
+          ['Would you like to stay?', 'I would. There, was that so hard? He can have a flute player. I know one who agrees with everybody.'],
+          ['I only want what is good for you.', 'I know you do. That is how all the songs about sad queens begin. I am staying. But I decided it, not you.']] },
+      ],
+      song: [
+        { line: 'I have sixty more songs than I had when I came. And there is one that I cannot finish. It is about somebody who walks to a door every evening and has a different excuse each time. I think you ought to help me with the end.',
+          withAnother: 'I have a song that I cannot finish. It is about somebody who walks to a door every evening and has a different excuse each time. I sang it to {other} first. She listened to all of it, and then she said, “Himig, go and knock.” She means it, I asked her twice. So here I am. I think you ought to help me with the end.', says: [
+          ['Stay with me, as my consort.', 'Yes. Oh, that is too short for a last line. Yes, and yes, and I am keeping my sandals, and I am going to be out singing in the rain. Yes.'],
+          ['Stay as my friend, and sing the truth to me.', 'A friend whom the king is not allowed to be angry with. There are kingdoms that would be much better for one of those. I accept.'],
+          ['Leave it open. Go and find more songs.', 'You would let the song walk away with the ending in its pocket? That is a good line. I hate that it is a good line. Ask me again.']] },
+      ],
+    },
+    notYet: 'Not yet. It is a lovely line, but we have not sung the middle part. Nobody believes an ending that comes too early.',
+    meals: [
+      'She drums on the table while she waits for the rice. By the end of the meal the whole kitchen is drumming too.',
+      'She tells you that she gave her last pearl to an old man for a song about eels. “It was the only pretty thing I had,” she says. “It was a very good song.”',
+      'She does all the voices in a story: the crocodile, the turtle, and a king who sounds a lot like you.',
+      'For once she says very little. She hums, and you eat, and neither of you is in a hurry.',
+    ],
+  },
+  sidlak: {
+    name: 'Sidlak', role: 'Teacher of blade and stick',
+    about: 'She teaches anyone who comes to her yard to defend themselves, and she takes no payment from those who cannot pay. Soldiers cross the road to avoid her questions about their footwork.',
+    alt: 'Sidlak, a woman with a long black braid and a dark red tunic, with two rattan training sticks on her shoulder',
+    work: (n) => `With her in charge of the armory, not one piece of metal is wasted. You have ${n}% more Bakal.`,
+    street: [
+      { line: 'Two of your own guards are sitting on the ground, looking surprised. Over them stands a woman with two rattan sticks. “They asked,” she says.', says: [
+        ['Ask if they are hurt', '“Only where they needed it.” She helps both of them up, and shows the younger one where to put his foot.'],
+        ['Ask her to show you too', 'It takes her one breath. You are looking at the sky. “You said yes without asking the price,” she says. “I like that. The price was that.”']] },
+      { line: 'In a yard behind the smithy, Sidlak is teaching nine children and a grandmother. The grandmother is the best of them.', says: [
+        ['Pick up a stick and join the line', 'You are the worst of them. A boy of six corrects your grip. She does not smile, but she does not look away either.'],
+        ['Offer to pay for the lessons', '“They pay already. They come every day.” She gives the coin back, and then she nods at the broken fence. “That, however.”']] },
+      { line: 'It is almost dark. Sidlak is sweeping her yard. “Your guards tell me that they lost two men last year,” she says. “Nobody taught them to fall.”', says: [
+        ['I did not know that', '“No,” she says. “But you said so.” She leans the broom on the wall. She is at your court before you are.'],
+        ['Would you teach them?', '“I thought you would never ask. I have been knocking them down in front of you for a month.” She is at your court before you are.']] },
+    ],
+    scenes: {
+      stance: [
+        { line: 'You are late. The sun is over the wall. Stand there. No, the way you always stand.', says: [['Is something wrong with it?'], ['Like this?']] },
+        { line: 'You stand like somebody who expects to be painted. All the weight is in your chin. A child could push you over.', says: [['Then push.'], ['Who taught you to see that?']] },
+        { line: 'Better. You did not argue. The last chief I worked for argued with the ground. The ground won.', says: [['Why did you leave him?'], ['Who taught you?']] },
+        { line: 'There. You see? And you got up without looking around for who was watching. That is the part I cannot teach.', says: [['Again.', 'Again, he says. Good. Tomorrow, then, and before the sun this time.']] },
+        { line: 'My aunt. She only came up to my shoulder, and nobody ever saw her hurry. She said that a strong arm is a gift, and good feet are a decision.', says: [['I would like to have met her.', 'She would have put you on your back. Then she would have fed you. It was how you knew that she liked you.']] },
+        { line: 'He wanted his guards to look frightening. I wanted them to come home. We talked about it for a while, and then I took my sticks.', says: [['I want them to come home too.', 'Yes. I asked your guards about you before I asked you. That is the only reason I am here.']] },
+      ],
+      pupil: [
+        { line: 'A boy came to the yard today with a bruise that he did not get from me. He wants to learn how to hit back. I said that I would think about it.', says: [['Who gave it to him?'], ['What is there to think about?']] },
+        { line: 'Older boys, by the well. I can teach him to win. It takes a month. Then he is the older boy by the well. You decide things for people all day. What would you do?', says: [
+          ['Punish the older boys.', 'That would last until you looked away. You have a kingdom to look at.'],
+          ['Teach all of them, together.', 'In the same line. Holding the same end of the same stick. Hm. They will hate it for a week. I am annoyed that I did not say it first.'],
+          ['Teach him how not to be there.', 'My aunt’s first lesson. Feet before hands. You do listen, when I think that you are only out of breath.']] },
+      ],
+      scar: [
+        { line: 'Everyone wants to ask about the eyebrow. You have looked at it eleven times, and you have not asked.', says: [['It is yours to tell.'], ['I was afraid you would show me how it happened.']] },
+        { line: 'I like to let people think it was raiders. It was my first real fight. I was nineteen, I was very angry, and I was wrong. She was better, she stopped her blade in time. Mostly in time.', says: [
+          ['And what happened to her?', 'We write to each other. She has four children, and a yard of her own. She taught me the most, and it took one breath.'],
+          ['Being wrong and alive is a good lesson.', 'It is the only one that stays. I look at it every morning when I wash. That is what mirrors are for.'],
+          ['You must have been beaten badly.', 'I have just told you something true, and you have looked for the winner. Go and run around the yard.']] },
+      ],
+      flower: [
+        { line: 'You were in my room. You brought back the sticks, that was kind. You saw the pot on the window. Say whatever you are going to say.', says: [['I did not know you liked flowers.'], ['It needs more water.']] },
+        { line: 'It was my aunt’s. It has died twice. I am not good at it. I can keep forty people alive in a fight, and I cannot keep one red flower happy in a pot.', says: [
+          ['Show me what you do. We will find it.', 'You are kneeling on the floor, looking at a root. You know that you are the king? All right. Move over, you are in the light.'],
+          ['It is only a flower.', 'Then it is only a stick, and only a yard. Good night.'],
+          ['It has come back twice, too.', 'I had not... no. I had only counted the other thing. That is a kinder way to count.']] },
+      ],
+      challenge: [
+        { line: 'There is a man at the gate from my old chief. He says that I ran away, and that I should come back and answer for it, blade to blade. It is mostly for show. They like a show.', says: [['What do you want to do?'], ['My guards will deal with him.']] },
+        { line: 'I want to not go. I have never said that before. I kept thinking what my aunt would say, and I believe she would say that it is nearly time for the children’s lesson.', says: [
+          ['Then do not keep them waiting.', 'He stood at the fence and watched for an hour. Then he asked if he might borrow a stick. His feet are terrible. He is coming again tomorrow.'],
+          ['I will tell him that you are busy.', 'You did, too, in that voice. I heard it from the yard. Nobody has ever stood in a gate for me. I did not know what to do with my hands.']] },
+        { line: 'I trained your guards. He would be lying down before you finished the sentence. That is not the trouble. The trouble is that you answered for me.', says: [
+          ['I did. I am sorry. What do you want?', 'To give my lesson, and let him watch. So that is what I did. He has asked to join. Thank you for asking me the second time.'],
+          ['I wanted to protect you.', 'Everybody has one thing they are bad at. That is yours. I sent him home myself, and gently.']] },
+      ],
+      guard: [
+        { line: 'I teach people to keep a guard up. All day. I am good at it. Then I come here in the evening, and I notice that I have left it at the door. I did not decide to do that. I would like to decide it. So ask me properly.',
+          withAnother: 'I teach people to keep a guard up. Then I come here in the evening, and I notice that I have left it at the door. I spoke to {other}. It seemed right to go to her and not around her. She made me tea, and she said that the house could use somebody who gets up early. I believe that was a yes. So ask me properly.', says: [
+          ['Stay with me, as my consort.', 'Yes. I had a longer answer. I practiced it on the training post. It is gone. Yes. And I am still going to wake you before the sun.'],
+          ['Stay as my friend, and as my teacher.', 'I would have been sorry to lose either. Friend is a good stance. It has feet. Tomorrow, before the sun.'],
+          ['You owe me nothing. Go where you like.', 'You left the gate open and stood well back from it. That is very good form. I need to walk around the yard a few times. Ask again.']] },
+      ],
+    },
+    notYet: 'Not yet. You are reaching. Bring your feet with you, and ask me again when we both have our balance.',
+    meals: [
+      'She eats fast, like a soldier, and then she sits with you for a long time, like somebody who is not one.',
+      'You reach for the last fish. Her chopping knife is very near, and very still. Then she laughs and pushes the plate over to you.',
+      'She rubs the sleeve of your shirt between two fingers when she thinks you are not looking. “People give me knives,” she says. “Nobody ever thinks of cloth.”',
+      'She falls asleep sitting up, with a straight back. You let the lamp burn down, and you do not move.',
     ],
   },
 };

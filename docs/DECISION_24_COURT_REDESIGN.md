@@ -254,6 +254,16 @@ Six more heroes (the user asked for all missing heroes of §2, each with their o
 ### Six more heroes (save version 34)
 `PROVISIONAL — NOT CANON` (classes, rarities, traits, ages, looks, words and weapon names). Francisco Dagohoy (Mandirigma, Dakila), Princess Urduja (Mandaragat, Dakila) and Aliguyon (Mandirigma, Bihira) join beside three heroes of Bible §14: Nurjana (H16, Panday, Alamat), Taray (H18, Panday, Bihira) and Anwar (H15, Mandaragat, Karaniwan). All six can be called at the unchanged SYS §8 rates, so each single hero of a rarity comes less often. Taray and Anwar can also come as Guest Heroes, after Agum and Salihah. The Babaylan heroes still wait for the Gamot skill, and Sinag (H03) is a consort in this game. The page of Urduja says that many historians doubt she lived. Aliguyon belongs to the living Hudhud tradition of the Ifugao: he and Dagohoy need cultural review before public release. Anwar's painting shows water hyacinth, a plant that came to the Philippines much later; repaint it at art lock.
 
+### Family update, step 1 (save v35) — PROVISIONAL — NOT CANON
+
+The user asked for "more women to meet", "her skills and hero", and "rooms and titles", in ancient Filipino style. Chosen by Claude, to be confirmed:
+
+- **Himig (28, singer) and Sidlak (32, teacher of blade and stick)** are original adults who live in the capital. Himig is in the streets once the king has 1 friend in town, Sidlak once he has 3 (and Himig has come to court). Each of 3 talks takes one walk. After the last she comes to court by her own choice; her story, meals, evenings out, gifts and private talks then follow the same rules as for the other four. Bonuses: Himig Palay and Kahoy +3% each, Sidlak Bakal +5%.
+- **Behind a hero:** a consort, or a friend who stays, stands behind one hero; a hero has at most one. Her first attribute +3%, +1% for each bond level above the first; her second attribute gets half. Not applied to equipment. Hiyas Pamumuno/Talino, Ligaya Tatag/Lakas, Mayumi Liksi/Tatag, Sinag Talino/Liksi, Himig Pamumuno/Liksi, Sidlak Lakas/Liksi.
+- **Room:** bond level 2, 400 Kahoy and 200 Ginto; meals give 6 more bond. **Title:** bond level 4, 500 Ginto and 40 Dangal; her bonus +1%, her help to a hero +2%.
+- **Titles** are plain descriptions of her work in Filipino (Tagapag-ingat ng Daungan, Tagapangalaga ng Tubig, Punong Manggagawa ng Bangka, Punong Manghahabi, Tinig ng Bayan, Guro ng Sandata). No historical or ethnic rank (such as Dayang, Bai or Hara) is used. Titles do not rank the women against each other. The wording needs the same cultural review as everything else.
+- Step 2 (an heir marries another player's heir) is not built.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).

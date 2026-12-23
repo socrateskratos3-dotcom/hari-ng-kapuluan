@@ -1,5 +1,5 @@
 import type { ConsortId, HeroId } from '../../application';
-import { ART, DATE_ART, MAPS, fieldArt, keyArt, towerArt, townArt } from '../art';
+import { ART, DATE_ART, MAPS, ROOM_ART, fieldArt, keyArt, towerArt, townArt } from '../art';
 import agum from '../assets/live/agum.webp';
 import alon from '../assets/live/alon.webp';
 import bagwis from '../assets/live/bagwis.webp';
@@ -24,6 +24,16 @@ import lakandula from '../assets/live/lakandula.webp';
 import lapuLapu from '../assets/live/lapu-lapu.webp';
 import ligaya from '../assets/live/ligaya.webp';
 import mayumi from '../assets/live/mayumi.webp';
+import himig from '../assets/live/himig.webp';
+import himigFest from '../assets/live/himig-fest.webp';
+import sidlak from '../assets/live/sidlak.webp';
+import sidlakFest from '../assets/live/sidlak-fest.webp';
+import dHiyasRoom from '../assets/live/room-hiyas.webp';
+import dLigayaRoom from '../assets/live/room-ligaya.webp';
+import dMayumiRoom from '../assets/live/room-mayumi.webp';
+import dSinagRoom from '../assets/live/room-sinag.webp';
+import dHimigRoom from '../assets/live/room-himig.webp';
+import dSidlakRoom from '../assets/live/room-sidlak.webp';
 import sinag from '../assets/live/sinag.webp';
 import dRiverDate from '../assets/live/date-river.webp';
 import dMarketDate from '../assets/live/date-market.webp';
@@ -55,9 +65,9 @@ import taray from '../assets/live/taray.webp';
 import anwar from '../assets/live/anwar.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
-/** `Fest` is the same woman in her festival clothes, cut out by the same mask. */
+/** `Fest` is the same woman in her festival clothes. The first four are cut out by the same mask. */
 type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3';
-const MAP: Readonly<Record<Person, string>> = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag };
+const MAP: Readonly<Record<Person, string>> = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 /** A still cut-out of a person, seen only where living scenes cannot run. */
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;
@@ -69,6 +79,14 @@ const EVENING: Readonly<Record<string, BackSpec>> = {
   river: { pic: DATE_ART.river, map: dRiverDate, relief: 0.06, water: 1, fire: 0.5, clouds: 0.15 },
   market: { pic: DATE_ART.market, map: dMarketDate, relief: 0.07, fire: 1, rays: 0.3 },
   dance: { pic: DATE_ART.dance, map: dDanceDate, relief: 0.07, fire: 1, clouds: 0.15 },
+};
+const ROOM: Readonly<Record<string, BackSpec>> = {
+  hiyas: { pic: ROOM_ART.hiyas, map: dHiyasRoom, relief: 0.07, water: 0.7, fire: 0.6, rays: 0.6 },
+  ligaya: { pic: ROOM_ART.ligaya, map: dLigayaRoom, relief: 0.07, rays: 0.6, clouds: 0.15 },
+  mayumi: { pic: ROOM_ART.mayumi, map: dMayumiRoom, relief: 0.07, water: 0.7, rays: 0.6 },
+  sinag: { pic: ROOM_ART.sinag, map: dSinagRoom, relief: 0.07, rays: 0.6, clouds: 0.15 },
+  himig: { pic: ROOM_ART.himig, map: dHimigRoom, relief: 0.07, fire: 1, clouds: 0.15 },
+  sidlak: { pic: ROOM_ART.sidlak, map: dSidlakRoom, relief: 0.07, rays: 0.8, fire: 0.6 },
 };
 const GLOW = { common: [0.16, 0.3, 0.55], rare: [0.42, 0.2, 0.75], epic: [0.95, 0.55, 0.14], love: [0.85, 0.28, 0.42] } as const;
 
@@ -99,6 +117,8 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
     back: EVENING[a], figures: isPerson(b) ? [figure(b, { x: 0.5, h: 0.86, foot: -0.1, rim: a === 'river' ? [0.6, 0.8, 1] : [1, 0.6, 0.3] })] : [],
     dots: a === 'river' ? [{ kind: 'dust', n: 60 }, { kind: 'petals', n: 8 }] : a === 'market' ? [{ kind: 'embers', n: 40 }, { kind: 'dust', n: 40 }] : [{ kind: 'embers', n: 80 }, { kind: 'petals', n: 24 }],
   };
+  // At home, in her own room.
+  if (kind === 'room' && a && ROOM[a] && isPerson(b)) return { back: ROOM[a], figures: [figure(b, { x: 0.5, h: 0.92, foot: -0.12, rim: [1, 0.7, 0.4] })], dots: [{ kind: 'dust', n: 50 }] };
   if (kind === 'person' && isPerson(a)) {
     const love = b === 'love';
     const back = love ? THRONE : LANDS[a.length % LANDS.length]!;

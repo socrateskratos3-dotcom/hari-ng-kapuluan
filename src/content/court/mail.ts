@@ -5,7 +5,7 @@ import type { HeroId } from '../heroes/roster';
 import type { ChestReward } from '../game/missions';
 
 export type LetterId = 'welcome' | 'gate' | 'ledger' | 'channel' | 'granary' | 'river' | 'strait' | 'dark' | 'islands' | 'star' | 'towers' | 'elders' | 'alonJoins' | 'lagudJoins' | 'salihahJoins' | 'agumJoins' | 'anwarJoins' | 'tarayJoins' | 'nurjanaJoins'
-  | 'hiyasFirst' | 'ligayaFirst' | 'mayumiFirst' | 'sinagFirst' | 'hiyasHome' | 'ligayaHome' | 'mayumiHome' | 'sinagHome';
+  | 'hiyasFirst' | 'ligayaFirst' | 'mayumiFirst' | 'sinagFirst' | 'himigFirst' | 'sidlakFirst' | 'hiyasHome' | 'ligayaHome' | 'mayumiHome' | 'sinagHome' | 'himigHome' | 'sidlakHome';
 /** Only original characters write. The people of the record and of the epics are never given invented words. */
 export type Writer = 'masinop' | ConsortId | TownId | Extract<HeroId, 'bagwis' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'salihah' | 'agum' | 'anwar' | 'taray' | 'nurjana'>;
 /** Every condition, once true, stays true. */
@@ -39,6 +39,8 @@ export const MAIL_RULES: MailRules = {
     nurjanaJoins: from('nurjana', { hero: 'nurjana' }, { bituin: 3 }),
     mayumiFirst: from('mayumi', { her: 'mayumi', scenes: 1 }),
     sinagFirst: from('sinag', { her: 'sinag', scenes: 1 }),
+    himigFirst: from('himig', { her: 'himig', scenes: 1 }),
+    sidlakFirst: from('sidlak', { her: 'sidlak', scenes: 1 }),
     star: from('masinop', { kl: 4 }, { bituin: 5 }),
     towers: from('masinop', { kl: 5 }, { husay: 3 }),
     strait: from('habagat', { stage: 10 }, { panawagan: 1 }),
@@ -46,6 +48,8 @@ export const MAIL_RULES: MailRules = {
     ligayaHome: from('ligaya', { wed: 'ligaya' }, { husay: 2 }),
     mayumiHome: from('mayumi', { wed: 'mayumi' }, { husay: 2 }),
     sinagHome: from('sinag', { wed: 'sinag' }, { husay: 2 }),
+    himigHome: from('himig', { wed: 'himig' }, { husay: 2 }),
+    sidlakHome: from('sidlak', { wed: 'sidlak' }, { husay: 2 }),
     dark: from('marikit', { stage: 15 }, { panawagan: 1 }),
     elders: from('masinop', { kl: 8 }, { aralLarge: 1 }),
     islands: from('masinop', { stage: 20 }, { panawagan: 2 }),

@@ -14,6 +14,7 @@ export * from './game/court';
 export * from './game/posts';
 export * from './game/consorts';
 export * from './game/family';
+export * from './game/household';
 export * from './game/visits';
 export * from './game/mail';
 export * from './game/weapon';

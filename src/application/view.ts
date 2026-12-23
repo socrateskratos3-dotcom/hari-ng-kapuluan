@@ -23,7 +23,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  APTITUDES, bondLevel, atCourt, supportOf, supporterOf, womanOut, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -59,6 +59,8 @@ export interface WeaponView {
   readonly level: number; readonly max: number; readonly attributes: readonly (keyof Attributes)[]; readonly bonus: number; readonly strike: number; readonly effect: number;
   readonly next: { readonly bonus: number; readonly effect: number; readonly cost: WeaponCost; readonly refusal: Refusal | null } | null;
 }
+/** Something she is given once at court. */
+export interface AtCourt { readonly has: boolean; readonly level: number; readonly open: boolean; readonly cost: Partial<Readonly<Record<ResourceId, number>>>; readonly affordable: boolean }
 export interface KingdomView {
   readonly kingdomLevel: number;
   readonly resources: readonly ResourceView[];
@@ -83,6 +85,8 @@ export interface KingdomView {
     readonly xp: number; readonly xpNeeded: number;
     /** Small Aral needed for the next level and for the level cap; 0 = at the cap. */
     readonly aralToNext: number; readonly aralToCap: number;
+    /** The woman of the court who stands behind this hero. */
+    readonly behind: { readonly her: ConsortId; readonly amount: number; readonly attributes: readonly [keyof Attributes, keyof Attributes] } | null;
     readonly attributes: Attributes; readonly skill: (SkillView & { readonly id: ActiveSkillId }) | null;
     /** Works only while leading; null = this class has none yet. */
     readonly command: (SkillView & { readonly id: CommandSkillId }) | null;
@@ -186,6 +190,12 @@ export interface KingdomView {
     readonly gifts: { readonly waitSeconds: number; readonly list: readonly { readonly id: GiftId; readonly cost: Partial<Readonly<Record<ResourceId, number>>>; readonly affordable: boolean; /** null until the king has seen how she takes it. */ readonly taste: Taste | null }[] };
     readonly talk: { readonly index: number; readonly level: number; readonly open: boolean } | null;
     readonly festival: boolean; readonly canDress: boolean;
+    /** Talks in the streets so far, for a woman the king meets in town. */
+    readonly town: { readonly done: number; readonly total: number; readonly friends: number } | null;
+    /** She stays: a consort, or a friend. */
+    readonly stays: boolean;
+    readonly room: AtCourt; readonly title: AtCourt & { readonly bonus: number; readonly support: number };
+    readonly support: { readonly amount: number; readonly attributes: readonly [keyof Attributes, keyof Attributes]; readonly hero: HeroId | null };
   }>>;
   readonly challenges: {
     readonly hard: readonly { readonly stage: number; readonly chapter: number; readonly stars: number; readonly open: boolean; readonly condition: Condition | null }[];
@@ -203,6 +213,8 @@ export interface KingdomView {
   readonly mail: readonly { readonly id: LetterId | 'daily'; readonly from: Writer; readonly gift: ChestReward['items']; readonly read: boolean }[];
   readonly visits: {
     readonly open: boolean; readonly unlockKL: number; readonly left: number; readonly max: number; readonly everyHours: number; /** 0 = every walk is here. */ readonly nextSeconds: number;
+    /** A woman out in the streets, and which talk comes next. */
+    readonly woman: { readonly id: ConsortId; readonly talk: number } | null;
     readonly people: readonly { readonly id: TownId; /** In the streets now. */ readonly outside: boolean; readonly met: number; readonly story: number; readonly stories: number; readonly friend: boolean; readonly options: readonly VisitOffer[] }[];
   };
   readonly familyRules: { readonly datesAfterScenes: number; readonly festivalLevel: number; readonly dateEveryHours: number; readonly giftEveryHours: number };
@@ -286,8 +298,9 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId): [Effect
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
-function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'weapon' | 'outfit' | 'attributes' | 'skill' | 'strike' | 'command' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
+function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'behind' | 'weapon' | 'outfit' | 'attributes' | 'skill' | 'strike' | 'command' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
   const { attributes } = commanderFor(rules, d, id);
+  const her = supporterOf(d, id);
   const h = rules.heroes;
   const { heroClass, rarity } = h.roster[id];
   const passive = h.passive[heroClass];
@@ -316,6 +329,7 @@ function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomVie
     strike: { kind: strike, effect: own(w) },
     passive: { id: passive, ...p, aideEffect: p.effect * rules.battle.squads.passive },
     command: command ? { id: command, ...show('command', rules.battle.commandSkills[command].base) } : null,
+    behind: her && { her, amount: supportOf(rules, d, her), attributes: rules.family.support.skills[her] },
     attributes, level, levelCap, xp: Math.floor(d.heroXp[id] - xpAt(rules, level)), xpNeeded: xpToNext(rules, level),
     aralToNext: level < levelCap ? aralFor(rules, d, id, level + 1) : 0, aralToCap: aralFor(rules, d, id, levelCap), skill: active ? { id: active, ...show('active', rules.battle.activeSkills[active].base) } : null };
 }
@@ -464,6 +478,11 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
   const heals = d.army.wounded.map((w) => w.readyUtcMs);
   const here = momentNow(rules, d, now);
   const canPay = (cost: Partial<Readonly<Record<ResourceId, number>>>): boolean => shortfall(d.economy, cost) === undefined;
+  const her = womanOut(rules, d);
+  const given = (what: 'room' | 'title', id: ConsortId): AtCourt => {
+    const { level, cost } = rules.family[what];
+    return { has: d.consorts[id][what], level, open: atCourt(rules, d, id) && bondLevel(rules, d.consorts[id].bond) >= level, cost, affordable: canPay(cost) };
+  };
   return {
     kingdomLevel: kl,
     resources: RESOURCE_IDS.map((id) => {
@@ -536,12 +555,16 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         dates: { open: datesOpen(rules, d, id), waitSeconds: Math.ceil(dateIn(rules, d, id, now) / 1000), places: (Object.keys(fam.dates) as DateId[]).map((p) => ({ id: p, level: fam.dates[p].level, unlocked: lvl >= fam.dates[p].level, cost: fam.dates[p].cost, affordable: canPay(fam.dates[p].cost), evening: eveningOf(rules, d, id, p) })) },
         gifts: { waitSeconds: Math.ceil(giftIn(rules, d, id, now) / 1000), list: (Object.keys(fam.gifts) as GiftId[]).map((g) => ({ id: g, cost: fam.gifts[g], affordable: canPay(fam.gifts[g]), taste: b.gifts.includes(g) ? tasteOf(rules, id, g) : null })) },
         talk: nextTalk(rules, d, id), festival: b.festival, canDress: canDress(rules, d, id),
+        town: def.town ? { done: b.street, total: def.town.talks.length, friends: def.town.friends } : null, stays: atCourt(rules, d, id),
+        room: given('room', id), title: { ...given('title', id), bonus: fam.title.bonus, support: fam.title.support },
+        support: { amount: supportOf(rules, d, id), attributes: fam.support.skills[id], hero: b.hero },
       }];
     })) as unknown as KingdomView['consorts'],
     challenges: challengesView(rules, d), festival: festivalView(rules, d), banner: d.banner,
     mail: mailOf(rules, d),
     visits: {
       open: kl >= rules.visits.unlockKL, unlockKL: rules.visits.unlockKL, left: walksLeft(rules, d, now), max: rules.visits.max, everyHours: rules.visits.everyMs / 3_600_000, nextSeconds: Math.ceil(nextWalkIn(rules, d, now) / 1000),
+      woman: her && { id: her, talk: d.consorts[her].street },
       people: townIds(rules).map((id) => ({ id, outside: outside(rules, d).includes(id), met: d.visits.met[id], story: storyOf(rules, d, id), stories: rules.visits.people[id].stories.length, friend: isFriend(rules, d, id), options: visitOffers(rules, d, id) })),
     },
     familyRules: { datesAfterScenes: rules.family.datesAfterScenes, festivalLevel: rules.family.festivalDressLevel, dateEveryHours: rules.family.dateEveryMs / 3_600_000, giftEveryHours: rules.family.giftEveryMs / 3_600_000 },
