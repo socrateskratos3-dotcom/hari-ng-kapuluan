@@ -44,6 +44,7 @@ export function ideas(v: KingdomView): Task[] {
     const next = v.buildings.filter((b) => b.next && !b.next.refusal).sort((a, b) => Number(b.id === 'bahayHari') - Number(a.id === 'bahayHari') || a.level - b.level)[0];
     if (next) add('house', `${next.level > 0 ? 'Improve' : 'Build'} ${BLD[next.id][0]}`, 'Your builder is free, and you can pay for it', `building:${next.id}`);
   }
+  if (v.visits.open && v.visits.left > 0) add('house', 'Walk through town', `${count(v.visits.left, 'person has', 'people have')} time for you`, 'people-out');
   const troops = sum(v.army.available) + sum(v.army.wounded);
   if (!v.army.training && troops < v.army.cap && v.buildings.some((b) => b.id === 'sanayan' && b.level > 0)) add('army', 'Train troops', `Room for ${num(v.army.cap - troops)} more`, 'army');
   if (inv.panawagan > 0) add('horn', 'Call heroes', `You have ${count(inv.panawagan, 'Panawagan Token')}`, 'summons');
@@ -61,7 +62,7 @@ export function ideas(v: KingdomView): Task[] {
   if (her) add('flower', CONSORT[her[0] as keyof typeof CONSORT].name, 'She would like to speak with you', `person:${her[0]}`);
   const fight = v.stages.find((s) => s.stars === 0 && s.unlocked && s.needsKL === null);
   if (fight && troops > 0) add('swords', 'Campaign', `Stage ${fight.stage} is next`, 'tab:campaign');
-  return out.slice(0, 7);
+  return out.slice(0, 8);
 }
 
 const row = (t: Task, calls: boolean): string => `<button type="button" class="task${calls ? ' calls' : ''}" data-act="${t.act}">${gameIcon(t.art, 46)}<span><b>${t.name}</b><small>${t.why}</small></span><i class="go" aria-hidden="true"></i></button>`;

@@ -154,6 +154,7 @@ export function refusalText(r: Refusal): string {
     case 'NEEDS_REPAIR': return `Repair this ship first. It needs a condition of ${r.amount} to sail.`;
     case 'NO_ITEM': return 'That item is not available.';
     case 'GEAR_FULL': return `Your store holds ${r.amount} items. Discard one first.`;
+    case 'NO_WALKS': return 'You have walked enough for now. Rest a while, and you can go out again.';
     case 'NO_TRIES': return 'You have no tries left in the watchtower today.';
     case 'BEATEN_THIS_WEEK': return 'You have already beaten this boss this week.';
     case 'NO_ALLIES_HERE': return 'No ally can join this battle.';

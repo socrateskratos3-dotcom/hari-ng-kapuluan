@@ -766,6 +766,112 @@ var CONSORT_RULES = {
 		}
 	}
 };
+// src/content/court/visits.ts
+var get = (gain, items) => items ? {
+	gain,
+	items
+} : { gain };
+var pay = (cost, gain, items) => ({
+	cost,
+	...get(gain, items)
+});
+var friend = (items, resources = {}) => ({
+	resources,
+	items
+});
+var LESSON = { aralSmall: 1 };
+/** PROVISIONAL - NOT CANON: the people, the stories and every number. Each story has a free choice. */
+var VISIT_RULES = {
+	unlockKL: 2,
+	max: 5,
+	everyMs: 72e5,
+	atOnce: 3,
+	people: {
+		uhay: {
+			stories: [
+				[get({ palay: 40 }), get({ dangal: 2 })],
+				[pay({ ginto: 20 }, { palay: 80 }), get({ palay: 40 })],
+				[get({ palay: 50 }), get({}, LESSON)]
+			],
+			friend: friend({ aralMedium: 1 }, { palay: 100 })
+		},
+		agos: {
+			stories: [
+				[get({ dangal: 2 }), get({ ginto: 20 })],
+				[pay({ kahoy: 30 }, { dangal: 4 }), get({ palay: 30 })],
+				[get({}, LESSON), get({ dangal: 2 })]
+			],
+			friend: friend({ husay: 3 })
+		},
+		laot: {
+			stories: [
+				[get({ palay: 40 }), get({ ginto: 25 })],
+				[pay({ kahoy: 30 }, { ginto: 60 }), get({ palay: 35 })],
+				[get({ ginto: 30 }), get({}, LESSON)]
+			],
+			friend: friend({ panawagan: 1 })
+		},
+		sigla: {
+			stories: [
+				[get({}, LESSON), get({ dangal: 2 })],
+				[pay({ palay: 30 }, { dangal: 2 }, LESSON), get({ dangal: 2 })],
+				[get({}, LESSON), get({ dangal: 3 })]
+			],
+			friend: friend({ aralLarge: 1 })
+		},
+		habi: {
+			stories: [
+				[get({ ginto: 25 }), get({ dangal: 2 })],
+				[pay({ ginto: 25 }, { dangal: 5 }), get({ ginto: 20 })],
+				[get({ ginto: 35 }), get({}, LESSON)]
+			],
+			friend: friend({ husay: 3 })
+		},
+		magat: {
+			stories: [
+				[get({ bakal: 20 }), get({}, LESSON)],
+				[pay({ palay: 40 }, { bakal: 40 }), get({ bakal: 20 })],
+				[get({}, LESSON), get({ dangal: 3 })]
+			],
+			friend: friend({ aralMedium: 2 })
+		},
+		kidlat: {
+			stories: [
+				[get({ dangal: 2 }), get({ kahoy: 30 })],
+				[pay({ kahoy: 15 }, { dangal: 4 }), get({}, LESSON)],
+				[get({ dangal: 2 }), get({ palay: 40 })]
+			],
+			friend: friend({ panawagan: 1 })
+		},
+		dayo: {
+			stories: [
+				[get({ ginto: 30 }), get({ bakal: 15 })],
+				[pay({ palay: 40 }, { ginto: 60 }), get({ ginto: 25 })],
+				[pay({ ginto: 20 }, { bakal: 50 }), get({}, LESSON)]
+			],
+			friend: friend({ panawagan: 1 })
+		},
+		pili: {
+			stories: [
+				[get({ palay: 40 }), get({ dangal: 2 })],
+				[pay({ ginto: 20 }, {
+					palay: 40,
+					dangal: 3
+				}), get({ palay: 35 })],
+				[get({ ginto: 30 }), get({ palay: 50 })]
+			],
+			friend: friend({ aralMedium: 1 }, { ginto: 60 })
+		},
+		tukod: {
+			stories: [
+				[get({ kahoy: 40 }), get({}, LESSON)],
+				[pay({ palay: 30 }, { kahoy: 80 }), get({ kahoy: 40 })],
+				[get({ kahoy: 50 }), get({ dangal: 3 })]
+			],
+			friend: friend({ husay: 3 })
+		}
+	}
+};
 // src/content/court/family.ts
 var H$1 = 36e5;
 /** PROVISIONAL - NOT CANON: everything here. */
@@ -2562,6 +2668,7 @@ var GAME_RULES = {
 	heroes: HERO_RULES,
 	consorts: CONSORT_RULES,
 	family: FAMILY_RULES,
+	visits: VISIT_RULES,
 	heirs: HEIR_RULES,
 	deeds: HEIR_DEEDS,
 	buildings: {
@@ -3521,6 +3628,12 @@ var newSea = (battleSeed) => ({
 	fragments: 0
 });
 var voyageSlots = (rules, s) => rules.sea.slotLevels.filter((l) => buildingLevel(s, "pantalan") >= l).length;
+// src/core/game/visits.ts
+var newVisits = (rules) => ({
+	fullAtUtcMs: null,
+	met: Object.fromEntries(townIds(rules).map((id) => [id, 0]))
+});
+var townIds = (rules) => Object.keys(rules.visits.people);
 // src/core/game/hero-skill.ts
 var SKILL_SLOTS = [
 	"active",
@@ -3638,6 +3751,7 @@ function createInitialGameState(rules, economy, battleSeed) {
 		posts: NO_POSTS,
 		consorts: NEW_CONSORTS,
 		family: NEW_FAMILY,
+		visits: newVisits(rules),
 		challenge: newChallenge(rules),
 		festival: NEW_FESTIVAL,
 		banner: NO_BANNER,
@@ -3845,7 +3959,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 29) fail("unexpected schemaVersion");
+	if (schemaVersion !== 30) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -3868,7 +3982,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -3970,6 +4084,8 @@ function parseGame(raw, rules, economy, fail) {
 		if (!isCount(b.bond) || !isCount(b.dates) || !isCount(b.talks) || typeof b.festival !== "boolean" || b.lastDateUtcMs !== null && !isTime(b.lastDateUtcMs) || b.lastGiftUtcMs !== null && !isTime(b.lastGiftUtcMs) || b.lastDateUtcMs === null !== (b.dates === 0) || b.dates > 0 && b.scenes < rules.family.datesAfterScenes || !Array.isArray(gifts) || new Set(gifts).size !== gifts.length || !gifts.every((x) => typeof x === "string" && Object.hasOwn(rules.family.gifts, x)) || b.lastGiftUtcMs === null !== (gifts.length === 0) || b.talks > rules.family.talksAt.filter((n) => bondLevel(rules, b.bond) >= n).length || b.festival && bondLevel(rules, b.bond) < rules.family.festivalDressLevel) return fail("bond");
 	}
 	if (!isRec(family) || !isCount(family.moments) || family.lastUtcMs !== null && !isTime(family.lastUtcMs) || family.lastUtcMs === null !== (family.moments === 0)) return fail("family");
+	const people = rules.visits.people;
+	if (!isRec(visits) || !isRec(visits.met) || Object.keys(visits.met).length !== Object.keys(people).length || !Object.keys(people).every((id) => isCount(visits.met[id])) || visits.fullAtUtcMs !== null && !isTime(visits.fullAtUtcMs) || visits.fullAtUtcMs === null !== Object.values(visits.met).every((n) => n === 0)) return fail("visits");
 	const r = rules.heirs;
 	const inRange = (v, max) => isRec(v) && APTITUDES.every((a) => isCount(v[a]) && v[a] <= max);
 	if (ending !== null && !(isRec(ending) && councilOpen(rules, raw) && Array.isArray(ending.allies) && new Set(ending.allies).size === ending.allies.length && ending.allies.every((f) => factionIds(rules).includes(f)) && ending.id === endingFor(rules, ending.allies.length))) return fail("ending");
@@ -4422,6 +4538,13 @@ var migrateV28ToV29 = (raw) => {
 		squads
 	};
 };
+// src/infrastructure/migrations/v29-to-v30.ts
+/** v30: the king can walk through his capital and meet its people. */
+var migrateV29ToV30 = (rules) => (raw) => ({
+	...raw,
+	schemaVersion: 30,
+	visits: newVisits(rules)
+});
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -4451,7 +4574,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	25: migrateV25ToV26(rules),
 	26: migrateV26ToV27(rules),
 	27: migrateV27ToV28,
-	28: migrateV28ToV29
+	28: migrateV28ToV29,
+	29: migrateV29ToV30(rules)
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -4628,7 +4752,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 29,
+		currentSchemaVersion: 30,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

@@ -38,6 +38,9 @@ import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './sc
 import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
+import type { TownId } from '../application';
+import { townSheet, visitSheet, visitedSheet, type Visited } from './screens/visits';
+import { TOWNSFOLK } from './visit-text';
 import { bagSheet, stewardSheet } from './screens/steward';
 import { borderResultScreen, borderSheet, heirSheet, homecomingSheet, journeysSheet, toldSheet } from './screens/heirs';
 import { postSheet, postsSheet } from './screens/posts';
@@ -54,7 +57,7 @@ type Layer =
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
   | { readonly kind: 'heir' | 'journeys' | 'homecoming' | 'border'; readonly index: number } | { readonly kind: 'told'; readonly index: number; readonly home: Homecoming } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
-  | { readonly kind: 'council' }
+  | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
@@ -458,6 +461,16 @@ export class App {
         break;
       }
       case 'dress': this.did(this.game.dress(a as ConsortId, b === '1')); break;
+      case 'people-out': if (this.top()?.kind === 'visited') this.layers.pop(); if (this.top()?.kind !== 'town') this.open({ kind: 'town' }); break;
+      case 'visit': this.open({ kind: 'visit', id: a as TownId }); break;
+      case 'visit-choice': {
+        const r = this.game.visit(a as TownId, Number(b), Number(c));
+        if (!this.did(r) || !r.ok) break;
+        this.layers.pop();
+        this.open({ kind: 'visited', was: { id: a as TownId, story: Number(b), option: Number(c), granted: r.granted, friend: r.friend } });
+        if (r.friend) celebrate(this.root, 'flower', `${TOWNSFOLK[a as TownId].name} is your friend`);
+        break;
+      }
       case 'moment': this.open({ kind: 'moment' }); break;
       case 'moment-choice': {
         const m = kingdomView(this.game.rules, this.game.document).moment;
@@ -859,6 +872,9 @@ export class App {
     else if (top?.kind === 'dates') sheet = datesSheet(v, top.id);
     else if (top?.kind === 'date') sheet = dateSheet(v, top.id, top.place, top.evening);
     else if (top?.kind === 'gifts') sheet = giftsSheet(v, top.id);
+    else if (top?.kind === 'town') sheet = townSheet(v);
+    else if (top?.kind === 'visit') sheet = visitSheet(v, top.id);
+    else if (top?.kind === 'visited') sheet = visitedSheet(v, top.was);
     else if (top?.kind === 'moment') sheet = momentSheet(v);
     else if (top?.kind === 'shared') sheet = sharedSheet(v, top.shared);
     else if (top?.kind === 'farewell') sheet = farewellSheet(v, top.said);

@@ -6,6 +6,7 @@ import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
 import type { DateId, GiftId, MomentOption, Taste } from '../content/court/family';
+import type { TownId } from '../content/court/visits';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 import type { JourneyId, JourneyOption } from '../content/court/heir-deeds';
 import type { BorderOrder } from '../core/index';
@@ -20,7 +21,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -191,6 +192,10 @@ export interface KingdomView {
     readonly shop: readonly { readonly id: AniGoodId; readonly price: number; readonly left: number; readonly affordable: boolean }[];
   };
   readonly banner: BannerState;
+  readonly visits: {
+    readonly open: boolean; readonly unlockKL: number; readonly left: number; readonly max: number; readonly everyHours: number; /** 0 = every walk is here. */ readonly nextSeconds: number;
+    readonly people: readonly { readonly id: TownId; /** In the streets now. */ readonly outside: boolean; readonly met: number; readonly story: number; readonly stories: number; readonly friend: boolean; readonly options: readonly VisitOffer[] }[];
+  };
   readonly familyRules: { readonly datesAfterScenes: number; readonly festivalLevel: number; readonly dateEveryHours: number; readonly giftEveryHours: number };
   readonly moment: { readonly id: string; readonly her: ConsortId; readonly other: ConsortId | null; readonly heir: string | null; readonly waitSeconds: number; readonly options: readonly (MomentOption & { readonly affordable: boolean })[] } | null;
   readonly heirs: readonly {
@@ -511,6 +516,10 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       }];
     })) as unknown as KingdomView['consorts'],
     challenges: challengesView(rules, d), festival: festivalView(rules, d), banner: d.banner,
+    visits: {
+      open: kl >= rules.visits.unlockKL, unlockKL: rules.visits.unlockKL, left: walksLeft(rules, d, now), max: rules.visits.max, everyHours: rules.visits.everyMs / 3_600_000, nextSeconds: Math.ceil(nextWalkIn(rules, d, now) / 1000),
+      people: townIds(rules).map((id) => ({ id, outside: outside(rules, d).includes(id), met: d.visits.met[id], story: storyOf(rules, d, id), stories: rules.visits.people[id].stories.length, friend: isFriend(rules, d, id), options: visitOffers(rules, d, id) })),
+    },
     familyRules: { datesAfterScenes: rules.family.datesAfterScenes, festivalLevel: rules.family.festivalDressLevel, dateEveryHours: rules.family.dateEveryMs / 3_600_000, giftEveryHours: rules.family.giftEveryMs / 3_600_000 },
     moment: here && { id: here.moment.id, her: here.her, other: here.other, heir: here.heir === null ? null : d.heirs[here.heir]?.name ?? null, waitSeconds: Math.ceil(here.waitMs / 1000), options: here.moment.options.map((o) => ({ ...o, affordable: canPay(o.cost ?? {}) })) },
     journeys: (Object.keys(rules.deeds.journeys) as JourneyId[]).map((id) => { const { from, ms, cost } = rules.deeds.journeys[id]; return { id, from, ms, cost, affordable: canPay(cost) }; }),
