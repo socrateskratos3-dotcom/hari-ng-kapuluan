@@ -52,7 +52,7 @@ export const cutout = (id: Person): string => `<i class="cutout" style="backgrou
 const figure = (id: Person, f: Omit<FigureSpec, 'pic' | 'map'>): FigureSpec => ({ pic: ART[id], map: MAP[id], ...f });
 const THRONE: BackSpec = { pic: ART.throneRoom, map: dThrone, relief: 0.09, fire: 1, rays: 0.8, focus: 0.1 };
 const LANDS: readonly BackSpec[] = [dRiver, dStrait, dDilim, dDelta].map((map, i) => ({ pic: MAPS[i] ?? MAPS[0], map, relief: 0.03, water: 1, clouds: 0.34 }));
-const TOWN: BackSpec = { pic: townArt, map: dTown, relief: 0.025, water: 1, clouds: 0.26 };
+const TOWN: BackSpec = { pic: townArt, map: dTown, shape: 3 / 2, relief: 0.012, water: 1, clouds: 0.26 };
 const EVENING: Readonly<Record<string, BackSpec>> = {
   river: { pic: DATE_ART.river, map: dRiverDate, relief: 0.06, water: 1, fire: 0.5, clouds: 0.15 },
   market: { pic: DATE_ART.market, map: dMarketDate, relief: 0.07, fire: 1, rays: 0.3 },

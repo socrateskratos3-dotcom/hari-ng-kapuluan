@@ -225,3 +225,25 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 /* A hero in front of their troops, on the field. */
 .squad.led > span .paint { width: 30px; height: 30px; margin: -5px 0 -5px -4px; border-radius: 50%; object-position: 50% 9%; box-shadow: 0 0 0 2px #f0c65a; } .squad.acts { z-index: 4; } .squad.acts > span { box-shadow: 0 0 0 2px #ffe08a, 0 0 18px 4px #f0c65a; } .squad.acts .figs { animation: g-acts calc(.9s / var(--spd)) ease-out; } @keyframes g-acts { 35% { transform: scale(1.14) translateY(-4px); filter: brightness(1.5) drop-shadow(0 0 10px #ffd96b); } }
 @media (prefers-reduced-motion: reduce) { .hero-page, .squad.acts .figs { animation: none; } }
+
+/* The city: buildings, places and people stand in front of each other by how near they are; every sign stays on top. */
+.city .plot { pointer-events: none; } .city .plot > * { pointer-events: auto; }
+.city .plot img, .city .plot > i { position: relative; z-index: var(--z); filter: drop-shadow(0 3px 5px #0007); }
+.city .plot > span { z-index: 200; margin-top: -16px; padding: 2px 4px 2px 8px; font-size: 12px; } .city .plot em { font-size: 11px; }
+.city .plot.city-door > span { padding: 2px 9px; background: #3a1220e0; border-color: #d99a4a; }
+.city-frame .gate { z-index: 5; }
+.look { position: absolute; top: 46%; z-index: 5; width: 44px; height: 64px; display: grid; place-items: center; border: 0; background: none; color: #ffe9ad; filter: drop-shadow(0 2px 3px #000) drop-shadow(0 0 6px #000); animation: nudge 2.4s ease-in-out infinite; }
+.look.left { left: 0; } .look.right { right: 0; --turn: 180deg; }
+@keyframes nudge { 0%, 100% { transform: rotate(var(--turn, 0deg)); } 50% { transform: rotate(var(--turn, 0deg)) translateX(-5px); } }
+.walk { position: absolute; height: 0; pointer-events: none; animation: walk var(--t) linear var(--d) infinite; }
+.walk i { position: absolute; left: 0; bottom: 0; width: 46px; height: 46px; margin-left: -23px; background-size: 1000% 100%; transform-origin: 50% 100%; animation: face var(--t) steps(1) var(--d) infinite, step .5s ease-in-out infinite alternate; }
+@keyframes walk { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(100%); } }
+@keyframes face { 0% { scale: var(--s) var(--s); } 50%, 100% { scale: calc(var(--s) * -1) var(--s); } }
+@keyframes step { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg) translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .walk, .walk i, .look { animation: none; } .look { transform: rotate(var(--turn, 0deg)); } .walk i { scale: var(--s); left: 40%; } }
+/* Evening and night fall over the city by the player's own clock. */
+.sky { position: absolute; inset: 0; pointer-events: none; } .sky.day { display: none; }
+.sky::before { content: ''; position: absolute; inset: 0; z-index: 120; mix-blend-mode: multiply; } .sky.dusk::before { background: linear-gradient(#ff9d5c, #ffb98a 45%, #d99a8c); opacity: .62; } .sky.night::before { background: linear-gradient(#3a59a6, #5470bd 40%, #4a62a8); opacity: .9; }
+.sky i { position: absolute; z-index: 121; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #ffb24a, #ff8a1e55 45%, transparent); mix-blend-mode: screen; opacity: .5; animation: lamp 3.1s ease-in-out infinite alternate; } .sky.dusk i { opacity: .22; animation: none; } .sky i:nth-child(3n) { animation-duration: 2.3s; } .sky i:nth-child(3n+1) { animation-duration: 4.2s; }
+@keyframes lamp { from { opacity: .42; } to { opacity: .62; } }
+@media (prefers-reduced-motion: reduce) { .sky i { animation: none; } }

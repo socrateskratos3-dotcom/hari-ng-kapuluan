@@ -5,6 +5,8 @@ export interface BackSpec {
   readonly clouds?: number; readonly rays?: number; readonly dim?: number; readonly aura?: readonly [number, number, number];
   /** Which height of the picture stays in view when it is cut: 0 = top, 1 = bottom. */
   readonly focus?: number;
+  /** Width divided by height of the painting; 2:3 when not given. */
+  readonly shape?: number;
 }
 /** `x` = centre and `h` = height, both as parts of the scene; `foot` = where the picture ends, from the bottom. */
 export interface FigureSpec { readonly pic: string; readonly map: string; readonly x: number; readonly h: number; readonly foot: number; readonly rim?: readonly [number, number, number] }
@@ -97,7 +99,7 @@ export class Stage {
 
     const b = spec.back;
     const at = this.start(this.back, this.quad, 'at', 2, t, tilt);
-    const shape = w / h / (2 / 3); // every painting is 2:3
+    const shape = w / h / (b.shape ?? 2 / 3);
     const cut = 1 / 1.07;
     const cw = cut * Math.min(1, shape);
     const ch = cut * Math.min(1, 1 / shape);

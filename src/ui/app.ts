@@ -251,6 +251,7 @@ export class App {
       case 'name': this.did(this.game.nameHeir(Number(a), b), `Welcome, ${b}`); break;
       case 'tutor': this.did(this.game.setTutor(Number(a), b === '' ? null : b as HeroId), b === '' ? 'Lessons have ended' : 'Lessons begin today'); break;
       case 'role': this.did(this.game.setRole(Number(a), b === '' ? null : b as HeirRole)); break;
+      case 'look': { const c = this.root.querySelector('.city'); c?.scrollBy({ left: Number(a) * c.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
       case 'posts': this.open({ kind: 'posts' }); break;
       case 'post': this.open({ kind: 'post', id: a as GameBuildingId }); break;
       case 'appoint': if (this.did(this.game.appoint(a as GameBuildingId, b as HeroId), `${HERO[b as HeroId]} now looks after ${BLD[a as GameBuildingId][0]}`)) this.layers.pop(); break;
@@ -721,6 +722,8 @@ export class App {
     }
   }
 
+  private city: HTMLElement | null = null;
+  private cityAt = 0.5;
   private openArena(): void { this.open({ kind: 'arena' }); void this.askArena(); }
   private prepareArena(rival: ArenaRival | null): void {
     const { army } = kingdomView(this.game.rules, this.game.document);
@@ -798,7 +801,7 @@ export class App {
       const q = this.quote();
       if (this.count > q.max && !q.refusal) this.count = Math.max(0, q.max);
       body = armyScreen(v, this.pick, this.count, this.quote(), trainQuote(game.rules, game.document, this.pick, 1, this.rank, this.from).cost, this.rank, this.from, q.refusal?.building ?? '');
-    } else if (this.tab === 'kingdom') body = kingdomScreen(v);
+    } else if (this.tab === 'kingdom') body = kingdomScreen(v, this.online !== null, new Date().getHours());
     else if (this.tab === 'court') body = courtScreen(v, this.online !== null);
     else if (this.tab === 'heroes') body = heroesScreen(v);
     else if (this.tab === 'campaign') body = campaignScreen(v, this.chapter ?? currentChapter(v), this.online !== null, this.hard);
@@ -872,11 +875,23 @@ export class App {
       ${sheet ? `<div class="scrim" data-key="scrim" data-act="close"></div><div class="sheet" data-key="${top?.kind}${top?.kind === 'ask' ? top.what : ''}" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
         <div class="sheet-head"><h2 id="sheet-title">${sheet[0]}</h2><button type="button" class="round" data-act="close" aria-label="Close">${icon('i-close', 22)}</button></div><div class="sheet-body">${sheet[1]}</div></div>` : ''}
       <div class="toast${this.toast ? ' on' : ''}" data-key="toast" role="status">${this.toast?.text ?? ''}</div>`);
+    this.placeCity();
     syncLive(this.root);
     if (this.root.dataset.fresh) {
       delete this.root.dataset.fresh;
       if (sheet) this.root.querySelector<HTMLElement>('.sheet')?.focus({ preventScroll: true });
     }
+  }
+
+  /** The city opens in the middle, then stays where the player left it. */
+  private placeCity(): void {
+    const c = this.root.querySelector<HTMLElement>('.city');
+    if (c === this.city) return;
+    this.city = c;
+    if (!c) return;
+    const spare = (): number => Math.max(1, c.scrollWidth - c.clientWidth);
+    c.scrollLeft = this.cityAt * spare();
+    c.addEventListener('scroll', () => { if (c.isConnected) this.cityAt = c.scrollLeft / spare(); }, { passive: true });
   }
 
   private trapFocus(e: KeyboardEvent): void {

@@ -1,28 +1,54 @@
 import type { GameBuildingId, KingdomView } from '../../application';
-import { BUILDING_ART, townArt } from '../art';
+import { PLACE_ART, buildingArt, townArt, walkersArt } from '../art';
+import { icon } from '../components/parts';
 import { live } from '../live/live';
 import { gameIcon } from '../live/icons';
 import { BLD, clock } from '../text';
 
-/** Where each building stands on the painted valley: centre, foot and width, in percent of the picture. Nearer is larger. */
-const PLACE: Record<GameBuildingId, readonly [x: number, foot: number, width: number]> = {
-  bahayHari: [50.5, 24, 26], minahan: [33, 37, 19], pantalan: [84.5, 37.5, 24], bulwagan: [53, 44, 23], kahuyan: [16.5, 52, 21],
-  tahanan: [79, 54, 25], palayan: [26, 70, 27], kamalig: [79, 73, 22], sanayan: [25, 89, 29], pandayan: [78, 91, 25],
+type Spot = readonly [x: number, foot: number, width: number];
+/** Where each building stands in the painted city: centre, foot and width, in percent of the picture. Nearer is larger. */
+const PLACE: Record<GameBuildingId, Spot> = {
+  bahayHari: [50, 28.5, 19], minahan: [12, 22, 12], pantalan: [92, 45, 15], bulwagan: [41.3, 57, 13], kahuyan: [7.6, 80, 13],
+  tahanan: [23.7, 57, 13], palayan: [6.5, 50, 13], kamalig: [59.6, 57, 11.5], sanayan: [20, 80, 15], pandayan: [61.5, 81, 14],
 };
+/** The other parts of the game, on the plots between the buildings. */
+const DOORS = [
+  { act: 'tab:family', name: 'Family house', art: PLACE_ART.family, spot: [35, 27.5, 10.5] },
+  { act: 'tab:heroes', name: 'Heroes’ hall', art: PLACE_ART.heroes, spot: [65.3, 27.5, 11] },
+  { act: 'neighbors', name: 'Market', art: PLACE_ART.market, spot: [76, 57, 13] },
+  { act: 'arena', name: 'Arena', art: PLACE_ART.arena, spot: [41, 80, 14] },
+  { act: 'tower', name: 'Watchtower', art: PLACE_ART.tower, spot: [82.5, 80, 8] },
+] as const;
+/** The roads people walk: from, to, height of the road, seconds one way, and which of the ten townspeople. */
+const WALKS = [
+  [30, 72, 61.5, 38, 0], [38, 66, 40, 27, 7], [16, 50, 83.5, 34, 1], [52, 88, 83.5, 36, 9], [44, 80, 63, 33, 8], [20, 46, 62.5, 26, 6],
+  [34, 60, 41.5, 30, 5], [80, 86, 45, 15, 2], [55, 73, 85, 24, 4], [27, 55, 85, 29, 3], [48, 70, 61, 22, 5], [30, 45, 41, 19, 8],
+] as const;
 
-export function kingdomScene(v: KingdomView): string {
-  // Farthest first, so nearer buildings overlap those behind them; the stylesheet keeps every sign on top.
-  const plots = [...v.buildings].sort((a, b) => PLACE[a.id][1] - PLACE[b.id][1]).map((b) => {
-    const [x, foot, width] = PLACE[b.id];
+const at = ([x, foot, width]: Spot): string => `left:${x - width / 2}%;bottom:${100 - foot}%;width:${width}%;--z:${Math.round(foot)}`;
+
+/** The light over the city, from the hour on the player's own clock. */
+const light = (hour: number): string => (hour >= 19 || hour < 5 ? 'night' : hour >= 17 || hour < 7 ? 'dusk' : 'day');
+
+export function kingdomScene(v: KingdomView, online: boolean, hour: number): string {
+  const plots = v.buildings.map((b) => {
     const [name, gloss] = BLD[b.id];
     const can = b.next && !b.next.refusal;
     const busy = b.secondsLeft !== null;
     const state = b.secondsLeft !== null ? `<em>${clock(b.secondsLeft)}</em>` : b.level > 0 ? `<em>${b.level}</em>` : '<em>+</em>';
     const spoken = busy ? 'being built' : b.level > 0 ? `level ${b.level}` : 'not built';
-    const art = b.level > 0 || busy ? `<img src="${BUILDING_ART[b.id]}" alt="" draggable="false">` : '<i></i>';
+    const art = b.level > 0 || busy ? `<img src="${buildingArt(b.id, b.level)}" alt="" draggable="false">` : '<i></i>';
     return `<button type="button" data-key="${b.id}" class="plot${can ? ' can' : ''}${busy ? ' busy' : ''}${b.level === 0 ? ' ghost' : ''}" data-act="building:${b.id}"
-      style="left:${x - width / 2}%;bottom:${100 - foot}%;width:${width}%" aria-label="${name}, ${gloss}, ${spoken}${can ? ', ready to improve' : ''}">${art}<span>${name}${state}</span></button>`;
+      style="${at(PLACE[b.id])}" aria-label="${name}, ${gloss}, ${spoken}${can ? ', ready to improve' : ''}">${art}<span>${name}${state}</span></button>`;
   }).join('');
-  return `<div class="scene" data-key="scene">${live('town', townArt, 'land')}${plots}
+  const open = DOORS.filter((d) => (d.act !== 'arena' || online) && (d.act !== 'tower' || v.challenges.tower.open));
+  const doors = open.map((d) => `<button type="button" data-key="${d.act}" class="plot city-door" data-act="${d.act}" style="${at(d.spot)}"><img src="${d.art}" alt="" draggable="false"><span>${d.name}</span></button>`).join('');
+  const lamps = [...v.buildings.filter((b) => b.level > 0).map((b) => PLACE[b.id]), ...open.map((d): Spot => d.spot)]
+    .map(([x, foot, w]) => `<i style="left:${x - w * 0.6}%;top:${foot - w * 1.1}%;width:${w * 1.2}%"></i>`).join('');
+  // A bigger kingdom has more people on its roads.
+  const folk = WALKS.slice(0, 4 + Math.min(8, v.kingdomLevel * 2)).map(([a, b, y, time, who], i) =>
+    `<div class="walk" style="left:${a}%;width:${b - a}%;top:${y}%;z-index:${Math.round(y)};--t:${time * 2}s;--d:${-i * 7}s;--s:${(0.55 + y / 140).toFixed(2)}"><i style="background-image:url('${walkersArt}');background-position:${(who * 100) / 9}% 0"></i></div>`).join('');
+  return `<div class="city-frame" data-key="city-frame"><div class="city" data-key="city"><div class="scene" data-key="scene">${live('town', townArt, 'land')}${plots}${doors}<div class="folk-on-roads" data-key="folk" aria-hidden="true">${folk}</div><div class="sky ${light(hour)}" data-key="sky" aria-hidden="true">${light(hour) === 'day' ? '' : lamps}</div></div></div>
+    <button type="button" class="look left" data-act="look:-1" aria-label="Look left">${icon('i-back', 22)}</button><button type="button" class="look right" data-act="look:1" aria-label="Look right">${icon('i-back', 22)}</button>
     <button type="button" class="gate" data-act="tab:campaign"><span>${gameIcon('swords', 26)}Campaign</span></button></div>`;
 }

@@ -60,7 +60,7 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   return null;
 }
 
-export function kingdomScreen(v: KingdomView): string {
+export function kingdomScreen(v: KingdomView, online = false, hour = 12): string {
   const work = v.buildings.find((b) => b.secondsLeft !== null);
   const g = guide(v);
   const builder = work && work.secondsLeft !== null
@@ -75,7 +75,7 @@ export function kingdomScreen(v: KingdomView): string {
   const training = v.army.training ? `<button type="button" class="card" data-act="army">${icon('c-mandirigma', 24, 'gold')}<span><b>Training ${troopTotal(v.army.training.troops)}</b>${bar(v.army.training.progress, 'Training progress')}</span><b class="gold">${clock(v.army.training.secondsLeft)}</b></button>` : '';
   const wounded = troopTotal(v.army.wounded) > 0 && v.army.nextHealSeconds !== null
     ? `<button type="button" class="card" data-act="army"><span>${troopTotal(v.army.wounded)} wounded are resting</span><b class="gold">${clock(v.army.nextHealSeconds)}</b></button>` : '';
-  return `${kingdomScene(v)}<div class="dock">${v.starving ? note('warn', 'Palay is 0. People are leaving and troops fight 10% weaker.') : ''}
+  return `${kingdomScene(v, online, hour)}<div class="dock">${v.starving ? note('warn', 'Palay is 0. People are leaving and troops fight 10% weaker.') : ''}
     ${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}${builder}${ship}${training}${wounded}</div>`;
 }
 

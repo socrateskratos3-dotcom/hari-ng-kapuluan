@@ -28,6 +28,32 @@ import laho from './assets/art/laho.webp';
 import dilim from './assets/art/dilim.webp';
 import silim from './assets/art/silim.webp';
 import townArt from './assets/art/town.webp';
+import bahayHari2 from './assets/art/b-bahayHari-2.webp';
+import bahayHari3 from './assets/art/b-bahayHari-3.webp';
+import bulwagan2 from './assets/art/b-bulwagan-2.webp';
+import bulwagan3 from './assets/art/b-bulwagan-3.webp';
+import kahuyan2 from './assets/art/b-kahuyan-2.webp';
+import kahuyan3 from './assets/art/b-kahuyan-3.webp';
+import kamalig2 from './assets/art/b-kamalig-2.webp';
+import kamalig3 from './assets/art/b-kamalig-3.webp';
+import minahan2 from './assets/art/b-minahan-2.webp';
+import minahan3 from './assets/art/b-minahan-3.webp';
+import palayan2 from './assets/art/b-palayan-2.webp';
+import palayan3 from './assets/art/b-palayan-3.webp';
+import pandayan2 from './assets/art/b-pandayan-2.webp';
+import pandayan3 from './assets/art/b-pandayan-3.webp';
+import pantalan2 from './assets/art/b-pantalan-2.webp';
+import pantalan3 from './assets/art/b-pantalan-3.webp';
+import sanayan2 from './assets/art/b-sanayan-2.webp';
+import sanayan3 from './assets/art/b-sanayan-3.webp';
+import tahanan2 from './assets/art/b-tahanan-2.webp';
+import tahanan3 from './assets/art/b-tahanan-3.webp';
+import familyPlace from './assets/art/p-family.webp';
+import heroesPlace from './assets/art/p-heroes.webp';
+import marketPlace from './assets/art/p-market.webp';
+import arenaPlace from './assets/art/p-arena.webp';
+import towerPlace from './assets/art/p-tower.webp';
+import walkersArt from './assets/art/walkers.webp';
 import battlefield from './assets/art/battlefield.webp';
 import fighters from './assets/art/fighters.webp';
 import habagat from './assets/art/habagat.webp';
@@ -82,10 +108,23 @@ export const preloadBattle = (): void => { for (const src of [battlefield, fight
 
 /** The painted map of each chapter. */
 export const MAPS = [riverArt, strait, dilim, delta] as const;
-export { towerArt, bannerArt, battlefield as fieldArt, keyArt, townArt };
-export const BUILDING_ART: Record<GameBuildingId, string> = {
-  bahayHari, bulwagan, kahuyan, kamalig, minahan, palayan, pandayan, pantalan, sanayan, tahanan,
+export { towerArt, bannerArt, battlefield as fieldArt, keyArt, townArt, walkersArt };
+/** Each building as it looks when small, when prosperous and when grand. */
+const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = {
+  bahayHari: [bahayHari, bahayHari2, bahayHari3],
+  bulwagan: [bulwagan, bulwagan2, bulwagan3],
+  kahuyan: [kahuyan, kahuyan2, kahuyan3],
+  kamalig: [kamalig, kamalig2, kamalig3],
+  minahan: [minahan, minahan2, minahan3],
+  palayan: [palayan, palayan2, palayan3],
+  pandayan: [pandayan, pandayan2, pandayan3],
+  pantalan: [pantalan, pantalan2, pantalan3],
+  sanayan: [sanayan, sanayan2, sanayan3],
+  tahanan: [tahanan, tahanan2, tahanan3],
 };
+/** Levels 1 to 3, 4 to 6, and 7 up. Looks only. */
+export const buildingArt = (id: GameBuildingId, level: number): string => BUILDING_ART[id][level >= 7 ? 2 : level >= 4 ? 1 : 0];
+export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace } as const;
 
 /** One face from a painted sheet of `cols` x `rows` portraits. Decorative: the name is always written beside it. */
 const face = (sheet: string, cols: number, rows: number, col: number, row: number, cls: string): string =>

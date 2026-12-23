@@ -31,12 +31,13 @@ main { flex: 1; min-height: 0; overflow-y: auto; position: relative; display: fl
 .tabs [aria-current] { color: var(--gold-soft); background: #24427f; box-shadow: inset 0 3px var(--gold); }
 
 /* The land keeps its painted 2:3 shape, so places given in percent always sit on their clearings. */
-.scene { position: relative; flex: none; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; isolation: isolate; } .land { position: absolute; inset: 0; width: 100%; height: 100%; }
+.city-frame { position: relative; flex: none; isolation: isolate; } .city { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; } .city::-webkit-scrollbar { display: none; }
+.scene { position: relative; width: 225%; aspect-ratio: 3 / 2; overflow: hidden; isolation: isolate; } .land { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plot { position: absolute; padding: 0 0 6px; border: 0; background: none; display: grid; grid-template-columns: 100%; justify-items: center; } .plot img, .plot i { width: 100%; transition: transform .12s; transform-origin: 50% 90%; } .plot:active img { transform: scale(1.06); }
 .plot i { aspect-ratio: 2.1; border-radius: 50%; border: 2px dashed #6b4a22; background: radial-gradient(closest-side, #c9a468e6, #c9a46866 80%, #c9a46800); } .plot.ghost.busy img { opacity: .6; } .plot.busy img { animation: work 1.2s ease-in-out infinite; }
 .plot > span { margin-top: -18px; position: relative; z-index: 1; } .plot.ghost:not(.busy) > span { margin-top: -26px; }
 .plot:focus-visible { outline: none; } .plot:focus-visible > span { outline: 3px solid #fff; outline-offset: 2px; }
-.gate { position: absolute; left: 47%; bottom: 3.5%; transform: translateX(-50%); min-height: 48px; padding: 0; border: 0; background: none; z-index: 1; } .gate span { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 16px; background: linear-gradient(#a8431f, #7a1612); border: 1.5px solid var(--gold); font: 700 15px var(--serif); color: #fff3c4; }
+.gate { position: absolute; left: 50%; bottom: 3.5%; transform: translateX(-50%); min-height: 48px; padding: 0; border: 0; background: none; z-index: 1; } .gate span { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 16px; background: linear-gradient(#a8431f, #7a1612); border: 1.5px solid var(--gold); font: 700 15px var(--serif); color: #fff3c4; }
 .plot span { display: flex; align-items: center; gap: 5px; padding: 3px 4px 3px 9px; border-radius: 14px; background: #0f1d3ae8; border: 1.5px solid var(--line); font: 700 13px var(--serif); color: var(--gold-soft); white-space: nowrap; }
 .plot em { font: 700 12px system-ui, sans-serif; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: #33508f; color: #fff; }
 .plot.ghost span { background: #0f1d3ab8; border-style: dashed; color: var(--text); }
