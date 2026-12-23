@@ -3,7 +3,7 @@ export type { TroopRank } from '../content/game/types';
 // The application's public surface: the UI imports only from here.
 export * from './game-session';
 export * from './view';
-export { OnlineError, type Account, type ArenaResult, type ArenaRival, type ArenaView, type Clock, type OnlinePlay, type OnlineProblem, type Player, type RankingView, type SyncState } from './ports';
+export { OnlineError, type Account, type ArenaResult, type ArenaRival, type ArenaView, type Clock, type OnlinePlay, type OnlineProblem, type MarriageView, type Match, type Player, type RankingView, type SyncState } from './ports';
 export type { SaveDocument } from './save-document';
 export type { Attributes, FormationId, StrikeKind, TroopCounts, TroopType } from '../content/battle/types';
 export type { ResourceId } from '../content/economy/types';
@@ -20,7 +20,7 @@ export type { TownId } from '../content/court/visits';
 export type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
 export type { JourneyId, JourneyOption } from '../content/court/heir-deeds';
 export type { ActiveSkillId, CommandSkillId, PassiveSkillId } from '../content/battle/types';
-export type { ArenaArmy, Homecoming, AralSize, ChallengeResult, Prize, Called, Closer, GearItem, Granted, Landing } from '../core/index';
+export type { ArenaArmy, HeirCard, Homecoming, AralSize, ChallengeResult, Prize, Called, Closer, GearItem, Granted, Landing } from '../core/index';
 export type { GearRarity, GearSlot } from '../content/game/gear';
 export type { FactionId, House, RequestId, TradeGood, TrialId } from '../content/game/diplomacy';
 export type { DestinationId, ShipKind } from '../content/game/sea';

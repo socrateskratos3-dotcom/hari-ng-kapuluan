@@ -71,6 +71,13 @@ async function goOnline(root: HTMLElement): Promise<Play> {
         defend: async (o) => { await saves.flush(); await server.arena.defend(o); },
         fight: async (tag, o) => { await saves.flush(); return server.arena.fight(tag, o); },
       },
+      // The server reads heirs from the kingdom it has, so send the newest first.
+      marriages: {
+        view: () => server.marriages.view(),
+        offer: async (i, on) => { await saves.flush(); await server.marriages.offer(i, on); },
+        propose: (i, tag) => server.marriages.propose(i, tag),
+        answer: (id, yes) => server.marriages.answer(id, yes),
+      },
       signOut: async (evenIfUnsent) => {
         if (!(await saves.flush()) && !evenIfUnsent) return false;
         saves.close();

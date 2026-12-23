@@ -15,6 +15,7 @@ import type { OutfitRules } from '../heroes/outfits';
 import type { WeaponRules } from '../heroes/weapons';
 import type { VisitRules } from '../court/visits';
 import type { HeirRules } from '../court/heirs';
+import type { MarriageRules } from '../court/marriage';
 import type { HeirDeedRules } from '../court/heir-deeds';
 import type { CourtRules } from '../court/types';
 import type { BattleRules, FormationId, TroopType } from '../battle/types';
@@ -50,6 +51,7 @@ export interface GameRules {
   readonly outfits: OutfitRules;
   readonly heirs: HeirRules;
   readonly deeds: HeirDeedRules;
+  readonly marriage: MarriageRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;
   readonly maxBuildingLevel: number;
   readonly buildCostFactorL1: number;

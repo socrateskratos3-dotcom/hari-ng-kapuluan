@@ -1,5 +1,5 @@
 import type { ConsortId, HeroId } from '../../application';
-import { ART, DATE_ART, MAPS, ROOM_ART, fieldArt, keyArt, towerArt, townArt } from '../art';
+import { ART, DATE_ART, MAPS, ROOM_ART, fieldArt, keyArt, towerArt, townArt, weddingArt } from '../art';
 import agum from '../assets/live/agum.webp';
 import alon from '../assets/live/alon.webp';
 import bagwis from '../assets/live/bagwis.webp';
@@ -34,6 +34,10 @@ import dMayumiRoom from '../assets/live/room-mayumi.webp';
 import dSinagRoom from '../assets/live/room-sinag.webp';
 import dHimigRoom from '../assets/live/room-himig.webp';
 import dSidlakRoom from '../assets/live/room-sidlak.webp';
+import guest1 from '../assets/live/guest1.webp';
+import guest2 from '../assets/live/guest2.webp';
+import guest3 from '../assets/live/guest3.webp';
+import dWedding from '../assets/live/wedding.webp';
 import sinag from '../assets/live/sinag.webp';
 import dRiverDate from '../assets/live/date-river.webp';
 import dMarketDate from '../assets/live/date-market.webp';
@@ -66,8 +70,8 @@ import anwar from '../assets/live/anwar.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes. The first four are cut out by the same mask. */
-type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3';
-const MAP: Readonly<Record<Person, string>> = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
+type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3';
+const MAP: Readonly<Record<Person, string>> = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 /** A still cut-out of a person, seen only where living scenes cannot run. */
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;
@@ -116,6 +120,11 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
   if (kind === 'date' && a && EVENING[a]) return {
     back: EVENING[a], figures: isPerson(b) ? [figure(b, { x: 0.5, h: 0.86, foot: -0.1, rim: a === 'river' ? [0.6, 0.8, 1] : [1, 0.6, 0.3] })] : [],
     dots: a === 'river' ? [{ kind: 'dust', n: 60 }, { kind: 'petals', n: 8 }] : a === 'market' ? [{ kind: 'embers', n: 40 }, { kind: 'dust', n: 40 }] : [{ kind: 'embers', n: 80 }, { kind: 'petals', n: 24 }],
+  };
+  // A wedding between two kingdoms.
+  if (kind === 'wedding' && isPerson(a) && isPerson(b)) return {
+    back: { pic: weddingArt, map: dWedding, relief: 0.07, water: 0.7, fire: 0.7, rays: 0.6 }, figures: [figure(b, { x: wide ? 0.64 : 0.71, h: 0.76, foot: -0.03, rim: [1, 0.7, 0.4] }), figure(a, { x: wide ? 0.36 : 0.29, h: 0.76, foot: -0.03, rim: [1, 0.7, 0.4] })],
+    dots: [{ kind: 'petals', n: 40 }, { kind: 'dust', n: 40 }],
   };
   // At home, in her own room.
   if (kind === 'room' && a && ROOM[a] && isPerson(b)) return { back: ROOM[a], figures: [figure(b, { x: 0.5, h: 0.92, foot: -0.12, rim: [1, 0.7, 0.4] })], dots: [{ kind: 'dust', n: 50 }] };

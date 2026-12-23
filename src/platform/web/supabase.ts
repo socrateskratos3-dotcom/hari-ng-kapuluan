@@ -1,5 +1,5 @@
 import type { ArenaOrder } from '../../core/index';
-import { OnlineError, type Account, type ArenaResult, type ArenaView, type KingdomServer, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
+import { OnlineError, type Account, type ArenaResult, type ArenaView, type KingdomServer, type MarriageView, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
 
 interface Session { readonly access: string; readonly refresh: string; readonly expiresMs: number; readonly player: Player }
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
@@ -14,6 +14,7 @@ const AUTH_PROBLEMS: Readonly<Record<string, OnlineProblem>> = {
 };
 
 const ARENA_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'no_army', 'no_fights', 'gone', 'bad_army', 'server_old'];
+const MARRIAGE_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'not_free', 'left', 'unwilling', 'waiting'];
 
 /** Accounts and online saves on a Supabase project, over plain HTTPS requests. */
 export class Supabase implements Account, KingdomServer, Ranking {
@@ -132,6 +133,20 @@ export class Supabase implements Account, KingdomServer, Ranking {
       if (typeof b.report !== 'object') throw new OnlineError('refused');
       return b as unknown as ArenaResult;
     },
+  };
+  private async marry(fn: string, args: object): Promise<void> {
+    const b = await this.call(fn, args);
+    if (typeof b.problem === 'string') throw new OnlineError(MARRIAGE_PROBLEMS.find((p) => p === b.problem) ?? 'refused');
+  }
+  readonly marriages = {
+    view: async (): Promise<MarriageView> => {
+      const b = await this.call('view_marriages', {});
+      if (!Array.isArray(b.heirs) || !Array.isArray(b.people)) throw new OnlineError('refused');
+      return b as unknown as MarriageView;
+    },
+    offer: (heir: number, on: boolean): Promise<void> => this.marry('offer_heir', { p_heir: heir, p_on: on }),
+    propose: (heir: number, tag: string): Promise<void> => this.marry('propose_marriage', { p_heir: heir, p_tag: tag }),
+    answer: (id: string, yes: boolean): Promise<void> => this.marry('answer_marriage', { p_id: id, p_yes: yes }),
   };
   async deleteAccount(): Promise<void> {
     await this.call('delete_account', {});

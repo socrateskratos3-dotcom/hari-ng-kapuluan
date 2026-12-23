@@ -1,4 +1,4 @@
-import type { ArenaArmy, ArenaOrder, BattleReport } from '../core/index';
+import type { ArenaArmy, HeirCard, ArenaOrder, BattleReport } from '../core/index';
 // Ports: the application depends on these; infrastructure/platform implement them.
 export interface Clock {
   /** Wall-clock UTC milliseconds (untrusted; see SYS §27). */
@@ -47,7 +47,7 @@ export interface SaveRepository<T> {
 export interface SeedSource { nextSeed(): number }
 
 /** Why something online did not work. `offline` covers no connection and a server that does not answer. */
-export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'refused';
+export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'not_free' | 'left' | 'unwilling' | 'waiting' | 'refused';
 export class OnlineError extends Error {
   constructor(readonly problem: OnlineProblem) { super(problem); this.name = 'OnlineError'; }
 }
@@ -111,6 +111,30 @@ export interface Arena {
   fight(tag: string, order: ArenaOrder): Promise<ArenaResult>;
 }
 
+/** An heir of another ruler, and a question that waits for an answer. `house` is that ruler's name. */
+export interface Match { readonly id: string; readonly card: HeirCard; readonly house: string; readonly level: number; readonly leftSeconds: number }
+export interface MarriageView {
+  /** False until the player is in the ranking. */
+  readonly ranked: boolean;
+  /** The player's own grown heirs, as the server knows them. */
+  readonly heirs: readonly {
+    readonly card: HeirCard; readonly seeking: boolean; readonly sent: Match | null; readonly offers: readonly Match[];
+    /** `house` is null when that ruler has left the ranking. */
+    readonly married: { readonly card: HeirCard; readonly house: string | null; readonly at: number } | null;
+  }[];
+  /** Heirs of other rulers who would like to meet someone. `asked`: they said no in the last week. */
+  readonly people: readonly { readonly tag: string; readonly card: HeirCard; readonly house: string; readonly level: number; readonly asked: boolean }[];
+}
+/** Marriages between heirs of two players. Every call may throw an OnlineError. */
+export interface Marriages {
+  view(): Promise<MarriageView>;
+  /** Lets an heir meet other families, or calls the heir home. */
+  offer(heir: number, on: boolean): Promise<void>;
+  propose(heir: number, tag: string): Promise<void>;
+  /** Answers a proposal; the one who sent it may take it back with `false`. */
+  answer(id: string, yes: boolean): Promise<void>;
+}
+
 /** Small values that must be readable at once. */
 export interface Notes { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
 
@@ -121,6 +145,7 @@ export interface OnlinePlay {
   sync(): SyncState;
   readonly ranking: Ranking;
   readonly arena: Arena;
+  readonly marriages: Marriages;
   /** Resolves false if the last progress could not be sent. */
   signOut(evenIfUnsent: boolean): Promise<boolean>;
   deleteAccount(): Promise<void>;

@@ -264,6 +264,14 @@ The user asked for "more women to meet", "her skills and hero", and "rooms and t
 - **Titles** are plain descriptions of her work in Filipino (Tagapag-ingat ng Daungan, Tagapangalaga ng Tubig, Punong Manggagawa ng Bangka, Punong Manghahabi, Tinig ng Bayan, Guro ng Sandata). No historical or ethnic rank (such as Dayang, Bai or Hara) is used. Titles do not rank the women against each other. The wording needs the same cultural review as everything else.
 - Step 2 (an heir marries another player's heir) is not built.
 
+### Heir marriages between players (no new save version) — PROVISIONAL — NOT CANON
+- Grown, named heirs (14 days) of two players may marry. Four yeses: both players choose it, and each heir says yes only to someone with 55 or more in the aptitude the heir is weakest in. The heirs stay at home; nothing is paid for a match, and it cannot be undone.
+- Opt-in for each heir, and only for rulers in the ranking. Others see the heir's name, title, aptitudes and the ruler name; never an email or account id.
+- One open question per heir, open for 3 days; after a "no" that family is not asked again for 7 days. One marriage per heir.
+- Bonus by what the other heir is best at: Pamamahala +4% Palay and Kahoy, Digma +4% Bakal and Dangal, Kalakalan +4% Ginto and taxes. Presents once: 300 Ginto, 300 Palay, 50 Dangal.
+- The server (`supabase/marriage.sql`) reads heirs from the stored kingdom and keeps the marriages. The kingdom stores an optional `spouse` on the heir, so older saves and the running Arena function stay valid. The server cannot prove how an heir's aptitudes were earned, which is why the bonus is small.
+- Wedding words avoid any real people's rite; the pavilion art needs the same cultural review as the rest.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).

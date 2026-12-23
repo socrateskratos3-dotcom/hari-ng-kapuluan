@@ -12,7 +12,7 @@ export const ONLINE_PROBLEM: Record<OnlineProblem, string> = {
   bad_email: 'That email address does not look right.',
   weak_password: 'Choose a longer or less common password.',
   too_many: 'Too many tries. Wait a few minutes, then try again.',
-  not_ranked: 'Join the player ranking first. The Arena is for ranked kingdoms.',
+  not_ranked: 'Join the player ranking first. This is for ranked kingdoms.',
   no_army: 'Choose your defending army first.',
   no_fights: 'You have used all your battles for today.',
   gone: 'That ruler can no longer be attacked today. Choose another one.',
@@ -20,12 +20,16 @@ export const ONLINE_PROBLEM: Record<OnlineProblem, string> = {
   server_old: 'The Arena is being updated. Try again later.',
   bad_name: 'Use 3 to 16 letters. Spaces, hyphens and apostrophes may stand between them. Some words are not allowed.',
   name_taken: 'Another ruler has this name. Choose a different one.',
+  not_free: 'This heir cannot look for a match now.',
+  left: 'That family is no longer looking. Choose someone else.',
+  unwilling: 'One of the two said no. Both of them have to want this.',
+  waiting: 'You are still waiting for an answer. Take that question back first, or wait for it.',
   refused: 'The server did not accept that. Try again later.',
 };
 /** PROVISIONAL: a plain statement of what is stored. It needs a contact address and a legal check before public release. */
 export const PRIVACY = `<p>To keep your kingdom online, the game stores your email address, a protected form of your password, your kingdom, a random name for each browser you play in, and the time of your last save.</p>
   <p>They are kept with Supabase, the company that hosts the game’s server. They are used only to run the game. The game shows no ads and does not sell your data.</p>
-  <p>If you join the player ranking, other players see the ruler name you choose, your Kingdom Level, and your campaign stages and stars. In the Arena they also see your defending army, your points and your battles against them. They never see your email address.</p>
+  <p>If you join the player ranking, other players see the ruler name you choose, your Kingdom Level, and your campaign stages and stars. In the Arena they also see your defending army, your points and your battles against them. They never see your email address. If you let an heir meet other families, those players see the heir’s name, title and aptitudes.</p>
   <p>You can delete your account and your kingdom at any time, under More.</p>`;
 const MIN_PASSWORD = 8;
 export const LOGO = '<div class="logo"><h1><small>Hari ng</small> Kapuluan</h1><i class="rule"></i></div>';

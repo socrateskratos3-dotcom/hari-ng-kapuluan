@@ -1,3 +1,4 @@
+import type { ProductionBonuses } from '../content/economy/bonuses';
 import type { EndingId } from '../content/game/finale';
 import type { TroopRank } from '../content/game/types';
 import type { ActiveSkillId, CommandSkillId, PassiveSkillId, Attributes, FormationId, StrikeKind, TroopCounts, TroopType } from '../content/battle/types';
@@ -23,7 +24,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  APTITUDES, bondLevel, atCourt, supportOf, supporterOf, womanOut, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, womanOut, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -228,6 +229,7 @@ export interface KingdomView {
     readonly journey: { readonly to: JourneyId; readonly secondsLeft: number; readonly progress: number; readonly story: number; readonly options: readonly JourneyOption[] } | null;
     /** Troops this heir may lead, and the rest still needed after the last border battle. */
     readonly cap: number; readonly restSeconds: number;
+    readonly spouse: (Spouse & { readonly bonus: Partial<ProductionBonuses> }) | null;
     readonly successor: boolean; /** What this heir would add to all production as the successor. */ readonly successorWorth: number; readonly successorRefusal: Refusal | null;
     /** What this heir would add in each role, as a fraction. */
     readonly worth: Readonly<Record<HeirRole, number>>;
@@ -236,6 +238,8 @@ export interface KingdomView {
   /** The next border battle. */
   readonly border: { readonly next: number; readonly top: number; readonly renown: number; readonly every: number };
   readonly heirNames: readonly string[];
+  /** What a match brings, by what the other heir is best at, and how good someone must be for an heir to say yes. */
+  readonly marriageBonus: Readonly<Record<Aptitude, Partial<ProductionBonuses>>>; readonly admires: number;
   readonly nextHeirKL: number | null;
   readonly maxTaught: number;
   readonly army: {
@@ -577,6 +581,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       const next = order[order.indexOf(stage) + 1];
       return {
         renown: h.renown, title: titleOf(rules, h), nextTitle: rules.deeds.titles[titleOf(rules, h)] ?? null, best: bestAptitude(rules, h, now), cap: borderCap(rules, h, now), restSeconds: secondsLeft(now + restIn(rules, h, now), now),
+        spouse: h.spouse ? { ...h.spouse, bonus: rules.marriage.bonus[h.spouse.best] } : null,
         successor: d.successor === i, successorWorth: titleOf(rules, h) * rules.deeds.successorPerTitle, successorRefusal: refusalOf(nameSuccessor(rules, d, i, now)),
         journey: h.journey && { to: h.journey.to, secondsLeft: secondsLeft(h.journey.endUtcMs, now), progress: Math.min(1, (now - h.journey.startUtcMs) / (h.journey.endUtcMs - h.journey.startUtcMs)), story: journeyStory(rules, d, i, h.journey.to), options: rules.deeds.journeys[h.journey.to].stories[journeyStory(rules, d, i, h.journey.to)]! },
         name: h.name, parent: h.parent, stage, tutor: h.tutor?.hero ?? null, role: h.role,
@@ -587,6 +592,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     }),
     // A consort's own name is no longer offered; an heir who already has it keeps it.
     heirNames: rules.heirs.names.filter((n) => !d.heirs.some((h) => h.name === n) && !Object.hasOwn(rules.consorts.people, n.toLowerCase())),
+    marriageBonus: rules.marriage.bonus, admires: rules.marriage.admires,
     nextHeirKL: rules.heirs.birthKL[d.heirs.length] ?? null, maxTaught: rules.heirs.maxTaught,
     army: {
       byRank: Object.fromEntries(TROOP_TYPES.map((t) => [t, rankCount(d.army.available, d.army.ranks, t)])) as unknown as Record<TroopType, readonly number[]>,

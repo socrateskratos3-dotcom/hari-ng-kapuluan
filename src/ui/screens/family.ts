@@ -7,6 +7,7 @@ import { gameIcon, type GameIcon } from '../live/icons';
 import { live } from '../live/live';
 import { APT, ATTR, CLASS, HERO, RES, clock, num } from '../text';
 import { heirsSection } from './heirs';
+import type { MarriageState } from './marriage';
 import { card, showcase } from './showcase';
 
 type Bond = KingdomView['consorts'][ConsortId];
@@ -45,7 +46,7 @@ function momentCard(v: KingdomView): string {
 }
 const showFace = (v: KingdomView, id: ConsortId): string => `<i style="background-image:url('${ART[looks(v, id)]}')"></i>`;
 
-export const familyScreen = (v: KingdomView): string => `<div class="head"><h2>Family</h2></div><div class="body">${momentCard(v)}<h3>Consorts</h3><div class="people-grid">${CONSORTS.map((id) => { const c = v.consorts[id]; return card(id, CONSORT[id].name, c.arrived ? `${trustWord(c)}<br>${heart(c.bond.level)}` : c.town ? 'Somewhere in your town' : `Comes after Stage ${c.arrivesAfterStage}`, 'love', !c.arrived, looks(v, id)); }).join('')}</div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p>${heirsSection(v)}</div>`;
+export const familyScreen = (v: KingdomView, marriages: MarriageState | null): string => `<div class="head"><h2>Family</h2></div><div class="body">${momentCard(v)}<h3>Consorts</h3><div class="people-grid">${CONSORTS.map((id) => { const c = v.consorts[id]; return card(id, CONSORT[id].name, c.arrived ? `${trustWord(c)}<br>${heart(c.bond.level)}` : c.town ? 'Somewhere in your town' : `Comes after Stage ${c.arrivesAfterStage}`, 'love', !c.arrived, looks(v, id)); }).join('')}</div><p class="sub">Every consort is an adult who comes to court by her own choice, with her own work and goals.</p>${heirsSection(v, marriages)}</div>`;
 
 export const trustWord = (c: Bond): string => (c.status === 'consort' ? 'Your consort' : c.status === 'friend' ? 'Your friend and counselor'
   : c.trust < 12 ? 'Curious about you' : c.trust < 35 ? 'Beginning to trust you' : 'Trusts you');

@@ -6,6 +6,7 @@ import { CONSORT } from '../consort-text';
 import { BORDER_NAME, JOURNEY, SUCCESSOR_LINE, titleName } from '../heir-text';
 import { APT, FRM, HERO, ROLE, STAGE, num, percent, refusalText, rewardText, span } from '../text';
 import { foeSection, lossesPanel, march, outlookNote } from './screens';
+import { marriagePanel, mineOf, type MarriageState } from './marriage';
 import { showcase } from './showcase';
 
 type HeirView = KingdomView['heirs'][number];
@@ -13,14 +14,14 @@ const DAY = 86_400_000;
 const wait = (ms: number): string => (ms > DAY ? `${Math.ceil(ms / DAY)} days` : span(Math.ceil(ms / 60_000) * 60_000));
 const called = (h: HeirView): string => h.name ?? 'Your new heir';
 
-export function heirsSection(v: KingdomView): string {
+export function heirsSection(v: KingdomView, s: MarriageState | null): string {
   const rows = v.heirs.map((h, i) => `<button type="button" class="post held" data-act="heir:${i}">${heirFace(i, h.stage)}<span><b>${called(h)}</b>
-    <small>${h.name === null ? 'Choose a name' : h.journey ? h.journey.secondsLeft > 0 ? `${JOURNEY[h.journey.to].name} · home in ${span(h.journey.secondsLeft * 1000)}` : 'Home, with a story to tell' : `${h.successor ? 'Your successor · ' : ''}${h.title > 0 ? titleName(h.best, h.title) : STAGE[h.stage]}${h.role ? ` · ${ROLE[h.role][0]}` : h.tutor ? ` · taught by ${HERO[h.tutor]}` : ''}`}</small></span></button>`).join('');
+    <small>${h.name === null ? 'Choose a name' : h.journey ? h.journey.secondsLeft > 0 ? `${JOURNEY[h.journey.to].name} · home in ${span(h.journey.secondsLeft * 1000)}` : 'Home, with a story to tell' : `${h.successor ? 'Your successor · ' : ''}${h.title > 0 ? titleName(h.best, h.title) : STAGE[h.stage]}${(s && mineOf(s, i)?.offers.length && !h.spouse) ? ' · <b class="gold">someone has asked</b>' : h.spouse ? ` · married to ${h.spouse.name}` : ''}${h.role ? ` · ${ROLE[h.role][0]}` : h.tutor ? ` · taught by ${HERO[h.tutor]}` : ''}`}</small></span></button>`).join('');
   return `<h3>Heirs</h3><div class="posts">${rows}</div>${v.nextHeirKL !== null
     ? note('info', `${v.heirs.length === 0 ? 'Your first heir arrives' : 'Another heir arrives'} when your kingdom reaches level ${v.nextHeirKL}.`) : ''}`;
 }
 
-export function heirSheet(v: KingdomView, i: number): [string, string] {
+export function heirSheet(v: KingdomView, i: number, s: MarriageState | null): [string, string] {
   const h = v.heirs[i];
   if (!h) return ['', ''];
   const origin = h.parent ? `Child of the king and ${CONSORT[h.parent].name}.` : 'A child of the court, whom you have taken into your family.';
@@ -41,7 +42,7 @@ export function heirSheet(v: KingdomView, i: number): [string, string] {
     return `<button type="button" class="choice" data-act="role:${i}:${on ? '' : r}" aria-pressed="${on}"${taken ? ' disabled' : ''}><b>${ROLE[r][0]}</b><span>${r === 'envoy' ? `+${h.worth.envoy} ${ROLE.envoy[1]}` : h.worth[r] > 0 ? `${percent(h.worth[r])} ${ROLE[r][1]}` : `No bonus yet: needs more than 50 ${r === 'regent' ? APT.pamamahala[0] : APT.digma[0]}`}</span>${taken ? '<small>Another heir has this role</small>' : ''}</button>`;
   };
   return [h.name, `${h.stage === 'adult' ? showcase(heirPerson(i), h.title >= 3 ? 'dakila' : h.title >= 1 ? 'bihira' : 'karaniwan', `${h.name}, grown up`) : heirFace(i, h.stage, 'big')}
-    ${h.title > 0 || h.renown > 0 ? `<p class="heir-title"><b class="gold">${titleName(h.best, h.title)}</b>${h.successor ? '<small>Your successor</small>' : ''}</p>` : ''}<p>${origin}</p><p class="sub">${age}</p>${deeds(v, h, i)}<div class="panel skills">${skills}</div>
+    ${h.title > 0 || h.renown > 0 ? `<p class="heir-title"><b class="gold">${titleName(h.best, h.title)}</b>${h.successor ? '<small>Your successor</small>' : ''}</p>` : ''}<p>${origin}</p><p class="sub">${age}</p>${deeds(v, h, i)}${marriagePanel(h, i, s)}<div class="panel skills">${skills}</div>
     ${h.stage === 'adult' ? `<h3>Role</h3><div class="choices">${role('regent')}${role('marshal')}${role('envoy')}</div><p class="sub">A Regent or Marshal adds 0.1% for each point above 50, up to 5%. An Envoy adds 1 Ugnayan for each 25 points. You can change this at any time.</p>` : ''}
     <h3>Tutor</h3>${h.stage === 'infant' ? note('info', 'Lessons can begin once your heir is a child.') : `<p class="sub">One point for each full day of lessons, up to ${v.maxTaught}. A tutor cannot go to battle or hold a court post.</p>${tutors}`}`];
 }

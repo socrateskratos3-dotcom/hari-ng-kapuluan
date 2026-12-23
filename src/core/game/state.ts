@@ -110,7 +110,11 @@ export interface Heir {
   readonly journeys: number;
   readonly journey: { readonly to: JourneyId; readonly startUtcMs: number; readonly endUtcMs: number } | null;
   readonly lastBattleUtcMs: number | null;
+  /** Married to an heir of another player's kingdom. Missing while unmarried, as in every save from before marriages. */
+  readonly spouse?: Spouse;
 }
+/** `heir` says which of that kingdom's heirs it is, and so how they look. */
+export interface Spouse { readonly name: string; readonly heir: number; readonly best: Aptitude; readonly atUtcMs: number }
 export interface Bond {
   readonly trust: number;
   /** Story scenes completed. */

@@ -11,7 +11,7 @@ import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import { squadPlaces, weeklyProgress,
-  APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, supporterOf, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, supporterOf, isSpouse, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
@@ -241,6 +241,7 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
     if (h.role !== null && heirStage(rules, h as unknown as GameState['heirs'][number], lastSavedUtcMs as number) !== 'adult') return fail('heir role');
     const age = heirStage(rules, h as unknown as GameState['heirs'][number], lastSavedUtcMs as number);
     if (!isCount(h.renown) || !isCount(h.journeys) || (h.lastBattleUtcMs !== null && !(isTime(h.lastBattleUtcMs) && age === 'adult')) || (h.name === null && (h.renown > 0 || h.journey !== null))) return fail('heir deeds');
+    if (h.spouse !== undefined && (!isSpouse(rules, h.spouse) || h.name === null || age !== 'adult')) return fail('heir marriage');
     if (h.journey !== null) {
       const j = h.journey;
       if (!isRec(j) || typeof j.to !== 'string' || !Object.hasOwn(rules.deeds.journeys, j.to) || !isTime(j.startUtcMs) || !isTime(j.endUtcMs) || j.endUtcMs - j.startUtcMs !== rules.deeds.journeys[j.to as JourneyId].ms ||

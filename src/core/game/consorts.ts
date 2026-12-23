@@ -5,6 +5,7 @@ import { trySpend } from '../economy/rates';
 import { decreeOn } from './festival';
 import { successorBonus } from './heir-title';
 import { roleBonus } from './heirs';
+import { marriageBonus } from './marriage';
 import { postBonuses } from './posts';
 import { shortfall, type Bond, type GameState, type Outcome, type Refusal } from './state';
 
@@ -90,7 +91,7 @@ export function productionBonuses(rules: GameRules, s: GameState, now: number): 
     for (const [k, v] of Object.entries(rules.consorts.people[id].bonus) as [keyof ProductionBonuses, number][]) all[k] += consortBonus(rules, s, id, v);
   }
   const regent = roleBonus(rules, s, 'regent', now) + successorBonus(rules, s);
-  for (const k of Object.keys(all) as (keyof ProductionBonuses)[]) all[k] += regent;
+  for (const k of Object.keys(all) as (keyof ProductionBonuses)[]) all[k] += regent + marriageBonus(rules, s, k);
   if (decreeOn(rules, s)) all.palay += rules.festival.decreeBonus; // SYS §25
   return all;
 }

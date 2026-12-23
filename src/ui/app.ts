@@ -43,6 +43,7 @@ import { outfitSheet } from './screens/outfit';
 import { OUTFIT } from './outfit-text';
 import { forged } from './screens/weapon';
 import { letterSheet, mailSheet } from './screens/mail';
+import { matchSheet, suitorSheet, weddingSheet, type MarriageState } from './screens/marriage';
 import { metSheet, streetSheet, townSheet, visitSheet, visitedSheet, type Met, type Visited } from './screens/visits';
 import { TOWNSFOLK } from './visit-text';
 import { bagSheet, stewardSheet } from './screens/steward';
@@ -61,7 +62,7 @@ type Layer =
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
   | { readonly kind: 'heir' | 'journeys' | 'homecoming' | 'border'; readonly index: number } | { readonly kind: 'told'; readonly index: number; readonly home: Homecoming } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
-  | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited } | { readonly kind: 'street' | 'support'; readonly id: ConsortId } | { readonly kind: 'met'; readonly was: Met }
+  | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited } | { readonly kind: 'street' | 'support'; readonly id: ConsortId } | { readonly kind: 'met'; readonly was: Met } | { readonly kind: 'match'; readonly index: number } | { readonly kind: 'suitor'; readonly index: number; readonly which: string } | { readonly kind: 'wedding'; readonly index: number; readonly gift: string | null }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
@@ -93,6 +94,8 @@ export class App {
   private timer = 0;
   private arena: ArenaState = { view: null, busy: false, problem: null };
   private duel: ArenaResult | null = null;
+  private matches: MarriageState = { view: null, busy: false, problem: null };
+  private matchesAt = 0;
   private ranking: RankingState = { view: null, busy: false, problem: null, naming: false };
   private opener: HTMLElement | null = null;
 
@@ -133,6 +136,7 @@ export class App {
 
   private tick(): void {
     this.game.tick();
+    this.watchMatches(kingdomView(this.game.rules, this.game.document));
     if (this.top()?.kind !== 'battle') {
       const n = this.game.takeNotices();
       if (n.length > 0) this.say(n.map(noticeText).join('. '));
@@ -238,7 +242,14 @@ export class App {
       case 'building': this.open({ kind: 'building', id: a as GameBuildingId }); break;
       case 'resource': this.open({ kind: 'resource', id: a as ResourceId }); break;
       case 'person': this.open({ kind: 'person', id: a as PersonId }); break;
-      case 'heir': if (this.top()?.kind === 'told') this.layers = this.layers.filter((l) => l.kind !== 'told' && l.kind !== 'heir'); this.open({ kind: 'heir', index: Number(a) }); break;
+      case 'match': this.open({ kind: 'match', index: Number(a) }); void this.askMatches(null); break;
+      case 'match-load': void this.askMatches(null); break;
+      case 'match-offer': void this.askMatches(async (m) => { await this.game.save(); await m.offer(Number(a), b === '1'); }); break;
+      case 'match-see': this.matches = { ...this.matches, problem: null }; this.open({ kind: 'suitor', index: Number(a), which: b ?? '' }); break;
+      case 'match-ask': void this.askMatches((m) => m.propose(Number(a), b ?? ''), 'Their family has your question'); break;
+      case 'match-answer': void this.askMatches((m) => m.answer(a, b === '1'), b === '1' ? '' : 'You have told them'); break;
+      case 'wedding': this.open({ kind: 'wedding', index: Number(a), gift: null }); break;
+      case 'heir': if (this.top()?.kind === 'wedding') this.layers = []; if (this.top()?.kind === 'told') this.layers = this.layers.filter((l) => l.kind !== 'told' && l.kind !== 'heir'); this.open({ kind: 'heir', index: Number(a) }); break;
       case 'journeys': this.open({ kind: 'journeys', index: Number(a) }); break;
       case 'heir-go': if (this.did(this.game.sendHeir(Number(a), b as JourneyId), `${this.view().heirs[Number(a)]?.name ?? ''} sets out`)) this.layers.pop(); break;
       case 'heir-home': this.open({ kind: 'homecoming', index: Number(a) }); break;
@@ -848,6 +859,35 @@ export class App {
       this.render();
     }
   }
+  /** Does something about a match, if anything, then asks what is new, and holds every wedding the server knows of. */
+  private async askMatches(todo: ((m: OnlinePlay['marriages']) => Promise<void>) | null, done = ''): Promise<void> {
+    if (!this.online || this.matches.busy) return;
+    this.matches = { ...this.matches, busy: true, problem: null };
+    this.matchesAt = performance.now();
+    this.render();
+    let problem: OnlineProblem | null = null;
+    const say = (e: unknown): OnlineProblem => (e instanceof OnlineError ? e.problem : 'refused');
+    try { await todo?.(this.online.marriages); } catch (e) { problem = say(e); }
+    try { this.matches = { view: await this.online.marriages.view(), busy: false, problem }; } catch (e) { this.matches = { ...this.matches, busy: false, problem: problem ?? say(e) }; }
+    if (this.stopped) return;
+    if (todo && !problem && this.top()?.kind === 'suitor') { this.layers.pop(); if (done) this.say(done); }
+    for (const { card, married } of this.matches.view?.heirs ?? []) {
+      if (!married) continue;
+      const r = this.game.wed(card.key, { name: married.card.name, heir: married.card.heir, best: married.card.best, atUtcMs: Math.floor(married.at) });
+      if (!r.ok) continue; // written down before
+      if (this.top() && !['match', 'suitor', 'heir'].includes(this.top()!.kind)) { this.say(`${card.name} and ${married.card.name} are married`); continue; }
+      this.layers = [];
+      this.open({ kind: 'wedding', index: r.heir, gift: rewardText({ resources: r.gained, items: {} }) });
+      celebrate(this.root, 'flower', `${card.name} and ${married.card.name}`, 'Two kingdoms, one family');
+    }
+    this.render();
+  }
+  /** Looks for news now and then, but only for kingdoms with a grown heir. */
+  private watchMatches(v: KingdomView): void {
+    if (!this.online || this.matches.busy || this.top()?.kind === 'battle' || (this.matchesAt > 0 && performance.now() - this.matchesAt < (this.tab === 'consorts' ? 60_000 : 600_000))) return;
+    // A married heir needs only one look, for the name of the other family.
+    if (v.heirs.some((h) => h.stage === 'adult' && h.name !== null && (!h.spouse || !this.matches.view))) void this.askMatches(null);
+  }
   private typedName(): string { return this.root.querySelector<HTMLInputElement>('#ruler')?.value ?? ''; }
   /** Does something in the ranking, if anything, then asks for the newest list. */
   private async askRanking(todo: ((r: OnlinePlay['ranking']) => Promise<void>) | null): Promise<void> {
@@ -886,7 +926,7 @@ export class App {
     else if (this.tab === 'court') body = courtScreen(v, this.online !== null);
     else if (this.tab === 'heroes') body = heroesScreen(v);
     else if (this.tab === 'campaign') body = campaignScreen(v, this.chapter ?? currentChapter(v), this.online !== null, this.hard);
-    else if (this.tab === 'consorts') body = familyScreen(v);
+    else if (this.tab === 'consorts') body = familyScreen(v, this.online ? this.matches : null);
     else {
       const s = game.saveStatus;
       const age = s.state === 'saved' ? Math.max(0, game.document.lastSavedUtcMs - s.atUtcMs) : 0;
@@ -898,7 +938,7 @@ export class App {
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
     else if (top?.kind === 'person') sheet = personSheet(v, top.id, top.tab);
     else if (top?.kind === 'line') sheet = lineSheet(v, top.place, marchView(game.rules, game.document));
-    else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
+    else if (top?.kind === 'heir') sheet = heirSheet(v, top.index, this.online ? this.matches : null);
     else if (top?.kind === 'journeys') sheet = journeysSheet(v, top.index);
     else if (top?.kind === 'homecoming') sheet = homecomingSheet(v, top.index);
     else if (top?.kind === 'told') sheet = toldSheet(v, top.index, top.home);
@@ -943,6 +983,9 @@ export class App {
     else if (top?.kind === 'letter') sheet = letterSheet(v, top.id);
     else if (top?.kind === 'town') sheet = townSheet(v);
     else if (top?.kind === 'visit') sheet = visitSheet(v, top.id);
+    else if (top?.kind === 'match') sheet = matchSheet(v, top.index, this.matches);
+    else if (top?.kind === 'suitor') sheet = suitorSheet(v, top.index, top.which, this.matches);
+    else if (top?.kind === 'wedding') sheet = weddingSheet(v, top.index, this.online ? this.matches : null, top.gift);
     else if (top?.kind === 'street') sheet = streetSheet(v, top.id);
     else if (top?.kind === 'met') sheet = metSheet(v, top.was);
     else if (top?.kind === 'support') sheet = supportSheet(v, top.id);
