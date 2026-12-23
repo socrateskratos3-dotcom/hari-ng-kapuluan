@@ -10,7 +10,7 @@ import { peopleOut, townsperson } from './visits';
 type Spot = readonly [x: number, foot: number, width: number];
 /** Where each building stands in the painted city: centre, foot and width, in percent of the picture. Nearer is larger. */
 const PLACE: Record<GameBuildingId, Spot> = {
-  bahayHari: [50, 28.5, 19], minahan: [12, 22, 12], pantalan: [92, 45, 15], bulwagan: [41.3, 57, 13], kahuyan: [7.6, 80, 13],
+  bahayHari: [50, 28.5, 19], minahan: [12, 25, 11.5], pantalan: [92, 45, 15], bulwagan: [41.3, 57, 13], kahuyan: [7.6, 80, 13],
   tahanan: [23.7, 57, 13], palayan: [6.5, 50, 13], kamalig: [59.6, 57, 11.5], sanayan: [20, 80, 15], pandayan: [61.5, 81, 14],
 };
 /** The other parts of the game, on the plots between the buildings. */
