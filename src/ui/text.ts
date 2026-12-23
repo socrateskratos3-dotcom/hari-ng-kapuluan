@@ -178,7 +178,7 @@ export const EFFECT: Record<EffectName, readonly [label: string, unit: string]> 
   offlineHours: ['Works while you are away', ' h'], armyCap: ['Largest army', ''], trainingSpeed: ['Faster training', '%'],
   dangalCap: ['Dangal you can hold', ''], kingdomLevel: ['Kingdom Level', ''],
 };
-const ITEM: Record<ItemId, readonly [one: string, many: string]> = {
+export const ITEM: Record<ItemId, readonly [one: string, many: string]> = {
   panawagan: ['Panawagan Token', 'Panawagan Tokens'], aralSmall: ['Small Aral', 'Small Aral'], aralMedium: ['Medium Aral', 'Medium Aral'],
   aralLarge: ['Large Aral', 'Large Aral'], husay: ['Husay Token', 'Husay Tokens'], perlas: ['Perlas', 'Perlas'],
 };

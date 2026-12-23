@@ -1,9 +1,10 @@
 import type { GameBuildingId, KingdomView } from '../../application';
-import { PLACE_ART, buildingArt, townArt, walkersArt } from '../art';
+import { PLACE_ART, buildingArt, stewardArt, townArt, walkersArt } from '../art';
 import { icon } from '../components/parts';
 import { live } from '../live/live';
 import { gameIcon } from '../live/icons';
 import { BLD, clock } from '../text';
+import { waiting } from './steward';
 
 type Spot = readonly [x: number, foot: number, width: number];
 /** Where each building stands in the painted city: centre, foot and width, in percent of the picture. Nearer is larger. */
@@ -48,7 +49,9 @@ export function kingdomScene(v: KingdomView, online: boolean, hour: number): str
   // A bigger kingdom has more people on its roads.
   const folk = WALKS.slice(0, 4 + Math.min(8, v.kingdomLevel * 2)).map(([a, b, y, time, who], i) =>
     `<div class="walk" style="left:${a}%;width:${b - a}%;top:${y}%;z-index:${Math.round(y)};--t:${time * 2}s;--d:${-i * 7}s;--s:${(0.55 + y / 140).toFixed(2)}"><i style="background-image:url('${walkersArt}');background-position:${(who * 100) / 9}% 0"></i></div>`).join('');
+  const calls = waiting(v).length;
   return `<div class="city-frame" data-key="city-frame"><div class="city" data-key="city"><div class="scene" data-key="scene">${live('town', townArt, 'land')}${plots}${doors}<div class="folk-on-roads" data-key="folk" aria-hidden="true">${folk}</div><div class="sky ${light(hour)}" data-key="sky" aria-hidden="true">${light(hour) === 'day' ? '' : lamps}</div></div></div>
+    <div class="rail"><button type="button" data-act="steward"${calls > 0 ? ' class="calls"' : ''}><img src="${stewardArt}" alt=""><b>Steward</b>${calls > 0 ? `<em>${calls}</em>` : ''}</button><button type="button" data-act="bag">${gameIcon('chest', 46)}<b>Bag</b></button></div>
     <button type="button" class="look left" data-act="look:-1" aria-label="Look left">${icon('i-back', 22)}</button><button type="button" class="look right" data-act="look:1" aria-label="Look right">${icon('i-back', 22)}</button>
     <button type="button" class="gate" data-act="tab:campaign"><span>${gameIcon('swords', 26)}Campaign</span></button></div>`;
 }

@@ -243,6 +243,7 @@ Six more heroes (the user asked for all missing heroes of §2, each with their o
 - Balance, measured over all chapters: two troop heroes need about as many troops as two lieutenants did, and four need about 8% fewer. The enemy table of SYS §18 is unchanged. Older saves keep their two heroes, each in front of the troops that suit them. Armies stored in the Arena before this still fight as they were.
 - Hero pages have four parts (Grow, Skills, Gear, Story) and arrows to the next hero.
 - PROVISIONAL - NOT CANON: the capital. The Kingdom screen is one wide painted city, swiped left and right (or with the arrows at its edges). Looks only; no rule or number changed. Buildings have three looks: levels 1 to 3, 4 to 6, and 7 up. The Family house, Heroes' hall, Market (neighbors), Arena (online) and Watchtower (once open) stand in the city as doors to those screens. More townspeople walk the roads as the Kingdom Level rises. Dawn, dusk and night follow the player's own clock.
+- PROVISIONAL - NOT CANON: the steward, Masinop, an original character. She lists what waits for the ruler and good uses of what the kingdom has; every line opens the right screen. She does nothing by herself and gives no reward. The bag shows everything owned. No rule, number or save changed.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

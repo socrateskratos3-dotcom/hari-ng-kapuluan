@@ -38,6 +38,7 @@ import { discardSheet, gearName, itemSheet, placeSheet, smithySheet } from './sc
 import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
+import { bagSheet, stewardSheet } from './screens/steward';
 import { borderResultScreen, borderSheet, heirSheet, homecomingSheet, journeysSheet, toldSheet } from './screens/heirs';
 import { postSheet, postsSheet } from './screens/posts';
 import { buildingSheet, peopleSheet, reportSheet, resourceSheet, welcomeSheet } from './screens/sheets';
@@ -57,7 +58,7 @@ type Layer =
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
-  | { readonly kind: 'sea' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
+  | { readonly kind: 'sea' | 'steward' | 'bag' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'missions'; readonly tab: MissionTab } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' }
@@ -316,6 +317,7 @@ export class App {
         break;
       }
       case 'sound': setSound(!soundOn()); break;
+      case 'steward': case 'bag': this.open({ kind: name }); break;
       case 'sea': this.open({ kind: 'sea' }); break;
       case 'ship': this.did(this.game.buildShip(a as ShipKind), 'Your harbor begins to build'); break;
       case 'repair': this.did(this.game.repairShip(Number(a)), 'The ship is as good as new'); break;
@@ -825,6 +827,8 @@ export class App {
     else if (top?.kind === 'neighbors') sheet = neighborsSheet(v);
     else if (top?.kind === 'folk') sheet = folkSheet(v, top.folk, top.parts, top.hero, (h) => envoyChoice(game.rules, game.document, top.folk, h));
     else if (top?.kind === 'trade') sheet = tradeSheet(v, top.folk, top.give, top.take, top.share, tradeQuote(game.rules, game.document, top.folk, top.give, top.take, top.share));
+    else if (top?.kind === 'steward') sheet = stewardSheet(v);
+    else if (top?.kind === 'bag') sheet = bagSheet(v);
     else if (top?.kind === 'sea') sheet = seaSheet(v);
     else if (top?.kind === 'sail') sheet = sailSheet(v, top.ship, top.to, top.captain, (h) => sailQuote(game.rules, game.document, top.ship, top.to, h));
     else if (top?.kind === 'landed') sheet = landingSheet(top.landing);
