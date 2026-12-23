@@ -61,6 +61,12 @@ import marikitAlt from './assets/art/marikit-alt.webp';
 import habagatAlt from './assets/art/habagat-alt.webp';
 import gabrielaAlt from './assets/art/gabriela-alt.webp';
 import labawAlt from './assets/art/labaw-alt.webp';
+import bantuganAlt from './assets/art/bantugan-alt.webp';
+import tambuliAlt from './assets/art/tambuli-alt.webp';
+import urdujaAlt from './assets/art/urduja-alt.webp';
+import kudaratAlt from './assets/art/kudarat-alt.webp';
+import aliguyonAlt from './assets/art/aliguyon-alt.webp';
+import alonAlt from './assets/art/alon-alt.webp';
 import dagohoy from './assets/art/dagohoy.webp';
 import urduja from './assets/art/urduja.webp';
 import aliguyon from './assets/art/aliguyon.webp';
@@ -137,7 +143,7 @@ import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Each woman's own room in the palace. */
 export const ROOM_ART = { hiyas: roomHiyas, ligaya: roomLigaya, mayumi: roomMayumi, sinag: roomSinag, himig: roomHimig, sidlak: roomSidlak } as const;
 /** Places for an evening out. */

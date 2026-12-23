@@ -16,7 +16,7 @@ export function outfitProgress(rules: GameRules, s: GameState, id: HeroId): Outf
   const have = {
     level: () => heroLevel(rules, s, id), weapon: () => s.weapons[id], friends: () => townIds(rules).filter((t) => isFriend(rules, s, t)).length,
     stage: () => ((s.stageStars[n.value - 1] ?? 0) > 0 ? n.value : Math.min(n.value - 1, s.stageStars.filter((x) => x > 0).length)),
-    hard: () => s.challenge.hard.filter((x) => x > 0).length, floor: () => s.challenge.floor,
+    hard: () => s.challenge.hard.filter((x) => x > 0).length, floor: () => s.challenge.floor, stars: () => s.heroStars[id],
   }[n.kind]();
   return { have: Math.min(have, n.value), need: n.value, earned: heroJoined(rules.heroes, s, id) && have >= n.value };
 }

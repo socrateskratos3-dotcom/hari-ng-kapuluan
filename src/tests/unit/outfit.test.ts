@@ -19,7 +19,7 @@ describe('outfits', () => {
     for (const [id, n] of Object.entries(G.outfits)) { expect(n.value).toBeGreaterThan(0); expect(NEED[n.kind](n.value, id)).toContain(String(n.value)); }
   });
   it('are earned by what each hero asks for', () => {
-    expect(outfitProgress(G, fresh(), 'kudarat')).toBeNull();
+    expect(outfitProgress(G, fresh(), 'bernardo')).toBeNull();
     expect(outfitProgress(G, fresh(), 'bagwis')).toMatchObject({ need: 20, earned: false });
     expect(outfitProgress(G, { ...levels(fresh(), { bahayHari: 9 }), heroXp: { ...fresh().heroXp, bagwis: 9e6 } }, 'bagwis')).toMatchObject({ have: 20, earned: true });
     expect(outfitProgress(G, won(9), 'habagat')).toMatchObject({ have: 9, need: 10, earned: false });
@@ -33,9 +33,16 @@ describe('outfits', () => {
     // The deed alone is not enough: the hero must be at the court.
     for (const id of ['gabriela', 'labaw'] as const) { expect(outfitProgress(G, hard, id)?.earned).toBe(false); expect(outfitProgress(G, called(hard, id), id)?.earned).toBe(true); }
   });
+  it('of the second six need the hero at court, and the deed', () => {
+    const base = won(30);
+    const near = { ...base, challenge: { ...base.challenge, hard: base.challenge.hard.map((_, i) => (i < 6 ? 1 : 0)) }, heroStars: { ...base.heroStars, bantugan: 3 }, weapons: { ...base.weapons, tambuli: 4 } } as SaveDocument;
+    for (const id of ['tambuli', 'urduja', 'kudarat', 'bantugan'] as const) { expect(outfitProgress(G, near, id)?.earned, id).toBe(false); expect(outfitProgress(G, called(near, id), id)?.earned, id).toBe(true); }
+    expect(outfitProgress(G, called({ ...near, heroStars: { ...near.heroStars, bantugan: 2 } }, 'bantugan'), 'bantugan')).toEqual({ have: 2, need: 3, earned: false });
+    expect(outfitProgress(G, called(friends(4), 'aliguyon'), 'aliguyon')).toEqual({ have: 4, need: 5, earned: false });
+  });
   it('are put on and taken off, and only when earned', () => {
     expect(code(wearOutfit(G, won(9), 'habagat', true))).toBe('NOT_READY');
-    expect(code(wearOutfit(G, won(10), 'kudarat', true))).toBe('NOT_READY');
+    expect(code(wearOutfit(G, won(10), 'bernardo', true))).toBe('NOT_READY');
     expect(code(wearOutfit(G, won(10), 'nobody' as HeroId, true))).toBe('NOT_READY');
     const on = wearOutfit(G, won(10), 'habagat', true);
     if (!on.ok) throw new Error('refused');
@@ -52,7 +59,7 @@ describe('outfits', () => {
   it('are kept in the save, which refuses nonsense', () => {
     const load = (outfits: unknown) => () => parseSaveDocument(JSON.parse(JSON.stringify({ ...fresh(), outfits })), G);
     expect(load({ bagwis: true })().outfits).toEqual({ bagwis: true });
-    for (const bad of [null, [], { bagwis: 1 }, { kudarat: true }, { labaw: true }, { toString: true }]) expect(load(bad)).toThrow();
+    for (const bad of [null, [], { bagwis: 1 }, { bernardo: true }, { bantugan: true }, { labaw: true }, { toString: true }]) expect(load(bad)).toThrow();
   });
   it('start empty for older kingdoms', () => {
     expect(migrateV32ToV33({ schemaVersion: 32, weapons: {} })).toEqual({ schemaVersion: 33, weapons: {}, outfits: {} });

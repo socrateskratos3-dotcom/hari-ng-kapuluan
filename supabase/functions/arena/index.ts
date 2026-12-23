@@ -1018,6 +1018,30 @@ var OUTFIT_RULES = {
 	labaw: {
 		kind: "floor",
 		value: 20
+	},
+	alon: {
+		kind: "level",
+		value: 15
+	},
+	aliguyon: {
+		kind: "friends",
+		value: 5
+	},
+	tambuli: {
+		kind: "weapon",
+		value: 4
+	},
+	urduja: {
+		kind: "stage",
+		value: 20
+	},
+	kudarat: {
+		kind: "hard",
+		value: 6
+	},
+	bantugan: {
+		kind: "stars",
+		value: 3
 	}
 };
 // src/content/heroes/weapons.ts

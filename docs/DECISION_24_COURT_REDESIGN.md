@@ -283,6 +283,9 @@ The user asked for "more women to meet", "her skills and hero", and "rooms and t
 ### Thirty heroes (save version 36)
 `PROVISIONAL — NOT CANON` (classes, rarities, traits, ages, looks, words and weapon names). Agustin Sumuroy (Mandaragat, Dakila), Magat Salamat (Pantas, Bihira), Prince Bantugan (Mandirigma, Alamat) and Handyong (Panday, Dakila) join beside two heroes of Bible §14: Tambuli (H07, Mandirigma, Dakila) and Naimas (H19, Pantas, Bihira), who are both women here. The SYS §8 rates are unchanged, so each single hero of a rarity comes less often. Naimas can also come as a Guest Hero of Amihan. Bantugan and the Darangen need review by Maranao culture bearers, and Handyong by Bicol ones, before a public release. The Babaylan heroes still wait for the Gamot skill.
 
+### Six more outfits (no new save version)
+`PROVISIONAL — NOT CANON`. Alon (level 15), Aliguyon (5 friends in town), Tambuli (weapon level 4), Princess Urduja (campaign Stage 20), Sultan Kudarat (6 hard stages) and Prince Bantugan (3 stars) have a second painted outfit, under the same rules as the first six: earned by playing, never sold, no strength. The paintings of historical and epic figures need the same cultural review.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).

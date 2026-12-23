@@ -69,6 +69,12 @@ import marikitAlt from '../assets/live/marikit-alt.webp';
 import habagatAlt from '../assets/live/habagat-alt.webp';
 import gabrielaAlt from '../assets/live/gabriela-alt.webp';
 import labawAlt from '../assets/live/labaw-alt.webp';
+import bantuganAlt from '../assets/live/bantugan-alt.webp';
+import tambuliAlt from '../assets/live/tambuli-alt.webp';
+import urdujaAlt from '../assets/live/urduja-alt.webp';
+import kudaratAlt from '../assets/live/kudarat-alt.webp';
+import aliguyonAlt from '../assets/live/aliguyon-alt.webp';
+import alonAlt from '../assets/live/alon-alt.webp';
 import dagohoy from '../assets/live/dagohoy.webp';
 import urduja from '../assets/live/urduja.webp';
 import aliguyon from '../assets/live/aliguyon.webp';
@@ -84,8 +90,8 @@ import naimas from '../assets/live/naimas.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes. The first four are cut out by the same mask. */
-type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3' | GiantId;
-const MAP: Readonly<Record<Person, string>> = { sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
+type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'bantuganAlt' | 'tambuliAlt' | 'urdujaAlt' | 'kudaratAlt' | 'aliguyonAlt' | 'alonAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3' | GiantId;
+const MAP: Readonly<Record<Person, string>> = { bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 const GIANTS: Readonly<Record<GiantId, string>> = { buwaya: dBuwaya, pugita: dPugita, baboy: dBaboy };
 const isGiant = (x: string): x is GiantId => Object.hasOwn(GIANTS, x);
@@ -119,8 +125,8 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
     const two = isPerson(a) && isPerson(b);
     return {
       back: THRONE, dots: [{ kind: 'embers', n: 46 }, { kind: 'dust', n: 40 }],
-      // The chosen successor stands behind the two, in the middle.
-      figures: [...(isPerson(c) ? [figure(c, { x: 0.5, h: 0.6, foot: 0.3 })] : []), ...(isPerson(b) ? [figure(b, isPerson(c) ? { x: wide ? 0.72 : 0.83, h: 0.6, foot: 0.15 } : { x: wide ? 0.68 : 0.75, h: 0.66, foot: 0.17 })] : []), ...(isPerson(a) ? [figure(a, isPerson(c) ? { x: wide ? 0.29 : 0.17, h: 0.63, foot: 0.13 } : { x: two ? (wide ? 0.34 : 0.27) : 0.5, h: 0.7, foot: 0.14 })] : [])],
+      // The chosen successor stands behind the two, in the middle. She stands in front, so that no blade crosses her face.
+      figures: [...(isPerson(c) ? [figure(c, { x: 0.5, h: 0.6, foot: 0.3 })] : []), ...(isPerson(a) ? [figure(a, isPerson(c) ? { x: wide ? 0.29 : 0.17, h: 0.63, foot: 0.13 } : { x: two ? (wide ? 0.34 : 0.27) : 0.5, h: 0.7, foot: 0.14 })] : []), ...(isPerson(b) ? [figure(b, isPerson(c) ? { x: wide ? 0.72 : 0.83, h: 0.6, foot: 0.15 } : { x: wide ? 0.68 : 0.75, h: 0.66, foot: 0.17 })] : [])],
     };
   }
   if (kind === 'field') return { back: { pic: fieldArt, map: dBattle, relief: 0.03, fire: 0.8, water: 0.8, clouds: 0.3 }, figures: [], dots: [{ kind: 'dust', n: 40 }, { kind: 'embers', n: 20 }] };
