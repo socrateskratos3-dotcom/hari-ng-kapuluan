@@ -766,6 +766,53 @@ var CONSORT_RULES = {
 		}
 	}
 };
+// src/content/court/mail.ts
+var from = (who, when, gift = {}) => ({
+	from: who,
+	when,
+	gift
+});
+/** PROVISIONAL - NOT CANON: who writes, when, and every gift. In the order in which they usually arrive. */
+var MAIL_RULES = {
+	daily: { aralSmall: 1 },
+	letters: {
+		welcome: from("masinop", { kl: 1 }, { aralSmall: 2 }),
+		gate: from("bagwis", { stage: 1 }, { aralSmall: 2 }),
+		hiyasFirst: from("hiyas", {
+			her: "hiyas",
+			scenes: 1
+		}),
+		ligayaFirst: from("ligaya", {
+			her: "ligaya",
+			scenes: 1
+		}),
+		granary: from("masinop", { kl: 3 }, { husay: 2 }),
+		ledger: from("marikit", { stage: 3 }, { aralMedium: 1 }),
+		channel: from("habagat", { stage: 4 }, { aralSmall: 3 }),
+		river: from("bagwis", { stage: 5 }, { panawagan: 1 }),
+		alonJoins: from("alon", { hero: "alon" }, { aralSmall: 2 }),
+		lagudJoins: from("lagud", { hero: "lagud" }, { aralSmall: 2 }),
+		salihahJoins: from("salihah", { hero: "salihah" }, { aralSmall: 2 }),
+		agumJoins: from("agum", { hero: "agum" }, { aralSmall: 2 }),
+		mayumiFirst: from("mayumi", {
+			her: "mayumi",
+			scenes: 1
+		}),
+		sinagFirst: from("sinag", {
+			her: "sinag",
+			scenes: 1
+		}),
+		towers: from("masinop", { kl: 5 }, { husay: 3 }),
+		strait: from("habagat", { stage: 10 }, { panawagan: 1 }),
+		hiyasHome: from("hiyas", { wed: "hiyas" }, { husay: 2 }),
+		ligayaHome: from("ligaya", { wed: "ligaya" }, { husay: 2 }),
+		mayumiHome: from("mayumi", { wed: "mayumi" }, { husay: 2 }),
+		sinagHome: from("sinag", { wed: "sinag" }, { husay: 2 }),
+		dark: from("marikit", { stage: 15 }, { panawagan: 1 }),
+		elders: from("masinop", { kl: 8 }, { aralLarge: 1 }),
+		islands: from("masinop", { stage: 20 }, { panawagan: 2 })
+	}
+};
 // src/content/court/visits.ts
 var get = (gain, items) => items ? {
 	gain,
@@ -2669,6 +2716,7 @@ var GAME_RULES = {
 	consorts: CONSORT_RULES,
 	family: FAMILY_RULES,
 	visits: VISIT_RULES,
+	mail: MAIL_RULES,
 	heirs: HEIR_RULES,
 	deeds: HEIR_DEEDS,
 	buildings: {
@@ -3634,6 +3682,11 @@ var newVisits = (rules) => ({
 	met: Object.fromEntries(townIds(rules).map((id) => [id, 0]))
 });
 var townIds = (rules) => Object.keys(rules.visits.people);
+// src/core/game/mail.ts
+var NEW_MAIL = {
+	read: [],
+	day: null
+};
 // src/core/game/hero-skill.ts
 var SKILL_SLOTS = [
 	"active",
@@ -3752,6 +3805,7 @@ function createInitialGameState(rules, economy, battleSeed) {
 		consorts: NEW_CONSORTS,
 		family: NEW_FAMILY,
 		visits: newVisits(rules),
+		mail: NEW_MAIL,
 		challenge: newChallenge(rules),
 		festival: NEW_FESTIVAL,
 		banner: NO_BANNER,
@@ -3959,7 +4013,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 30) fail("unexpected schemaVersion");
+	if (schemaVersion !== 31) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -3982,7 +4036,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -4084,6 +4138,7 @@ function parseGame(raw, rules, economy, fail) {
 		if (!isCount(b.bond) || !isCount(b.dates) || !isCount(b.talks) || typeof b.festival !== "boolean" || b.lastDateUtcMs !== null && !isTime(b.lastDateUtcMs) || b.lastGiftUtcMs !== null && !isTime(b.lastGiftUtcMs) || b.lastDateUtcMs === null !== (b.dates === 0) || b.dates > 0 && b.scenes < rules.family.datesAfterScenes || !Array.isArray(gifts) || new Set(gifts).size !== gifts.length || !gifts.every((x) => typeof x === "string" && Object.hasOwn(rules.family.gifts, x)) || b.lastGiftUtcMs === null !== (gifts.length === 0) || b.talks > rules.family.talksAt.filter((n) => bondLevel(rules, b.bond) >= n).length || b.festival && bondLevel(rules, b.bond) < rules.family.festivalDressLevel) return fail("bond");
 	}
 	if (!isRec(family) || !isCount(family.moments) || family.lastUtcMs !== null && !isTime(family.lastUtcMs) || family.lastUtcMs === null !== (family.moments === 0)) return fail("family");
+	if (!isRec(mail) || !Array.isArray(mail.read) || new Set(mail.read).size !== mail.read.length || !mail.read.every((id) => typeof id === "string" && Object.hasOwn(rules.mail.letters, id)) || !(mail.day === null || Number.isInteger(mail.day) && isRec(sweep) && mail.day <= sweep.dayIndex)) return fail("mail");
 	const people = rules.visits.people;
 	if (!isRec(visits) || !isRec(visits.met) || Object.keys(visits.met).length !== Object.keys(people).length || !Object.keys(people).every((id) => isCount(visits.met[id])) || visits.fullAtUtcMs !== null && !isTime(visits.fullAtUtcMs) || visits.fullAtUtcMs === null !== Object.values(visits.met).every((n) => n === 0)) return fail("visits");
 	const r = rules.heirs;
@@ -4545,6 +4600,13 @@ var migrateV29ToV30 = (rules) => (raw) => ({
 	schemaVersion: 30,
 	visits: newVisits(rules)
 });
+// src/infrastructure/migrations/v30-to-v31.ts
+/** v31: letters. Everything already done sends its letter at once. */
+var migrateV30ToV31 = (raw) => ({
+	...raw,
+	schemaVersion: 31,
+	mail: NEW_MAIL
+});
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -4575,7 +4637,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	26: migrateV26ToV27(rules),
 	27: migrateV27ToV28,
 	28: migrateV28ToV29,
-	29: migrateV29ToV30(rules)
+	29: migrateV29ToV30(rules),
+	30: migrateV30ToV31
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -4752,7 +4815,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 30,
+		currentSchemaVersion: 31,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

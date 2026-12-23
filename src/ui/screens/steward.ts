@@ -6,6 +6,7 @@ import { DECISION } from '../story-text';
 import { gameIcon, type GameIcon } from '../live/icons';
 import { ATTR, BLD, FOLK, HERO, ITEM, RES, num } from '../text';
 import { gearName } from './gear';
+import { unread } from './mail';
 import { missionsReady } from './missions';
 
 /** One thing the steward has noticed: a picture, what it is, why it matters, and where it is done. */
@@ -24,6 +25,7 @@ export function waiting(v: KingdomView): Task[] {
   for (const c of v.choices) if (c.chosen === null) add('judge', DECISION[c.id].title, 'The story needs your decision', `decide:${c.id}`);
   if (v.court.petition) add('judge', 'Justice', v.court.waiting > 1 ? `${v.court.waiting} people wait to be heard` : 'Someone waits to be heard', 'judge');
   if (missionsReady(v.missions) > 0) add('chest', 'Rewards', `${count(missionsReady(v.missions), 'gift')} to claim`, v.missions.ready > 0 || v.missions.login.ready ? 'missions' : 'missions-tab:weekly');
+  if (unread(v) > 0) add('sash', 'Letters', `${count(unread(v), 'letter')} to read`, 'mail');
   for (const x of v.sea.ships) if (x.voyage?.secondsLeft === 0) add('boat', 'A ship is home', `${HERO[x.voyage.captain]} brings news from the sea`, 'sea');
   for (const f of v.neighbors.list) {
     if (f.envoy?.secondsLeft === 0) add('boat', FOLK[f.id].name, `${HERO[f.envoy.hero]} is back with news`, `folk:${f.id}`);

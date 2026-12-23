@@ -54,6 +54,7 @@ import marketPlace from './assets/art/p-market.webp';
 import arenaPlace from './assets/art/p-arena.webp';
 import towerPlace from './assets/art/p-tower.webp';
 import stewardArt from './assets/art/steward.webp';
+import letterArt from './assets/art/letter.webp';
 import townsfolkArt from './assets/art/townsfolk.webp';
 import walkersArt from './assets/art/walkers.webp';
 import battlefield from './assets/art/battlefield.webp';
@@ -110,7 +111,7 @@ export const preloadBattle = (): void => { for (const src of [battlefield, fight
 
 /** The painted map of each chapter. */
 export const MAPS = [riverArt, strait, dilim, delta] as const;
-export { towerArt, bannerArt, battlefield as fieldArt, keyArt, townArt, walkersArt, stewardArt, townsfolkArt };
+export { towerArt, bannerArt, battlefield as fieldArt, keyArt, townArt, walkersArt, stewardArt, townsfolkArt, letterArt };
 /** Each building as it looks when small, when prosperous and when grand. */
 const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = {
   bahayHari: [bahayHari, bahayHari2, bahayHari3],

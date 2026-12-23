@@ -10,6 +10,7 @@ import type { DiplomacyRules, TradeRules } from './diplomacy';
 import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
 import type { FamilyRules } from '../court/family';
+import type { MailRules } from '../court/mail';
 import type { VisitRules } from '../court/visits';
 import type { HeirRules } from '../court/heirs';
 import type { HeirDeedRules } from '../court/heir-deeds';
@@ -42,6 +43,7 @@ export interface GameRules {
   readonly consorts: ConsortRules;
   readonly family: FamilyRules;
   readonly visits: VisitRules;
+  readonly mail: MailRules;
   readonly heirs: HeirRules;
   readonly deeds: HeirDeedRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;

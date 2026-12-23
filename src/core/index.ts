@@ -15,6 +15,7 @@ export * from './game/posts';
 export * from './game/consorts';
 export * from './game/family';
 export * from './game/visits';
+export * from './game/mail';
 export * from './game/challenge';
 export * from './game/heir-deeds';
 export * from './game/heir-title';
