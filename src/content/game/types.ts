@@ -11,6 +11,7 @@ import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
 import type { FamilyRules } from '../court/family';
 import type { MailRules } from '../court/mail';
+import type { OutfitRules } from '../heroes/outfits';
 import type { WeaponRules } from '../heroes/weapons';
 import type { VisitRules } from '../court/visits';
 import type { HeirRules } from '../court/heirs';
@@ -46,6 +47,7 @@ export interface GameRules {
   readonly visits: VisitRules;
   readonly mail: MailRules;
   readonly weapons: WeaponRules;
+  readonly outfits: OutfitRules;
   readonly heirs: HeirRules;
   readonly deeds: HeirDeedRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;

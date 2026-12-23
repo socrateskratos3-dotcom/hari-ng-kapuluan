@@ -4,7 +4,7 @@ import type { TroopRank } from '../../application';
 import { DECISION } from '../story-text';
 import type { FactionId, BattleReport, FormationId, KingdomView, MarchView, PrepView, SaveStatus, TrainQuote, TroopCounts, TroopType } from '../../application';
 import { ENDING, AT_COUNCIL, JUDGED } from '../finale-text';
-import { ART, towerArt, neighborArt, seaArt, gearArt, MAPS, painting } from '../art';
+import { ART, outfitOf, towerArt, neighborArt, seaArt, gearArt, MAPS, painting } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { gearName } from './gear';
 import { STRIKE_NAME } from '../hero-text';
@@ -23,7 +23,7 @@ export function topBar(v: KingdomView): string {
       aria-label="${RES[r.id][0]}: ${num(r.amount)} of ${num(r.cap)}">${gameIcon(r.id, 30)}<b>${compact(r.amount)}</b><i class="fill" style="width:${Math.min(100, (r.amount / r.cap) * 100).toFixed(0)}%"></i></button>`;
   }).join('');
   const lead = v.heroes.find((h) => h.leads)?.id ?? 'bagwis';
-  return `<header class="top"><div class="title"><button type="button" class="avatar" data-act="person:${lead}" aria-label="${HERO[lead]}, who leads your army"><img src="${ART[lead]}" alt=""><span class="kl">${v.kingdomLevel}</span></button>
+  return `<header class="top"><div class="title"><button type="button" class="avatar" data-act="person:${lead}" aria-label="${HERO[lead]}, who leads your army"><img src="${ART[outfitOf(lead)]}" alt=""><span class="kl">${v.kingdomLevel}</span></button>
     <div class="realm"><h1>Dalisay</h1><small>Kingdom ${v.kingdomLevel}</small></div><button type="button" class="people" data-act="people" aria-label="People: ${num(v.population)} of ${num(v.populationCap)}">
     ${icon('i-people', 18)} ${num(v.population)}</button><button type="button" class="round cog" data-act="tab:more" aria-label="More: save and settings">${gameIcon('gear', 34)}</button></div><div class="chips">${chips}</div></header>`;
 }

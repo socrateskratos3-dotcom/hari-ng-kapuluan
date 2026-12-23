@@ -1,7 +1,7 @@
 import type { ActiveSkillId, BattleReport, StrikeKind, TroopCounts, TroopType } from '../../application';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, icon, plain, troopArt } from '../components/parts';
-import { fieldArt, painting } from '../art';
+import { fieldArt, outfitOf, painting } from '../art';
 import { live } from '../live/live';
 import { HERO, captainOf, bossOf, foeOf, SKILL, STRIKE, TRP, heroAt, num } from '../text';
 import { STRIKE_NAME } from '../hero-text';
@@ -70,16 +70,16 @@ export function battleScreen(r: BattleReport, frame: Frame, speed: number): stri
       `<i class="${down.has(i) ? 'down' : ''}" style="--c:${i % DEEP};--r:${Math.floor(i / DEEP)}"></i>`).join('');
     const arrows = t === 'mamamana' && n > 0 && frame.hit !== null && frame.hit !== s ? '<u></u><u></u><u></u>' : '';
     const own = heroAt(r, s, t);
-    return `<div class="squad ${t}${n === 0 ? ' gone' : ''}${own ? ' led' : ''}${frame.troop === t && frame.by === s ? ' acts' : ''}"><span>${own ? painting(own) : troopArt(t)}<b>${num(n)}</b> ${TRP[t][0]}</span><div class="figs" aria-hidden="true">${fighters}${arrows}</div></div>`;
+    return `<div class="squad ${t}${n === 0 ? ' gone' : ''}${own ? ' led' : ''}${frame.troop === t && frame.by === s ? ' acts' : ''}"><span>${own ? painting(own, '', '', s === 'enemy') : troopArt(t)}<b>${num(n)}</b> ${TRP[t][0]}</span><div class="figs" aria-hidden="true">${fighters}${arrows}</div></div>`;
   };
   const mood = (s: Side): string => (frame.round === 0 && !frame.winner ? ' march' : frame.winner ? (frame.winner === s ? ' cheer' : ' flee')
     : frame.hit === s ? ' hit' : frame.hit ? ' strike' : '');
   const side = (s: Side): string => `<div class="side ${s}${mood(s)}${frame.cast ? ` cast ${frame.cast} ${s === frame.by ? 'caster' : 'target'}` : ''}">${TROOP_TYPES.map((t) => group(s, t)).join('')}${frame.hit === s && frame.lost > 0 ? `<strong class="loss">−${frame.lost}</strong>` : ''}</div>`;
-  if (frame.meet && boss) return `<div class="battle meet" style="--spd:${speed}">${live(`versus|${captainOf(r).art}|${boss.art}`, fieldArt, 'duel', `${captainOf(r).name} faces ${boss.name}`)}
+  if (frame.meet && boss) return `<div class="battle meet" style="--spd:${speed}">${live(`versus|${outfitOf(captainOf(r).art)}|${boss.art}`, fieldArt, 'duel', `${captainOf(r).name} faces ${boss.name}`)}
     <div class="foe-name"><small>${r.rival ? 'Rival ruler' : boss.role}</small><b>${boss.name}</b></div><strong class="versus" aria-hidden="true">VS</strong><div class="own-name"><b>${captainOf(r).name}</b><small>Dalisay</small></div>
     <p class="line" role="status">${frame.line}</p><div class="ctl">${button('Fight now', 'onward', { kind: 'primary' })}${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
   return `<div class="battle" style="--spd:${speed}"><div class="vs"><div><b class="lead">${painting(captainOf(r).art)}<span>Dalisay<small>${captainOf(r).name}</small></span></b>${bar(frame.hp.player, 'Your strength')}<small>${num(troopTotal(frame.troops.player))} troops</small></div>
-    <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b class="lead">${boss ? `<span>${boss.name}<small>${boss.role}</small></span>${painting(boss.art)}` : foeOf(r).foe}</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${num(troopTotal(frame.troops.enemy))} troops</small></div></div>
-    <div class="field">${live('field', fieldArt, 'ground')}${side('player')}${side('enemy')}${frame.skill ? `<div class="banner ${frame.cast ?? ''}" data-key="${frame.by}${frame.troop ?? ''}">${painting((frame.troop && heroAt(r, frame.by, frame.troop)) || (frame.by === 'enemy' && boss ? boss.art : captainOf(r).art))}<b>${frame.skill}</b></div>` : ''}</div>
+    <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b class="lead">${boss ? `<span>${boss.name}<small>${boss.role}</small></span>${painting(boss.art, '', '', true)}` : foeOf(r).foe}</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${num(troopTotal(frame.troops.enemy))} troops</small></div></div>
+    <div class="field">${live('field', fieldArt, 'ground')}${side('player')}${side('enemy')}${frame.skill ? `<div class="banner ${frame.cast ?? ''}" data-key="${frame.by}${frame.troop ?? ''}">${painting((frame.troop && heroAt(r, frame.by, frame.troop)) || (frame.by === 'enemy' && boss ? boss.art : captainOf(r).art), '', '', frame.by === 'enemy')}<b>${frame.skill}</b></div>` : ''}</div>
     <p class="line" role="status">${frame.line}</p><div class="ctl"><div class="speeds" role="group" aria-label="Speed">${[1, 2, 4].map((x) => `<button type="button" data-act="speed:${x}" aria-pressed="${x === speed}">${x}×</button>`).join('')}</div>${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
 }

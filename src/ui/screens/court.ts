@@ -3,9 +3,10 @@ import { ENDING } from '../finale-text';
 import type { ChoiceId } from '../../application';
 import { DECISION } from '../story-text';
 import type { ConsortId, Cost, HeroId, JudgmentOption, KingdomView, Parting, ResourceId, Scene, SkillSlot, SkillView, Verdict } from '../../application';
+import { outfitBadge } from './outfit';
 import { gearPlaces } from './gear';
 import { weaponBadge, weaponPanel } from './weapon';
-import { heirPerson, ART, painting, petitionerFace } from '../art';
+import { heirPerson, ART, outfitOf, painting, petitionerFace } from '../art';
 import { gameIcon, type GameIcon } from '../live/icons';
 import { live } from '../live/live';
 import { cutout } from '../live/scenes';
@@ -43,8 +44,8 @@ export function courtScreen(v: KingdomView, online = false): string {
   const f = v.festival;
   const pista = f.open ? `<button type="button" class="pista" data-act="pista">${bannerPicture()}<b>Pista ng Ani</b><small>${f.earned >= f.decreeAt && !f.decree ? 'Your decree is ready' : `${num(f.marks)} marks`}</small></button>` : v.banner.hung ? `<button type="button" class="pista quiet" data-act="pista" aria-label="Harvest banner">${bannerPicture()}</button>` : '';
   const person = (id: PersonId, name: string, about: string, side: string, bubble = ''): string =>
-    `<button type="button" class="stand ${side}" data-act="person:${id}">${cutout(isConsort(id) ? looks(v, id) : id)}${bubble ? `<span class="bubble">${bubble}</span>` : ''}<span class="plate"><b>${name}</b><small>${about}</small></span></button>`;
-  return `<div class="court${g ? ' led' : ''}${next >= 0 && h.arrived ? ' trio' : ''}">${live(h.arrived ? `court|${lead}|${looks(v, her)}${next >= 0 ? `|${heirPerson(next)}` : ''}` : `court|${lead}`, ART.throneRoom, 'hall')}
+    `<button type="button" class="stand ${side}" data-act="person:${id}">${cutout(isConsort(id) ? looks(v, id) : outfitOf(id))}${bubble ? `<span class="bubble">${bubble}</span>` : ''}<span class="plate"><b>${name}</b><small>${about}</small></span></button>`;
+  return `<div class="court${g ? ' led' : ''}${next >= 0 && h.arrived ? ' trio' : ''}">${live(h.arrived ? `court|${outfitOf(lead)}|${looks(v, her)}${next >= 0 ? `|${heirPerson(next)}` : ''}` : `court|${outfitOf(lead)}`, ART.throneRoom, 'hall')}
     <div class="throne"><h2 class="sr">Throne room</h2>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}${pista}${asker}</div>
     ${next >= 0 && h.arrived ? `<button type="button" class="next-ruler" data-act="heir:${next}"><b>${v.heirs[next]!.name}</b><small>Your successor</small></button>` : ''}
     <div class="stands${h.arrived ? '' : ' one'}">${person(lead, HERO[lead], 'Leads your army', 'left')}${h.arrived ? person(her, CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : trustWord(h), 'right', speaks ? 'May I speak with you?' : v.moment?.waitSeconds === 0 && v.moment.her === her ? 'Come home a while. You must see this.' : '') : ''}</div>
@@ -87,7 +88,7 @@ export function personSheet(v: KingdomView, id: PersonId, tab?: HeroTab): [strin
   const duty = h.leads ? 'Commands your army' : h.squad ? `Leads your ${TRP[h.squad][0]}` : h.busy ? 'Has a duty' : h.joined ? 'Free' : '';
   const act = !h.joined ? h.joinsAfterStage === null ? `${button('Call heroes', 'summons', { kind: 'primary', wide: true })}${v.neighbors.list.some((f) => f.guest?.hero === id) ? note('info', `Allies of your kingdom can also send ${HERO[id]} as a guest.`) : ''}` : note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`)
     : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { wide: true, off: h.busy });
-  return [HERO[id], `<div class="hero-stage">${showcase(id, h.rarity, story.alt)}${turn(-1)}${turn(1)}${weaponBadge(h)}<div class="hero-plate"><b>${h.joined ? `Level ${h.level}` : RARITY[h.rarity][0]}</b>${h.joined ? `<span class="stars" role="img" aria-label="${h.star} of ${h.maxStar} stars">${'★'.repeat(h.star)}<i>${'★'.repeat(h.maxStar - h.star)}</i></span>` : ''}<small>${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}${duty ? ` · ${duty}` : ''}</small></div></div>
+  return [HERO[id], `<div class="hero-stage">${showcase(id, h.rarity, story.alt)}${turn(-1)}${turn(1)}${outfitBadge(h)}${weaponBadge(h)}<div class="hero-plate"><b>${h.joined ? `Level ${h.level}` : RARITY[h.rarity][0]}</b>${h.joined ? `<span class="stars" role="img" aria-label="${h.star} of ${h.maxStar} stars">${'★'.repeat(h.star)}<i>${'★'.repeat(h.maxStar - h.star)}</i></span>` : ''}<small>${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}${duty ? ` · ${duty}` : ''}</small></div></div>
     <div class="hero-tabs" role="group" aria-label="Pages">${tabs.map((t) => `<button type="button" data-act="hero-tab:${t}" aria-pressed="${t === now}">${HERO_TABS[t]}</button>`).join('')}</div>
     <div class="hero-page" data-key="${now}">${page}</div>${act}
     ${h.joined && h.busy ? `<p class="sub">${HERO[id]} ${h.sails ? 'is at sea and cannot go to battle until the ship is home.' : h.envoyTo ? 'is on an envoy journey and cannot go to battle until it is over.' : 'has a duty at court and cannot go to battle until called back.'}</p>` : ''}`];

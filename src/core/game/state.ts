@@ -10,6 +10,7 @@ import { newMissions, type MissionsState } from './missions';
 import { NEW_LOGIN, NEW_WEEK, type LoginState, type WeekState } from './week';
 import type { ItemId } from '../../content/game/missions';
 import { NEW_MAIL, type MailState } from './mail';
+import type { Outfits } from './outfit';
 import { noWeapons, type Weapons } from './weapon';
 import { newVisits, type VisitState } from './visits';
 import { FIRST_SKILLS } from './hero-skill';
@@ -65,6 +66,7 @@ export interface GameState {
   readonly visits: VisitState;
   readonly mail: MailState;
   readonly weapons: Weapons;
+  readonly outfits: Outfits;
   readonly challenge: ChallengeState;
   readonly festival: FestivalState;
   readonly banner: BannerState;
@@ -211,7 +213,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     choices: { rations: null, aid: null }, ending: null,
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, visits: newVisits(rules), mail: NEW_MAIL, weapons: noWeapons(rules), challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], successor: null, border: 0, leader: rules.heroes.firstLeader, squads: NO_SQUADS, summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, visits: newVisits(rules), mail: NEW_MAIL, weapons: noWeapons(rules), outfits: {}, challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], successor: null, border: 0, leader: rules.heroes.firstLeader, squads: NO_SQUADS, summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
     heroSkills: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])) as GameState['heroSkills'],
     heroStars: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])) as Record<HeroId, number>,
     heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,

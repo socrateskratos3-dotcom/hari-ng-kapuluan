@@ -59,6 +59,8 @@ export function ideas(v: KingdomView): Task[] {
   if (aral > 0 && learn) add('hero', `Teach ${HERO[learn.id]}`, `You have ${num(aral)} Aral to read`, `person:${learn.id}`);
   const smith = mine.filter((h) => h.weapon.next && !h.weapon.next.refusal).sort((a, b) => Number(b.leads) - Number(a.leads) || Number(b.squad !== null) - Number(a.squad !== null))[0];
   if (smith) add('gear', WEAPON[smith.id][0], `${smith.weapon.level > 0 ? 'Make stronger' : 'Forge'} the weapon of ${HERO[smith.id]}`, `weapon:${smith.id}`);
+  const dress = mine.find((h) => h.outfit?.earned && !h.outfit.tried);
+  if (dress) add('sash', 'A new outfit', `${HERO[dress.id]} has earned one`, `outfits:${dress.id}`);
   const bare = v.gear.items.find((i) => i.hero === null && mine.some((h) => (h.leads || h.squad !== null) && !v.gear.items.some((x) => x.hero === h.id && x.slot === i.slot)));
   if (bare) add('gear', gearName(bare), 'Nobody wears it yet', `item:${bare.id}`);
   if (v.posts.used < v.posts.seats && mine.some((h) => !h.busy)) add('sash', 'Court posts', `${count(v.posts.seats - v.posts.used, 'seat is', 'seats are')} empty`, 'posts');

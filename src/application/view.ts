@@ -6,6 +6,7 @@ import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
 import type { DateId, GiftId, MomentOption, Taste } from '../content/court/family';
+import type { OutfitNeed } from '../content/heroes/outfits';
 import type { LetterId, Writer } from '../content/court/mail';
 import type { TownId } from '../content/court/visits';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
@@ -22,7 +23,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -65,7 +66,7 @@ export interface KingdomView {
   readonly population: number; readonly populationCap: number; readonly starving: boolean;
   readonly offlineHours: number;
   readonly buildings: readonly BuildingView[];
-  readonly heroes: readonly { readonly weapon: WeaponView; readonly id: HeroId; readonly heroClass: HeroClass; readonly rarity: HeroRarity; readonly signature: { readonly kind: SignatureKind; readonly value: number } | null; readonly joined: boolean;
+  readonly heroes: readonly { readonly weapon: WeaponView; /** The second outfit; null = none yet. */ readonly outfit: (OutfitProgress & { readonly need: number; readonly earns: OutfitNeed; readonly worn: boolean; readonly tried: boolean }) | null; readonly id: HeroId; readonly heroClass: HeroClass; readonly rarity: HeroRarity; readonly signature: { readonly kind: SignatureKind; readonly value: number } | null; readonly joined: boolean;
     /** null = only by summoning. */
     readonly joinsAfterStage: number | null; readonly post: GameBuildingId | null;
     /** Index of the heir this hero teaches. */
@@ -285,7 +286,7 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId): [Effect
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
-function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'weapon' | 'attributes' | 'skill' | 'strike' | 'command' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
+function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'weapon' | 'outfit' | 'attributes' | 'skill' | 'strike' | 'command' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
   const { attributes } = commanderFor(rules, d, id);
   const h = rules.heroes;
   const { heroClass, rarity } = h.roster[id];
@@ -304,9 +305,12 @@ function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomVie
   const p = show('passive', rules.battle.passiveSkills[passive].base);
   const { strike } = h.roster[id];
   const own = (l: number): number => Math.min(rules.battle.squads.strikeMax, show('active', rules.battle.squads.strikes[strike]).effect * weaponStrike(rules, l));
+  const o = outfitProgress(rules, d, id);
+  const earns = rules.outfits[id];
   const w = d.weapons[id];
   const cost = weaponCost(rules, d, id);
   return {
+    outfit: o && earns ? { ...o, earns, worn: d.outfits[id] === true, tried: d.outfits[id] !== undefined } : null,
     weapon: { level: w, max: rules.weapons.metal.length, attributes: h.primary[heroClass], bonus: w * rules.weapons.attribute, strike: rules.weapons.strike * w, effect: own(w),
       next: cost ? { bonus: (w + 1) * rules.weapons.attribute, effect: own(w + 1), cost, refusal: checkWeapon(rules, d, id) ?? null } : null },
     strike: { kind: strike, effect: own(w) },

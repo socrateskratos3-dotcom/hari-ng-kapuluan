@@ -814,6 +814,34 @@ var MAIL_RULES = {
 		islands: from("masinop", { stage: 20 }, { panawagan: 2 })
 	}
 };
+// src/content/heroes/outfits.ts
+/** PROVISIONAL - NOT CANON: who has a second outfit, and how it is earned. It changes the picture only, never strength. */
+var OUTFIT_RULES = {
+	bagwis: {
+		kind: "level",
+		value: 20
+	},
+	lapuLapu: {
+		kind: "weapon",
+		value: 3
+	},
+	marikit: {
+		kind: "friends",
+		value: 3
+	},
+	habagat: {
+		kind: "stage",
+		value: 10
+	},
+	gabriela: {
+		kind: "hard",
+		value: 3
+	},
+	labaw: {
+		kind: "floor",
+		value: 20
+	}
+};
 // src/content/heroes/weapons.ts
 /** PROVISIONAL - NOT CANON: every number. A weapon cannot be of a higher level than the Pandayan. */
 var WEAPON_RULES = {
@@ -2752,6 +2780,7 @@ var GAME_RULES = {
 	visits: VISIT_RULES,
 	mail: MAIL_RULES,
 	weapons: WEAPON_RULES,
+	outfits: OUTFIT_RULES,
 	heirs: HEIR_RULES,
 	deeds: HEIR_DEEDS,
 	buildings: {
@@ -3848,6 +3877,7 @@ function createInitialGameState(rules, economy, battleSeed) {
 		visits: newVisits(rules),
 		mail: NEW_MAIL,
 		weapons: noWeapons(rules),
+		outfits: {},
 		challenge: newChallenge(rules),
 		festival: NEW_FESTIVAL,
 		banner: NO_BANNER,
@@ -4055,7 +4085,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 32) fail("unexpected schemaVersion");
+	if (schemaVersion !== 33) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -4078,7 +4108,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, weapons, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, weapons, outfits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -4147,6 +4177,7 @@ function parseGame(raw, rules, economy, fail) {
 	].includes(i.minor) && i.minor !== e.slots[i.slot] && (i.hero === null || typeof i.hero === "string" && Object.hasOwn(rules.heroes.roster, i.hero) && heroJoined(rules.heroes, g, i.hero)))) return fail("gear");
 	const heroes = Object.keys(rules.heroes.roster);
 	if (!isRec(weapons) || Object.keys(weapons).length !== heroes.length || !heroes.every((id) => isCount(weapons[id]) && weapons[id] <= rules.weapons.metal.length && (weapons[id] === 0 || heroJoined(rules.heroes, g, id)))) return fail("weapons");
+	if (!isRec(outfits) || !Object.entries(outfits).every(([id, on]) => typeof on === "boolean" && Object.hasOwn(rules.outfits, id) && heroJoined(rules.heroes, g, id))) return fail("outfits");
 	const wornAt = g.gear.items.filter((i) => i.hero !== null).map((i) => `${i.hero} ${i.slot}`);
 	if (new Set(wornAt).size !== wornAt.length || new Set(g.gear.items.map((i) => i.id)).size !== g.gear.items.length) return fail("gear");
 	const { pool, perDay, chests, pointsEach } = rules.missions;
@@ -4663,6 +4694,13 @@ var migrateV31ToV32 = (rules) => (raw) => ({
 	},
 	weapons: noWeapons(rules)
 });
+// src/infrastructure/migrations/v32-to-v33.ts
+/** v33: heroes can earn a second outfit. Nobody wears one yet. */
+var migrateV32ToV33 = (raw) => ({
+	...raw,
+	schemaVersion: 33,
+	outfits: {}
+});
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -4695,7 +4733,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	28: migrateV28ToV29,
 	29: migrateV29ToV30(rules),
 	30: migrateV30ToV31,
-	31: migrateV31ToV32(rules)
+	31: migrateV31ToV32(rules),
+	32: migrateV32ToV33
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -4872,7 +4911,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 32,
+		currentSchemaVersion: 33,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

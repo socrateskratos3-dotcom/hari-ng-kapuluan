@@ -55,6 +55,12 @@ import arenaPlace from './assets/art/p-arena.webp';
 import towerPlace from './assets/art/p-tower.webp';
 import stewardArt from './assets/art/steward.webp';
 import weaponSheet from './assets/art/weapons.webp';
+import bagwisAlt from './assets/art/bagwis-alt.webp';
+import lapuLapuAlt from './assets/art/lapu-lapu-alt.webp';
+import marikitAlt from './assets/art/marikit-alt.webp';
+import habagatAlt from './assets/art/habagat-alt.webp';
+import gabrielaAlt from './assets/art/gabriela-alt.webp';
+import labawAlt from './assets/art/labaw-alt.webp';
 import letterArt from './assets/art/letter.webp';
 import townsfolkArt from './assets/art/townsfolk.webp';
 import walkersArt from './assets/art/walkers.webp';
@@ -100,12 +106,22 @@ import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Places for an evening out. */
 export const DATE_ART = { river: dateRiver, market: dateMarket, dance: dateDance } as const;
 export const TROOP_ART = { bantay, talim, mamamana, sagwan } as const;
 /** A painted portrait, cropped by CSS around the face. `alt` is empty where the name is written beside it. */
-export const painting = (id: keyof typeof ART, cls = '', alt = ''): string => `<img class="paint ${cls}" src="${ART[id]}" alt="${alt}" decoding="async">`;
+type Picture = keyof typeof ART;
+type Dressed = Extract<Picture, `${string}Alt`> extends `${infer H}Alt` ? H : never;
+export const hasSecond = (id: string): id is Dressed => Object.hasOwn(ART, `${id}Alt`);
+/** A hero's everyday picture, or the one in the second outfit. */
+export const dressPicture = (id: Dressed, second: boolean): string => ART[second ? (`${id}Alt` as const) : id];
+/** The player's heroes who wear their second outfit now. Set before each drawing, so that every screen shows the same clothes. */
+let wardrobe: ReadonlySet<string> = new Set();
+export const dressUp = (ids: readonly string[]): void => { wardrobe = new Set(ids); };
+export const outfitOf = <T extends Picture>(id: T): T | `${Dressed}Alt` => (wardrobe.has(id) && hasSecond(id) ? `${id}Alt` : id);
+/** `theirs` = the hero of another player, whose clothes are not known here. */
+export const painting = (id: Picture, cls = '', alt = '', theirs = false): string => `<img class="paint ${cls}" src="${ART[theirs ? id : outfitOf(id)]}" alt="${alt}" decoding="async">`;
 
 /** Fetches the battle pictures (used by the stylesheet) before the first battle starts. */
 export const preloadBattle = (): void => { for (const src of [battlefield, fighters]) new Image().src = src; };

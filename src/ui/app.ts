@@ -16,7 +16,7 @@ import {
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
-import { preloadBattle } from './art';
+import { dressUp, preloadBattle } from './art';
 import { missionsSheet, type MissionTab } from './screens/missions';
 import { calledSheet, summonSheet } from './screens/summon';
 import { plain, button, icon, note } from './components/parts';
@@ -39,6 +39,8 @@ import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
 import type { LetterId, TownId } from '../application';
+import { outfitSheet } from './screens/outfit';
+import { OUTFIT } from './outfit-text';
 import { forged } from './screens/weapon';
 import { letterSheet, mailSheet } from './screens/mail';
 import { townSheet, visitSheet, visitedSheet, type Visited } from './screens/visits';
@@ -59,7 +61,7 @@ type Layer =
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
   | { readonly kind: 'heir' | 'journeys' | 'homecoming' | 'border'; readonly index: number } | { readonly kind: 'told'; readonly index: number; readonly home: Homecoming } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
-  | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited }
+  | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
@@ -348,6 +350,14 @@ export class App {
       case 'craft': {
         const r = this.game.craft(a as GearSlot, b as GearRarity);
         if (this.did(r, r.ok ? `${gearName(r.item)} is ready` : undefined) && r.ok) this.open({ kind: 'item', item: r.item.id });
+        break;
+      }
+      case 'outfits': this.open({ kind: 'outfits', id: a as HeroId }); break;
+      case 'outfit': {
+        const first = this.game.document.outfits[a as HeroId] === undefined;
+        if (!this.did(this.game.wearOutfit(a as HeroId, b === '1'))) break;
+        this.layers.pop();
+        if (first) celebrate(this.root, 'sash', OUTFIT[a as HeroId]?.name ?? '', 'A new outfit');
         break;
       }
       case 'weapon': this.open({ kind: 'person', id: a as HeroId, tab: 'gear' }); break;
@@ -820,6 +830,7 @@ export class App {
     if (this.stopped) return;
     const { game } = this;
     const v = kingdomView(game.rules, game.document);
+    dressUp(v.heroes.filter((h) => h.outfit?.worn).map((h) => h.id));
     const screen = [...this.layers].reverse().find((l) => SCREENS.includes(l.kind))?.kind;
     const top = this.top();
     let body: string;
@@ -890,6 +901,7 @@ export class App {
     else if (top?.kind === 'dates') sheet = datesSheet(v, top.id);
     else if (top?.kind === 'date') sheet = dateSheet(v, top.id, top.place, top.evening);
     else if (top?.kind === 'gifts') sheet = giftsSheet(v, top.id);
+    else if (top?.kind === 'outfits') sheet = outfitSheet(v, top.id);
     else if (top?.kind === 'mail') sheet = mailSheet(v, this.arena);
     else if (top?.kind === 'letter') sheet = letterSheet(v, top.id);
     else if (top?.kind === 'town') sheet = townSheet(v);
