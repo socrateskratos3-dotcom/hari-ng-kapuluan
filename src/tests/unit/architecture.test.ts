@@ -65,3 +65,12 @@ it('each button action of the app is handled in one place', () => {
   expect(names.length).toBeGreaterThan(50);
   expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
 });
+
+it('every button that leads to a main screen names one that exists', () => {
+  const app = readFileSync(join(SRC, 'ui/app.ts'), 'utf8');
+  const tabs = [...(/type Tab = ([^;]+);/.exec(app)?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+  expect(tabs).toContain('kingdom');
+  const used = files(join(SRC, 'ui')).flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/['"`]tab:([a-z]+)/g)].map((m) => m[1]));
+  expect(used.length).toBeGreaterThan(5);
+  expect(used.filter((t) => !tabs.includes(t))).toEqual([]);
+});

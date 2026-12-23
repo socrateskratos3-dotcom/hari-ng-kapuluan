@@ -14,7 +14,7 @@ const PLACE: Record<GameBuildingId, Spot> = {
 };
 /** The other parts of the game, on the plots between the buildings. */
 const DOORS = [
-  { act: 'tab:family', name: 'Family house', art: PLACE_ART.family, spot: [35, 27.5, 10.5] },
+  { act: 'tab:consorts', name: 'Family house', art: PLACE_ART.family, spot: [35, 27.5, 10.5] },
   { act: 'tab:heroes', name: 'Heroes’ hall', art: PLACE_ART.heroes, spot: [65.3, 27.5, 11] },
   { act: 'neighbors', name: 'Market', art: PLACE_ART.market, spot: [76, 57, 13] },
   { act: 'arena', name: 'Arena', art: PLACE_ART.arena, spot: [41, 80, 14] },
