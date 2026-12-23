@@ -16,13 +16,17 @@ type Counts = Record<TroopType, number>;
 const zero = (): Counts => ({ bantay: 0, talim: 0, mamamana: 0, sagwan: 0 });
 const copy = (c: TroopCounts): Counts => ({ ...c });
 
-export function commanderAttack(rules: BattleRules, s: SideSetup): number {
+export function commanderAttack(rules: BattleRules, s: SideSetup, t?: TroopType): number {
   let sum = s.commander.lakas + s.commander.liksi;
+  const own = t && s.squads?.[t]?.attributes;
+  if (own) sum += rules.squads.weight * (own.lakas + own.liksi);
   for (const l of s.lieutenants) sum += rules.lieutenantWeight * (l.lakas + l.liksi);
   return 1 + rules.commanderCoefficient * sum;
 }
-export function commanderDefense(rules: BattleRules, s: SideSetup): number {
+export function commanderDefense(rules: BattleRules, s: SideSetup, t?: TroopType): number {
   let sum = s.commander.tatag + s.commander.talino;
+  const own = t && s.squads?.[t]?.attributes;
+  if (own) sum += rules.squads.weight * (own.tatag + own.talino);
   for (const l of s.lieutenants) sum += rules.lieutenantWeight * (l.tatag + l.talino);
   return 1 + rules.commanderCoefficient * sum;
 }
@@ -44,6 +48,12 @@ function passiveSum(rules: BattleRules, s: SideSetup, t: TroopType, stat: 'atk' 
     const w = p.holder === 'lieutenant' ? rules.lieutenantPassiveWeight : 1;
     sum += w * skillEffect(d.base, p.rarityScale, p.level, rules.skillLevelGrowth);
   }
+  for (const g of TROOP_TYPES) {
+    const p = s.squads?.[g]?.passive;
+    const d = p && rules.passiveSkills[p.id];
+    if (!p || !d || s.troops[g] === 0 || d.stat !== stat || (d.troop !== 'all' && d.troop !== t)) continue;
+    sum += (d.troop === g ? rules.squads.passiveOwn : rules.squads.passive) * skillEffect(d.base, p.rarityScale, p.level, rules.skillLevelGrowth);
+  }
   return sum;
 }
 
@@ -59,7 +69,8 @@ function formation(rules: BattleRules, s: SideSetup, stat: 'atk' | 'def'): numbe
   return 1 + (d > 0 ? d * (1 + commandEffect(rules, s, 'formation')) : d);
 }
 
-interface Active { atkBuff: number; defBuff: number; atkDebuff: number; defDebuff: number }
+interface Active { atkBuff: number; defBuff: number; atkDebuff: number; defDebuff: number; /** Special skills that help one kind of troops. */ charge: Counts; guard: Counts }
+const calm = (): Active => ({ atkBuff: 0, defBuff: 0, atkDebuff: 0, defDebuff: 0, charge: zero(), guard: zero() });
 function hpUnit(rules: BattleRules, s: SideSetup, t: TroopType): number {
   return rules.troopStats[t].hp * (s.quality?.[t] ?? 1) * s.strength * (1 + (s.hpBonus ?? 0)) * (1 + passiveSum(rules, s, t, 'hp'));
 }
@@ -83,7 +94,6 @@ function baseDamage(
 ): number {
   const defTotal = total(defN);
   if (defTotal === 0) return 0;
-  const cmdAtk = commanderAttack(rules, atk);
   const form = formation(rules, atk, 'atk');
   const lead = 1 + commandEffect(rules, atk, 'atk');
   const mor = morale(rules, atk);
@@ -91,20 +101,19 @@ function baseDamage(
   for (const g of TROOP_TYPES) {
     if (atkN[g] === 0) continue;
     const st = rules.troopStats[g];
-    const mod = cmdAtk * form * lead * (1 + passiveSum(rules, atk, g, 'atk')) * (1 + atkFx.atkBuff) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
+    const mod = commanderAttack(rules, atk, g) * form * lead * (1 + passiveSum(rules, atk, g, 'atk')) * (1 + atkFx.atkBuff) * (1 + atkFx.charge[g]) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
     const raw = atkN[g] * st.atk * (atk.quality?.[g] ?? 1) * atk.strength * mod;
     let adv = 0;
     for (const h of TROOP_TYPES) adv += (defN[h] / defTotal) * matchup(rules, g, h);
     sum += raw * adv;
   }
   // Defender average DEF
-  const cmdDef = commanderDefense(rules, def);
   const dform = formation(rules, def, 'def');
   const dmor = morale(rules, def);
   let dsum = 0;
   for (const h of TROOP_TYPES) {
     if (defN[h] === 0) continue;
-    const dmod = cmdDef * dform * (1 + passiveSum(rules, def, h, 'def')) * (1 + defFx.defBuff) * (1 - atkFx.defDebuff) * dmor;
+    const dmod = commanderDefense(rules, def, h) * dform * (1 + passiveSum(rules, def, h, 'def')) * (1 + defFx.defBuff) * (1 - atkFx.defDebuff) * dmor;
     dsum += defN[h] * rules.troopStats[h].def * (def.quality?.[h] ?? 1) * def.strength * dmod;
   }
   const defAvg = dsum / defTotal;
@@ -113,7 +122,7 @@ function baseDamage(
 
 /** Applies damage across target groups by HP-pool share; fractional damage is carried per group (SYS §16 step 5). */
 function applyDamage(
-  rules: BattleRules, target: SideSetup, n: Counts, carry: Counts, damage: number,
+  rules: BattleRules, target: SideSetup, n: Counts, carry: Counts, damage: number, guard: Counts,
 ): Counts {
   const pool = poolOf(rules, target, n);
   const losses = zero();
@@ -121,7 +130,7 @@ function applyDamage(
   for (const t of TROOP_TYPES) {
     if (n[t] === 0) continue;
     const unit = hpUnit(rules, target, t);
-    carry[t] += (damage * (n[t] * unit)) / pool;
+    carry[t] += (damage * (n[t] * unit) * (1 - guard[t])) / pool;
     const l = Math.min(n[t], Math.floor(carry[t] / unit + 1e-9));
     losses[t] = l;
     carry[t] -= l * unit;
@@ -161,8 +170,7 @@ export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: nu
   let rounds = 0;
   let reason: EndReason = 'round_limit';
   const fx: Record<Side, Active> = {
-    player: { atkBuff: 0, defBuff: 0, atkDebuff: 0, defDebuff: 0 },
-    enemy: { atkBuff: 0, defBuff: 0, atkDebuff: 0, defDebuff: 0 },
+    player: calm(), enemy: calm(),
   };
   const lasting: Record<Side, { round: number; atk: number; def: number; datk: number; ddef: number }[]> = { player: [], enemy: [] };
 
@@ -185,15 +193,28 @@ export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: nu
     }
     // Effects on `side` this round: own buffs from lasting[side]; debuffs it inflicts on the other side.
     for (const side of ['player', 'enemy'] as const) {
-      const f = fx[side]; f.atkBuff = 0; f.defBuff = 0; f.atkDebuff = 0; f.defDebuff = 0;
+      const f = (fx[side] = calm());
       for (const e of lasting[side]) if (e.round === round) { f.atkBuff += e.atk; f.defBuff += e.def; f.atkDebuff += e.datk; f.defDebuff += e.ddef; }
+      for (const t of TROOP_TYPES) {
+        const k = sides[side].squads?.[t]?.strike;
+        const first = rules.squads.rounds[t];
+        if (!k || n[side][t] === 0 || round < first || (round - first) % rules.squads.every !== 0) continue;
+        const eff = Math.min(rules.squads.strikeMax, skillEffect(rules.squads.strikes[k.kind], k.rarityScale, k.level, rules.skillLevelGrowth));
+        if (k.kind === 'charge') f.charge[t] = eff;
+        else if (k.kind === 'guard') f.guard[t] = eff;
+        else if (k.kind === 'break') f.defDebuff += eff;
+        else f.atkDebuff += eff;
+        events.push({ type: 'strike', round, side, troop: t, kind: k.kind, effect: eff });
+      }
+      f.atkDebuff = Math.min(rules.squads.strikeMax, f.atkDebuff);
+      f.defDebuff = Math.min(rules.squads.strikeMax, f.defDebuff);
     }
     // atkDebuff/defDebuff stored on the inflicting side; baseDamage reads them from the defender's perspective.
     const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy) * pRoll * opening('player', round);
     const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player) * eRoll * opening('enemy', round);
     // simultaneous: both computed from start-of-round state
-    const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP);
-    const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE);
+    const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP, fx.enemy.guard);
+    const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE, fx.player.guard);
     events.push({ type: 'attack', round, side: 'player', damage: dmgP, losses: lossE, targetRemaining: copy(n.enemy), targetHpPct: hp('enemy') });
     events.push({ type: 'attack', round, side: 'enemy', damage: dmgE, losses: lossP, targetRemaining: copy(n.player), targetHpPct: hp('player') });
     events.push({ type: 'round_end', round, player: snap(rules, sides.player, n.player, startPool.player), enemy: snap(rules, sides.enemy, n.enemy, startPool.enemy) });

@@ -3,7 +3,7 @@ import { parseSaveDocument, type SaveDocument } from '../../application/save-doc
 import { kingdomView, sailQuote } from '../../application/view';
 import type { DestinationId, ShipKind } from '../../content/game/sea';
 import {
-  appoint, buildShip, checkBattle, commanderFor, heroBusy, lieutenantsReady, playerSide, repairShip, seasonAt, seasonEndsAt, setLeader, setSail, voyageChance, voyageSlots, welcomeShip, type Outcome, type Ship,
+  NO_SQUADS, appoint, buildShip, checkBattle, commanderFor, heroBusy, squadsReady, playerSide, repairShip, seasonAt, seasonEndsAt, setLeader, setSail, voyageChance, voyageSlots, welcomeShip, type Outcome, type Ship,
 } from '../../core/index';
 import { G, T0, army, fresh, harness, levels, rich, upgrade, withTroops, won } from '../fixtures/game';
 
@@ -87,10 +87,10 @@ describe('setting sail', () => {
     expect(code(repairShip(G, away, 1))).toBe('NO_SHIP');
   });
   it('keeps the captain from every other duty until the ship is welcomed', () => {
-    const away = must(setSail(G, { ...withTroops(s, army(50)), lieutenants: ['habagat'] }, 1, 'coast', 'habagat', T0)).state;
+    const away = must(setSail(G, { ...withTroops(s, army(50)), squads: { ...NO_SQUADS, bantay: 'habagat' as const } }, 1, 'coast', 'habagat', T0)).state;
     expect(heroBusy(away, 'habagat')).toBe(true);
-    expect(lieutenantsReady(away)).toEqual([]);
-    expect(playerSide(G, away, { stage: 1, troops: army(50), formation: 'hanay' }, T0).lieutenants).toEqual([]);
+    expect(squadsReady(away, army(50))).toEqual(NO_SQUADS);
+    expect(playerSide(G, away, { stage: 1, troops: army(50), formation: 'hanay' }, T0).squads).toEqual({});
     expect(code(setLeader(G, away, 'habagat'))).toBe('HERO_BUSY');
     expect(code(appoint(G, away, 'pantalan', 'habagat', T0))).toBe('HERO_BUSY');
     const led = must(setSail(G, withTroops(s, army(50)), 1, 'coast', 'bagwis', T0)).state;

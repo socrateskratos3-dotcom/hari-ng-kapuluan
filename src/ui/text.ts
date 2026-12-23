@@ -1,4 +1,4 @@
-import type { BattleReport, FactionId, Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType } from '../application';
+import type { BattleReport, FactionId, Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType, StrikeKind } from '../application';
 
 /** Bible §6: invented peoples, each inspired by a real culture group. */
 export const FOLK: Record<FactionId, { readonly name: string; readonly short: string; readonly about: string; readonly roots: string }> = {
@@ -48,6 +48,13 @@ export const SKILL: Record<ActiveSkillId, readonly [name: string, effect: (pct: 
   tuso: ['Tuso', (n) => `enemy attacks are ${n}% weaker`, 'springs a trick. The enemy attacks weaken.'],
   daluyong: ['Daluyong', (n) => `enemy defense is ${n}% lower`, 'strikes like a wave. The enemy guard breaks.'],
   hasik: ['Hasik', (n) => `your army defends ${n}% better`, 'raises the defenses. Your army stands firm.'],
+};
+/** The special skill of a hero in front of one kind of troops: effect, and what is said when it happens. */
+export const STRIKE: Record<StrikeKind, readonly [name: string, effect: (pct: number, troops: string) => string, call: (troops: string) => string]> = {
+  charge: ['Charge', (n, t) => `${t} attack ${n}% harder`, (t) => `${t} strike with all their strength.`],
+  guard: ['Guard', (n, t) => `${t} take ${n}% less damage`, (t) => `${t} hold their ground.`],
+  break: ['Break', (n) => `enemy defense is ${n}% lower`, () => 'The enemy guard opens.'],
+  daze: ['Daze', (n) => `enemy attacks are ${n}% weaker`, () => 'The enemy hesitates.'],
 };
 export const PASSIVE: Record<PassiveSkillId, readonly [name: string, effect: (pct: number) => string]> = {
   tapang: ['Tapang', (n) => `your Talim attack ${n}% harder`],
@@ -125,7 +132,7 @@ export function refusalText(r: Refusal): string {
     case 'HEIR_RESTS': return 'This heir has fought today and needs rest.';
     case 'NEEDS_TITLE': return `A successor needs a title first. It takes ${r.amount} respect.`;
     case 'HERO_BUSY': return 'That hero already has another duty.';
-    case 'LIEUTENANTS_FULL': return `Your army can have ${r.amount} lieutenants.`;
+    case 'SQUADS_FULL': return r.amount ? `Raise Bahay-Hari to level ${r.amount} to let one more hero lead troops.` : 'Every place is filled.';
     case 'SWEEP_LOCKED': return 'Win this stage with three stars to sweep it.';
     case 'NO_ATTEMPTS': return 'No repeat rewards left today.';
     case 'NOT_ENOUGH_TOKENS': return 'You do not have enough Panawagan Tokens.';
@@ -315,3 +322,7 @@ export const STORY: Readonly<Record<number, { readonly before: string; readonly 
 /** Who led the player's side: a hero, or an heir at the border. `name` is the heir's. */
 export const captainOf = (r: BattleReport): { readonly art: HeroId | 'heir1' | 'heir2' | 'heir3'; readonly name: string } =>
   (r.border ? { art: (['heir1', 'heir2', 'heir3'] as const)[r.border.heir % 3]!, name: r.border.name } : { art: r.leader, name: HERO[r.leader] });
+/** The hero in front of these troops in a battle; null = none, or not known. */
+export const heroAt = (r: BattleReport, side: 'player' | 'enemy', t: TroopType): HeroId | null => (side === 'player' ? r.squads[t] : r.rival?.squads?.[t]) ?? null;
+/** The other side's special skills, seen from the player's side. */
+export const FOE_STRIKE = (k: StrikeKind) => (n: number, t: string): string => (k === 'break' ? `your defense is ${n}% lower` : k === 'daze' ? `your attacks are ${n}% weaker` : STRIKE[k][1](n, `their ${t}`));

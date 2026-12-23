@@ -1,12 +1,13 @@
-import type { Attributes } from '../../content/battle/types';
+import type { Attributes, TroopCounts, TroopType } from '../../content/battle/types';
 import type { HeroId } from '../../content/heroes/roster';
 import type { GameRules } from '../../content/game/types';
-import type { ActiveSetup, CommandSetup, PassiveSetup } from '../battle/types';
+import type { ActiveSetup, CommandSetup, PassiveSetup, SquadSetup } from '../battle/types';
+import { TROOP_TYPES } from '../battle/troops';
 import { skillEffect } from '../battle/skills';
 import { gearBonus } from './gear';
 import { heroLevel } from './hero-level';
 import { isAway, heroJoined, postOf, tutorOf } from './posts';
-import type { GameState, Outcome } from './state';
+import { NO_SQUADS, kingdomLevel, type GameState, type Outcome, type Squads } from './state';
 
 export interface Commander { readonly attributes: Attributes; readonly active?: ActiveSetup; readonly command?: CommandSetup; readonly passives: readonly PassiveSetup[] }
 
@@ -34,24 +35,61 @@ export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Comman
   };
 }
 
+/** The same hero in front of one kind of troops: the passive skill from level 10, and a special skill as strong as the active one. */
+export function squadFor(rules: GameRules, s: GameState, id: HeroId): SquadSetup {
+  const { attributes, passives: [p] } = commanderFor(rules, s, id);
+  const { rarity, strike } = rules.heroes.roster[id];
+  return {
+    attributes, strike: { kind: strike, level: s.heroSkills[id].active, rarityScale: rules.heroes.attributes[rarity].skillScale },
+    ...(p ? { passive: { id: p.id, level: p.level, rarityScale: p.rarityScale } } : {}),
+  };
+}
+
 /** SYS §13: a hero with a court post, or teaching an heir, cannot go to battle; nor can a captain or an envoy on a journey. */
 export const heroBusy = (s: GameState, id: HeroId): boolean => postOf(s, id) !== null || tutorOf(s, id) !== null || isAway(s, id);
 
 export function setLeader<S extends GameState>(rules: GameRules, s: S, id: HeroId): Outcome<S> {
   if (!Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, s, id)) return { ok: false, code: 'HERO_ABSENT' };
   if (heroBusy(s, id)) return { ok: false, code: 'HERO_BUSY' };
-  // A lieutenant who takes command changes places with the leader.
-  return { ok: true, state: { ...s, leader: id, lieutenants: s.lieutenants.map((l) => (l === id ? s.leader : l)) } };
+  // A hero who takes command changes places with the leader.
+  return { ok: true, state: { ...s, leader: id, squads: placed(s.squads, (h) => (h === id ? s.leader : h)) } };
 }
 
-/** The lieutenants who fight now: SYS §13 keeps those with a court duty away. */
-export const lieutenantsReady = (s: GameState): readonly HeroId[] => s.lieutenants.filter((id) => !heroBusy(s, id));
+const placed = (q: Squads, f: (h: HeroId | null, t: TroopType) => HeroId | null | undefined): Squads =>
+  Object.fromEntries(TROOP_TYPES.map((t) => [t, f(q[t] ?? null, t) ?? null])) as unknown as Squads;
+export const squadPlaces = (rules: GameRules, s: GameState): number => rules.squadsKL.filter((kl) => kingdomLevel(s) >= kl).length;
+/** The troops a hero's own passive skill suits; null = all alike. */
+export const ownTroops = (rules: GameRules, id: HeroId): TroopType | null => {
+  const t = rules.battle.passiveSkills[rules.heroes.passive[rules.heroes.roster[id].heroClass]].troop;
+  return t === 'all' ? null : t;
+};
+/** The heroes who fight now: they need troops to lead, and SYS §13 keeps those with a court duty away. */
+export const squadsReady = (s: GameState, troops: TroopCounts): Squads => placed(s.squads, (h, t) => (h && troops[t] > 0 && !heroBusy(s, h) ? h : null));
+export const squadHeroes = (q: Squads): readonly HeroId[] => TROOP_TYPES.flatMap((t) => q[t] ?? []);
 
-/** Adds a lieutenant, or takes one out of the army again. */
-export function toggleLieutenant<S extends GameState>(rules: GameRules, s: S, id: HeroId): Outcome<S> {
-  if (s.lieutenants.includes(id)) return { ok: true, state: { ...s, lieutenants: s.lieutenants.filter((l) => l !== id) } };
+/** Puts a hero in front of one kind of troops, or nobody. A hero who already leads others changes places. */
+export function setSquad<S extends GameState>(rules: GameRules, s: S, troop: TroopType, id: HeroId | null): Outcome<S> {
+  if (!TROOP_TYPES.includes(troop)) return { ok: false, code: 'INVALID_AMOUNT' };
+  if (id === null) return { ok: true, state: { ...s, squads: { ...s.squads, [troop]: null } } };
   if (!Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, s, id)) return { ok: false, code: 'HERO_ABSENT' };
   if (id === s.leader || heroBusy(s, id)) return { ok: false, code: 'HERO_BUSY' };
-  if (s.lieutenants.length >= rules.battle.maxLieutenants) return { ok: false, code: 'LIEUTENANTS_FULL', amount: rules.battle.maxLieutenants };
-  return { ok: true, state: { ...s, lieutenants: [...s.lieutenants, id] } };
+  const from = TROOP_TYPES.find((t) => s.squads[t] === id);
+  const squads = placed(s.squads, (h, t) => (t === troop ? id : t === from ? s.squads[troop] : h));
+  const places = squadPlaces(rules, s);
+  if (squadHeroes(squads).length > places) return { ok: false, code: 'SQUADS_FULL', amount: rules.squadsKL[places] ?? 0 };
+  return { ok: true, state: { ...s, squads } };
+}
+
+/** Free heroes for the troops the player has the most of: the strongest, and rather those who suit the troops. */
+export function bestSquads<S extends GameState>(rules: GameRules, s: S): S {
+  const kinds = [...TROOP_TYPES].filter((t) => s.army.available[t] > 0).sort((a, b) => s.army.available[b] - s.army.available[a]).slice(0, squadPlaces(rules, s));
+  const free = (Object.keys(rules.heroes.roster) as HeroId[]).filter((id) => id !== s.leader && heroJoined(rules.heroes, s, id) && !heroBusy(s, id));
+  const worth = (id: HeroId, t: TroopType): number => {
+    const a = commanderFor(rules, s, id).attributes;
+    return (a.lakas + a.liksi + a.tatag + a.talino) * (ownTroops(rules, id) === t ? 1.2 : 1);
+  };
+  const pairs = kinds.flatMap((t) => free.map((id) => ({ t, id, n: worth(id, t) }))).sort((a, b) => b.n - a.n);
+  const out: Record<TroopType, HeroId | null> = { bantay: null, talim: null, mamamana: null, sagwan: null };
+  for (const { t, id } of pairs) if (!out[t] && !Object.values(out).includes(id)) out[t] = id;
+  return { ...s, squads: out };
 }

@@ -28,6 +28,11 @@ export const BATTLE_RULES: BattleRules = {
   activeRounds: [2, 6], // SYS §11
   skillLevelGrowth: 0.15, // SYS §11: Effect = Base × RarityScale × (1 + 0.15 × (Lv−1))
   lieutenantPassiveWeight: 0.5, // SYS §11
+  // PROVISIONAL - NOT CANON: asked for by the user on 2026-12-22 in place of the two lieutenants of SYS §15.
+  squads: {
+    weight: 1, passive: 0.5, passiveOwn: 1, rounds: { mamamana: 1, bantay: 2, talim: 3, sagwan: 4 }, every: 4,
+    strikes: { charge: 0.4, guard: 0.35, break: 0.12, daze: 0.1 }, strikeMax: 0.9,
+  },
   activeSkills: { // SYS §11 (Gamot is not supported: its restore semantics are unspecified)
     sugod: { target: 'self', stat: 'atk', base: 0.3, durationRounds: 1 },
     daluyong: { target: 'enemy', stat: 'def', base: 0.2, durationRounds: 1 },

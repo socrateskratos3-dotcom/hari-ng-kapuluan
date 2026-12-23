@@ -30,7 +30,7 @@ describe('Release 1 playthrough using only player commands', () => {
       if (n >= 10 && (!next || next[1] > 2 || ['palayan', 'tahanan'].includes(next[0])) && fed(v) && (v.kingdomLevel < 5 || troopTotal(v.army.available) + troopTotal(v.army.wounded) < v.army.cap)) s.train(army(0, n));
       if (s.document.stageStars[2]! > 0) {
         s.setLeader('marikit');
-        for (const id of ['lapuLapu', 'habagat'] as const) if (!s.document.lieutenants.includes(id)) s.toggleLieutenant(id);
+        s.bestSquads();
       }
       // Trains again in the highest open rank before new troops join.
       const rank = v.army.ranks.filter((x) => x.open).at(-1)?.rank ?? 1;

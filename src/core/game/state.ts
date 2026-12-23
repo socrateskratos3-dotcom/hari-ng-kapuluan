@@ -11,7 +11,7 @@ import { NEW_LOGIN, NEW_WEEK, type LoginState, type WeekState } from './week';
 import type { ItemId } from '../../content/game/missions';
 import { FIRST_SKILLS } from './hero-skill';
 import { newSummon, type SummonState } from './summon';
-import type { TroopCounts } from '../../content/battle/types';
+import type { TroopCounts, TroopType } from '../../content/battle/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
 import { newChallenge, type ChallengeState } from './challenge-state';
 import { NEW_FESTIVAL, NO_BANNER, type BannerState, type FestivalState } from './festival';
@@ -39,6 +39,8 @@ export interface WoundedBatch { readonly troops: TroopCounts; readonly ranks: Ra
  * Release 1 game state. Invariant: `economy.troops` (food upkeep, wounded included) equals
  * sum(army.available) + sum(army.wounded). Troops still in training do not eat yet.
  */
+export type Squads = Readonly<Record<TroopType, HeroId | null>>;
+export const NO_SQUADS: Squads = { bantay: null, talim: null, mamamana: null, sagwan: null };
 export interface GameState {
   readonly economy: EconomyState;
   readonly facilities: { readonly sanayan: number; readonly pandayan: number };
@@ -67,8 +69,8 @@ export interface GameState {
   readonly border: number;
   /** The hero who leads the army. */
   readonly leader: HeroId;
-  /** Up to two heroes who fight beside the leader (SYS §15). One with a court duty stays chosen but does not fight. */
-  readonly lieutenants: readonly HeroId[];
+  /** The hero in front of each kind of troops. One with a court duty stays chosen but does not fight. */
+  readonly squads: Squads;
   /** Total XP earned; the level follows from it. */
   readonly heroXp: Readonly<Record<HeroId, number>>;
   /** 1 to 5. */
@@ -148,7 +150,7 @@ export type RefusalCode =
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
   | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY'
-  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HEIR_AWAY' | 'HEIR_RESTS' | 'NEEDS_TITLE' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'NOT_ENOUGH_TOKENS' | 'CHOICE_LOCKED' | 'NOT_READY' | 'NO_ITEM' | 'NO_SHIP' | 'DAILY_LIMIT' | 'NO_REQUEST' | 'NEEDS_UGNAYAN' | 'TRIAL_NOT_MET' | 'NOT_ALLIED' | 'ENVOY_SENT' | 'FESTIVAL_SOON' | 'TRADE_CLOSED' | 'TRADE_LIMIT' | 'TRADERS_AWAY' | 'STORAGE_FULL' | 'SHIPYARD_BUSY' | 'HARBOR_FULL' | 'VOYAGES_FULL' | 'NEEDS_REPAIR' | 'GEAR_FULL' | 'MAX_STAR' | 'SKILL_LOCKED' | 'MAX_SKILL' | 'NOT_ENOUGH_HUSAY' | 'NOT_ENOUGH_FRAGMENTS' | 'LIEUTENANTS_FULL';
+  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HEIR_AWAY' | 'HEIR_RESTS' | 'NEEDS_TITLE' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'NOT_ENOUGH_TOKENS' | 'CHOICE_LOCKED' | 'NOT_READY' | 'NO_ITEM' | 'NO_SHIP' | 'DAILY_LIMIT' | 'NO_REQUEST' | 'NEEDS_UGNAYAN' | 'TRIAL_NOT_MET' | 'NOT_ALLIED' | 'ENVOY_SENT' | 'FESTIVAL_SOON' | 'TRADE_CLOSED' | 'TRADE_LIMIT' | 'TRADERS_AWAY' | 'STORAGE_FULL' | 'SHIPYARD_BUSY' | 'HARBOR_FULL' | 'VOYAGES_FULL' | 'NEEDS_REPAIR' | 'GEAR_FULL' | 'MAX_STAR' | 'SKILL_LOCKED' | 'MAX_SKILL' | 'NOT_ENOUGH_HUSAY' | 'NOT_ENOUGH_FRAGMENTS' | 'SQUADS_FULL';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;
@@ -203,7 +205,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     choices: { rations: null, aid: null }, ending: null,
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
-    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], successor: null, border: 0, leader: rules.heroes.firstLeader, lieutenants: [], summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
+    court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], successor: null, border: 0, leader: rules.heroes.firstLeader, squads: NO_SQUADS, summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),
     heroSkills: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, FIRST_SKILLS])) as GameState['heroSkills'],
     heroStars: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 1])) as Record<HeroId, number>,
     heroXp: Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, 0])) as Record<HeroId, number>,

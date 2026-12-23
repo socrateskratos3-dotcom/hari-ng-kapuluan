@@ -56,6 +56,8 @@ export interface GameRules {
   readonly ranks: Readonly<Record<TroopRank, { readonly stats: number; readonly cost: number; readonly time: number; readonly sanayan: number }>>;
   readonly trainingSpeedPerLevel: number;
   readonly armyCap: { readonly base: number; readonly perPamumuno: number; readonly perSanayanLevel: number };
+  /** Kingdom Level that opens each place for a hero in front of troops. */
+  readonly squadsKL: readonly number[];
   readonly formationUnlockKL: Readonly<Record<FormationId, number>>;
   readonly woundedRecoveryMs: number;
   readonly rewards: {

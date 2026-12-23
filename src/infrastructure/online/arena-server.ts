@@ -1,6 +1,6 @@
 import { GAME_RULES } from '../../content/game/rules';
 import type { ArenaArmy, ArenaOrder, SideSetup } from '../../core/index';
-import { arenaBattle, arenaReport, arenaSide } from '../../core/index';
+import { NO_SQUADS, arenaBattle, arenaReport, arenaSide } from '../../core/index';
 import { SAVE_SCHEMA_VERSION, parseSaveDocument } from '../../application/save-document';
 import { migrationsFor } from '../migrations/all';
 import { SaveGenerationStore } from '../persistence/save-generations';
@@ -50,7 +50,7 @@ export function arenaServer(o: ArenaServerOptions): (r: Request) => Promise<Resp
     if (action === 'defend') return ask('arena_defend', { p_user: id, p_side: mine.side, p_army: mine.army });
     const result = arenaBattle(GAME_RULES, mine.side, got.side as SideSetup, o.seed());
     const { change, points } = await ask('arena_finish', { p_user: id, p_tag: tag, p_won: result.winner === 'player' });
-    return { change, points, report: arenaReport(result, mine.army, { name: String(got.name), leader: (got.army as ArenaArmy).leader }) };
+    return { change, points, report: arenaReport(result, mine.army, { name: String(got.name), leader: (got.army as ArenaArmy).leader, squads: (got.army as ArenaArmy).squads ?? NO_SQUADS }) };
   };
   return async (r) => {
     if (r.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });

@@ -11,8 +11,8 @@ import { cutout } from '../live/scenes';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
-import { HISTORICAL, IMAGINED, LEGEND, RARITY, SIGNATURE, SIGNATURE_TEXT } from '../hero-text';
-import { APT, ATTR, BLD, CLASS, COMMAND, HERO, PASSIVE, SKILL, RES, clock, num } from '../text';
+import { HISTORICAL, IMAGINED, LEGEND, RARITY, SIGNATURE, SIGNATURE_TEXT, STRIKE_NAME } from '../hero-text';
+import { APT, ATTR, BLD, CLASS, COMMAND, HERO, PASSIVE, SKILL, STRIKE, RES, TRP, clock, num } from '../text';
 import { CONSORTS, consortSheet, looks, trustWord } from './family';
 import { card, showcase, type PersonId } from './showcase';
 import { bannerPicture } from './festival';
@@ -52,66 +52,90 @@ export function courtScreen(v: KingdomView, online = false): string {
     ${door('posts', 'sash', 'Court posts', v.posts.seats === 0 ? `From Kingdom ${v.posts.seatsKL[0]}` : `${v.posts.used} of ${v.posts.seats} filled`, 0, v.posts.seats === 0)}${door('neighbors', 'boat', 'Neighbors', !n.open ? `From Kingdom ${n.unlockKL}` : n.list.some((f) => f.envoy?.secondsLeft === 0) ? 'An envoy has news' : n.list.some((f) => f.request) ? 'Someone asks for help' : 'Gifts and envoys', news, !n.open)}${door('trade', 'trade', 'Trade', v.trade.slots.length === 0 ? 'Needs a Pantalan' : v.trade.slots.some((x) => x.restSeconds === 0 && x.left >= 1) ? 'A trader is ready' : 'Traders are resting', 0, v.trade.slots.length === 0)}${online ? door('arena', 'cup', 'Arena', 'Fight other rulers') : door('smithy', 'swords', 'Smithy', 'Equipment')}</div></div></div>`;
 }
 
+/** Your own heroes first. The arrows on a hero's page follow the same order. */
+const inOrder = (v: KingdomView): KingdomView['heroes'] => [...v.heroes].sort((a, b) => Number(b.joined) - Number(a.joined));
+
 export function heroesScreen(v: KingdomView): string {
   const inv = v.inventory;
   const role = (id: HeroId): string => {
     const h = v.heroes.find((x) => x.id === id);
-    return !h?.joined ? h?.joinsAfterStage === null ? `${RARITY[h.rarity][0]} · can be called` : `Joins after Stage ${h?.joinsAfterStage}` : h.sails ? 'At sea' : h.envoyTo ? 'On an envoy journey' : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.lieutenant ? 'Lieutenant' : 'Free for a post';
+    return !h?.joined ? h?.joinsAfterStage === null ? `${RARITY[h.rarity][0]} · can be called` : `Joins after Stage ${h?.joinsAfterStage}` : h.sails ? 'At sea' : h.envoyTo ? 'On an envoy journey' : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.squad ? `Leads your ${TRP[h.squad][0]}` : 'Free for a post';
   };
-  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div>${button('Call heroes', 'summons', { kind: inv.panawagan > 0 ? 'primary' : 'plain', wide: true })}</div><div class="people-grid">${[...v.heroes].sort((a, b) => Number(b.joined) - Number(a.joined)).map((h) => card(h.id, HERO[h.id], h.joined ? `Lv ${h.level} · ${'★'.repeat(h.star)} · ${role(h.id)}` : role(h.id), h.rarity, !h.joined)).join('')}</div>
+  return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div>${button('Call heroes', 'summons', { kind: inv.panawagan > 0 ? 'primary' : 'plain', wide: true })}</div><div class="people-grid">${inOrder(v).map((h) => card(h.id, HERO[h.id], h.joined ? `Lv ${h.level} · ${'★'.repeat(h.star)} · ${role(h.id)}` : role(h.id), h.rarity, !h.joined)).join('')}</div>
     <div class="panel"><div class="row"><span>Aral: Small, Medium, Large</span><b>${inv.aralSmall}, ${inv.aralMedium}, ${inv.aralLarge}</b></div><div class="row"><span>Alaala Fragments</span><b>${v.summon.fragments}</b></div><p class="sub">Tap a hero to use Aral for XP, or Fragments for stars.</p></div>
     ${button('Court posts', 'posts', { wide: true })}<p class="sub">Some of these heroes lived in different ages, some only in epics, and some were imagined for this game. The game gathers them in a fictional archipelago.</p></div>`;
 }
 
-export function personSheet(v: KingdomView, id: PersonId): [string, string] {
+export type HeroTab = 'grow' | 'skills' | 'gear' | 'story';
+const HERO_TABS: Record<HeroTab, string> = { grow: 'Grow', skills: 'Skills', gear: 'Gear', story: 'Story' };
+
+export function personSheet(v: KingdomView, id: PersonId, tab?: HeroTab): [string, string] {
   if (isConsort(id)) return consortSheet(v, id);
   const h = v.heroes.find((x) => x.id === id);
   if (!h) return ['', ''];
-  const names: (keyof typeof ATTR)[] = ['lakas', 'liksi', 'tatag', 'talino', 'pamumuno'];
-  const busy = h.busy;
+  const list = inOrder(v);
+  const at = list.indexOf(h);
+  const turn = (by: 1 | -1): string => {
+    const to = list[(at + by + list.length) % list.length]!.id;
+    return `<button type="button" class="turn ${by > 0 ? 'next' : 'prev'}" data-act="hero-turn:${to}" aria-label="${by > 0 ? 'Next' : 'Previous'} hero: ${HERO[to]}">${icon('i-back', 24, by > 0 ? 'flip' : '')}</button>`;
+  };
+  const story = heroStory(v, h);
+  const tabs = (Object.keys(HERO_TABS) as HeroTab[]).filter((t) => h.joined || t === 'skills' || t === 'story');
+  const now = tab && tabs.includes(tab) ? tab : h.joined ? 'grow' : 'story';
+  const page = now === 'grow' ? growPage(v, h) : now === 'skills' ? skillsPage(v, h) : now === 'gear' ? `${attributes(h)}${gearPlaces(v, id)}<p class="sub">Tap a place to give ${HERO[id]} an item from your store.</p>` : story.page;
+  const duty = h.leads ? 'Commands your army' : h.squad ? `Leads your ${TRP[h.squad][0]}` : h.busy ? 'Has a duty' : h.joined ? 'Free' : '';
+  const act = !h.joined ? h.joinsAfterStage === null ? `${button('Call heroes', 'summons', { kind: 'primary', wide: true })}${v.neighbors.list.some((f) => f.guest?.hero === id) ? note('info', `Allies of your kingdom can also send ${HERO[id]} as a guest.`) : ''}` : note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`)
+    : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { wide: true, off: h.busy });
+  return [HERO[id], `<div class="hero-stage">${showcase(id, h.rarity, story.alt)}${turn(-1)}${turn(1)}<div class="hero-plate"><b>${h.joined ? `Level ${h.level}` : RARITY[h.rarity][0]}</b>${h.joined ? `<span class="stars" role="img" aria-label="${h.star} of ${h.maxStar} stars">${'★'.repeat(h.star)}<i>${'★'.repeat(h.maxStar - h.star)}</i></span>` : ''}<small>${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}${duty ? ` · ${duty}` : ''}</small></div></div>
+    <div class="hero-tabs" role="group" aria-label="Pages">${tabs.map((t) => `<button type="button" data-act="hero-tab:${t}" aria-pressed="${t === now}">${HERO_TABS[t]}</button>`).join('')}</div>
+    <div class="hero-page" data-key="${now}">${page}</div>${act}
+    ${h.joined && h.busy ? `<p class="sub">${HERO[id]} ${h.sails ? 'is at sea and cannot go to battle until the ship is home.' : h.envoyTo ? 'is on an envoy journey and cannot go to battle until it is over.' : 'has a duty at court and cannot go to battle until called back.'}</p>` : ''}`];
+}
+
+type Hero = KingdomView['heroes'][number];
+const attributes = (h: Hero): string => `<div class="attrs">${(['lakas', 'liksi', 'tatag', 'talino', 'pamumuno'] as const).map((k) => `<div><small>${ATTR[k]}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>`;
+
+function growPage(v: KingdomView, h: Hero): string {
+  const { id } = h;
   const have = v.inventory.aralSmall;
   const next = Math.min(h.aralToNext, have);
   const all = Math.min(h.aralToCap, have);
   const bigAral = (size: string, n: number, xp: number): string => (n > 0 ? button(`Use 1 ${size} Aral of ${n} (${num(xp)} XP)`, `aral:${id}:1:${size.toLowerCase()}`, { wide: true }) : '');
-  const training = !h.joined ? '' : `<div class="panel growth"><div class="row"><b class="gold">Level ${h.level}</b><span>${h.aralToCap === 0 ? `Limit: ${h.levelCap}` : `${num(h.xp)} / ${num(h.xpNeeded)} XP`}</span></div>
+  return `${attributes(h)}<div class="panel growth"><div class="row"><b class="gold">Level ${h.level}</b><span>${h.aralToCap === 0 ? `Limit: ${h.levelCap}` : `${num(h.xp)} / ${num(h.xpNeeded)} XP`}</span></div>
     ${bar(h.aralToCap === 0 ? 1 : h.xp / h.xpNeeded, 'Progress to the next level')}
     ${h.aralToCap === 0 ? `<p class="sub">${h.level >= 50 ? 'This is the highest level.' : `Heroes can grow 5 levels for each Kingdom Level.${h.xp > 0 ? ' Extra XP is kept until then.' : ''}`}</p>${h.level >= 50 ? '' : button('See Bahay-Hari', 'building:bahayHari', { wide: true })}`
       : `<p class="sub">You have ${have} Small Aral. Each gives 100 XP. Winning battles also trains the heroes in your army.</p>${have > 0 ? `<div class="pair">${button(`Use ${next}`, `aral:${id}:${next}`, { kind: 'primary' })}${all > next ? button(`Use ${all}`, `aral:${id}:${all}`) : ''}</div>` : ''}${bigAral('Medium', v.inventory.aralMedium, 500)}${bigAral('Large', v.inventory.aralLarge, 2500)}`}</div>
     <div class="panel growth"><div class="row"><b class="gold">Stars</b><span class="stars" role="img" aria-label="${h.star} of ${h.maxStar} stars">${'★'.repeat(h.star)}<i>${'★'.repeat(h.maxStar - h.star)}</i></span></div>
       ${h.starCost === null ? '<p class="sub">Every star is won.</p>' : `<p class="sub">Each star adds ${Math.round(h.starBonus * 100)}% to every attribute. The next star needs ${h.starCost} Alaala Fragments. You have ${v.summon.fragments}.</p>${button(`Raise to ${h.star + 1} stars`, `star:${id}`, { wide: true, kind: v.summon.fragments >= h.starCost ? 'primary' : 'plain', off: v.summon.fragments < h.starCost })}`}</div>`;
-  const skillPanel = (slot: SkillSlot, k: SkillView, name: string, when: string, says: (pct: number) => string): string => {
-    const pct = (n: number): number => Math.round(n * 1000) / 10;
-    return `<div class="panel growth"><div class="row"><b class="gold">${name}</b><span>${k.unlocked ? `Skill level ${k.level}` : `${icon('i-lock', 16)} Level ${k.unlockLevel}`}</span></div><p>${when}: ${says(pct(k.effect))}.</p>
+}
+
+function skillsPage(v: KingdomView, h: Hero): string {
+  const { id } = h;
+  const pct = (n: number): number => Math.round(n * 1000) / 10;
+  const panel = (slot: SkillSlot, k: SkillView, name: string, text: string): string => `<div class="panel growth"><div class="row"><b class="gold">${name}</b><span>${k.unlocked ? `Skill level ${k.level}` : `${icon('i-lock', 16)} Level ${k.unlockLevel}`}</span></div>${text}
       ${!h.joined || !k.unlocked ? '' : k.cost === null || k.next === null ? '<p class="sub">This is the highest level.</p>' : button(`Raise to ${pct(k.next)}% for ${k.cost} Husay`, `skill:${id}:${slot}`, { wide: true, kind: v.inventory.husay >= k.cost ? 'primary' : 'plain', off: v.inventory.husay < k.cost })}</div>`;
-  };
-  const war = `${training}<div class="attrs">${names.map((k) => `<div><small>${ATTR[k]}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
-    ${h.joined ? gearPlaces(v, id) : ''}<h3>Skills</h3>${h.signature ? `<div class="panel signature"><small>Signature</small><b class="gold">${SIGNATURE[id]}</b><p>${SIGNATURE_TEXT[h.signature.kind](Math.round(h.signature.value * 100))}</p></div>` : ''}${h.joined ? `<div class="row"><span>Husay Tokens</span><b>${v.inventory.husay}</b></div>` : ''}
-    ${h.skill ? skillPanel('active', h.skill, SKILL[h.skill.id][0], 'When leading, in rounds 2 and 6', SKILL[h.skill.id][1]) : ''}${skillPanel('passive', h.passive, PASSIVE[h.passive.id][0], 'When leading, in every round', PASSIVE[h.passive.id][1])}
-    ${h.command ? skillPanel('command', h.command, COMMAND[h.command.id][0], 'Only when leading', COMMAND[h.command.id][1]) : ''}
-    ${h.joined ? '<p class="sub">A lieutenant’s every-round skill works at half strength. Husay Tokens come from daily missions.</p>' : ''}
-    ${!h.joined ? h.joinsAfterStage === null ? `${button('Call heroes', 'summons', { kind: 'primary', wide: true })}${v.neighbors.list.some((f) => f.guest?.hero === id) ? note('info', `Allies of your kingdom can also send ${HERO[id]} as a guest.`) : ''}` : note('info', `Win Stage ${h.joinsAfterStage} to welcome ${HERO[id]} to your court.`) : h.leads ? note('good', `${HERO[id]} leads your army.`) : button('Lead the army', `lead:${id}`, { kind: 'primary', wide: true, off: busy })}
-    ${h.joined && busy ? `<p class="sub">${HERO[id]} ${h.sails ? 'is at sea and cannot go to battle until the ship is home.' : h.envoyTo ? 'is on an envoy journey and cannot go to battle until it is over.' : 'has a duty at court and cannot go to battle until called back.'}</p>` : ''}`;
+  const p = h.passive;
+  const strike = `<p><b class="strike ${h.strike.kind}">${STRIKE_NAME[id]}</b> <small>${STRIKE[h.strike.kind][0]}</small></p><p>Leading one kind of troops: ${STRIKE[h.strike.kind][1](pct(h.strike.effect), 'those troops')} for a round.</p>`;
+  return `${h.joined ? `<div class="row"><span>Husay Tokens</span><b>${v.inventory.husay}</b></div>` : ''}${h.signature ? `<div class="panel signature"><small>Signature</small><b class="gold">${SIGNATURE[id]}</b><p>${SIGNATURE_TEXT[h.signature.kind](Math.round(h.signature.value * 100))}</p></div>` : ''}
+    ${h.skill ? panel('active', h.skill, 'Battle skill', `${strike}<p><b class="gold">${SKILL[h.skill.id][0]}</b></p><p>Commanding the army, in rounds 2 and 6: ${SKILL[h.skill.id][1](pct(h.skill.effect))}.</p><p class="sub">Raising this skill makes both stronger.</p>`) : ''}
+    ${panel('passive', p, PASSIVE[p.id][0], `<p>In every round: ${PASSIVE[p.id][1](pct(p.effect))}.</p>${h.suits ? `<p class="sub">Full strength when ${HERO[id]} commands the army or leads ${TRP[h.suits][0]}. Half strength when leading other troops.</p>` : ''}`)}
+    ${h.command ? panel('command', h.command, COMMAND[h.command.id][0], `<p>Only when commanding the army: ${COMMAND[h.command.id][1](pct(h.command.effect))}.</p>`) : ''}
+    ${h.joined ? '<p class="sub">Husay Tokens come from daily missions.</p>' : ''}`;
+}
+
+/** What the game says about a hero, with the record, the tale and the invention kept apart. */
+function heroStory(v: KingdomView, h: Hero): { readonly alt: string; readonly page: string } {
+  const { id } = h;
   const best = v.posts.list.filter((p) => p.affinity === h.heroClass).map((p) => BLD[p.building][0]).join(' or ');
-  const atCourt = `<div class="panel"><b class="gold">At court</b><p>Best posted at ${best}.${h.subject ? ` Can teach an heir ${APT[h.subject][0]} (${APT[h.subject][1]}).` : ''}</p></div>`;
+  const atCourt = `<div class="panel"><b class="gold">At court</b><p>Best posted at ${best}.${h.subject ? ` Can teach an heir ${APT[h.subject][0]} (${APT[h.subject][1]}).` : ''}</p></div>${button('Court posts', 'posts', { wide: true })}`;
+  const told = (title: string, head: string, text: string, imagined: string): string => `<p class="sub">${title}</p><div class="panel"><b class="gold">${head}</b><p>${text}</p></div><div class="panel"><b class="gold">Imagined for this game</b><p>${imagined}</p></div>${atCourt}`;
   const real = HISTORICAL[id];
-  if (real) {
-    return [HERO[id], `${showcase(id, h.rarity, real.alt)}<p class="sub">${real.title} · ${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}</p>
-      <div class="panel"><b class="gold">Based on history</b><p>${real.record}</p></div>
-      <div class="panel"><b class="gold">Imagined for this game</b><p>${real.imagined} This portrait is an artist’s interpretation.</p></div>${atCourt}${war}${button('Court posts', 'posts', { wide: true })}`];
-  }
+  if (real) return { alt: real.alt, page: told(real.title, 'Based on history', real.record, `${real.imagined} This portrait is an artist’s interpretation.`) };
   const tale = LEGEND[id];
-  if (tale) {
-    return [HERO[id], `${showcase(id, h.rarity, tale.alt)}<p class="sub">${tale.title} · ${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}</p>
-      <div class="panel"><b class="gold">The tale</b><p>${tale.tale}</p></div>
-      <div class="panel"><b class="gold">Imagined for this game</b><p>${tale.imagined}</p></div>${atCourt}${war}${button('Court posts', 'posts', { wide: true })}`];
-  }
+  if (tale) return { alt: tale.alt, page: told(tale.title, 'The tale', tale.tale, tale.imagined) };
   const t = IMAGINED[id];
-  if (t) {
-    return [HERO[id], `${showcase(id, h.rarity, t.alt)}<p class="sub">${t.role}</p><p>${t.about}</p>
-      ${atCourt}${war}<p class="sub">An original character, imagined for this game.</p>${button('Court posts', 'posts', { wide: true })}`];
-  }
-  return ['Bagwis', `${showcase('bagwis', h.rarity, 'Bagwis, a young captain in blue with a spear and shield')}<p class="sub">River-guard captain · Mandirigma · Ilaya</p>
-    ${war}${button('Open army', 'army', { wide: true })}`];
+  if (t) return { alt: t.alt, page: `<p class="sub">${t.role}</p><p>${t.about}</p>${atCourt}<p class="sub">An original character, imagined for this game.</p>` };
+  return { alt: 'Bagwis, a young captain in blue with a spear and shield', page: `<p class="sub">River-guard captain · Mandirigma · Ilaya</p><p>He has guarded the river gate since he was old enough to lift a shield, and he led your army before anyone else would.</p>${atCourt}<p class="sub">An original character, imagined for this game.</p>` };
 }
 
 const amounts = (a: Cost | undefined, sign: string): string => (Object.entries(a ?? {}) as [ResourceId, number][]).filter(([, n]) => n > 0)

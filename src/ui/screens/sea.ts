@@ -1,7 +1,7 @@
 import type { Cost, DestinationId, HeroId, KingdomView, Landing, SailQuote, ShipKind } from '../../application';
 import { painting, seaArt } from '../art';
 import { bar, button, costRow, icon, note } from '../components/parts';
-import { CLASS, HERO, clock, refusalText, rewardText, span } from '../text';
+import { CLASS, HERO, TRP, clock, refusalText, rewardText, span } from '../text';
 
 type Sea = KingdomView['sea'];
 const SHIP: Record<ShipKind, readonly [name: string, about: string]> = { balangay: ['Balangay', 'a light outrigger boat'], karakoa: ['Karakoa', 'a great ship of the open sea'] };
@@ -45,7 +45,7 @@ export function sailSheet(v: KingdomView, id: number, to: DestinationId, captain
   const h = v.heroes.find((x) => x.id === captain);
   const b = place.bonus;
   return [`${SHIP[ship.kind][0]} voyage`, `<section><h3>Where to?</h3><div class="leaders spots">${spots}</div></section><section><h3>Captain</h3><div class="leaders">${crew}</div>
-      <p class="sub">${h?.heroClass === 'mandaragat' ? `${HERO[captain]} is a ${CLASS.mandaragat[0]}, and reads the sea 25% better.` : `A ${CLASS.mandaragat[0]} reads the sea 25% better.`}${h?.leads ? ` ${HERO[captain]} leads your army, and cannot fight until the ship is home.` : h?.lieutenant ? ` ${HERO[captain]} will not fight as a lieutenant until the ship is home.` : ''}</p></section>
+      <p class="sub">${h?.heroClass === 'mandaragat' ? `${HERO[captain]} is a ${CLASS.mandaragat[0]}, and reads the sea 25% better.` : `A ${CLASS.mandaragat[0]} reads the sea 25% better.`}${h?.leads ? ` ${HERO[captain]} leads your army, and cannot fight until the ship is home.` : h?.squad ? ` ${HERO[captain]} will not lead your ${TRP[h.squad][0]} until the ship is home.` : ''}</p></section>
     <section class="panel"><div class="row"><b>Chance of success</b><b class="gold">${pct(q.chance)}</b></div>${bar(q.chance, 'Chance of success')}
       <p class="sub">Every voyage ${pct(q.base)}, captain +${pct(q.captain)}, ship +${pct(q.ship)}, risk −${pct(q.risk)} (${SEASON[s.season.id][0]} season). Never above ${pct(q.max)}.</p></section>
     <section class="panel"><b class="gold">If it succeeds</b><p>${rewardText(place)}</p>${b ? `<p class="sub">${pct(b.chance)} chance to also find ${[rewardText({ resources: {}, items: b.items }), `${b.fragments} Alaala Fragments`].filter(Boolean).join(' and ')}.</p>` : ''}

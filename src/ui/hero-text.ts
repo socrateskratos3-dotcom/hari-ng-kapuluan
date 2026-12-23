@@ -114,6 +114,11 @@ export const LEGEND: Partial<Record<HeroId, Legend>> = {
   },
 };
 
+/** The special skill in front of one kind of troops. PROVISIONAL - NOT CANON: the names. */
+export const STRIKE_NAME: Record<HeroId, string> = {
+  bagwis: 'First Through the Gate', lapuLapu: 'Stand in the Shallows', marikit: 'Every Debt Remembered', habagat: 'Monsoon Wind', alon: 'Off-key Rowing Song', lagud: 'Wall That Never Leans', salihah: 'The Weak Point', agum: 'Thirty Years at Sea',
+  sulayman: 'Hold the River Fort', lakandula: 'The Elder Speaks', gabriela: 'Ride at Dawn', kudarat: 'Know the Ground', humabon: 'A Harbor Full of Sails', diego: 'Word to Every Town', lamang: 'Rooster and Dog', humadapnon: 'Moonlit Landing', labaw: 'Before the Storm', bernardo: 'Hold the Mountain',
+};
 /** What only this hero does. PROVISIONAL - NOT CANON: the names. */
 export const SIGNATURE: Partial<Record<HeroId, string>> = {
   alon: 'Crew in Good Spirits', lagud: 'Straight Walls', salihah: 'Known in Every House', agum: 'A Fair Price', sulayman: 'Walls of Maynila', lakandula: 'Open Hand of Tondo', gabriela: 'The Uprising Rides On', kudarat: 'Long Resistance',

@@ -69,6 +69,25 @@ var BATTLE_RULES = {
 	activeRounds: [2, 6],
 	skillLevelGrowth: .15,
 	lieutenantPassiveWeight: .5,
+	squads: {
+		weight: 1,
+		passive: .5,
+		passiveOwn: 1,
+		rounds: {
+			mamamana: 1,
+			bantay: 2,
+			talim: 3,
+			sagwan: 4
+		},
+		every: 4,
+		strikes: {
+			charge: .4,
+			guard: .35,
+			break: .12,
+			daze: .1
+		},
+		strikeMax: .9
+	},
 	activeSkills: {
 		sugod: {
 			target: "self",
@@ -1580,26 +1599,31 @@ var HERO_RULES = {
 		bagwis: {
 			heroClass: "mandirigma",
 			rarity: "karaniwan",
+			strike: "charge",
 			joinsAfterStage: 0
 		},
 		lapuLapu: {
 			heroClass: "mandirigma",
 			rarity: "bihira",
+			strike: "guard",
 			joinsAfterStage: 1
 		},
 		marikit: {
 			heroClass: "pantas",
 			rarity: "bihira",
+			strike: "daze",
 			joinsAfterStage: 1
 		},
 		habagat: {
 			heroClass: "mandaragat",
 			rarity: "bihira",
+			strike: "break",
 			joinsAfterStage: 3
 		},
 		alon: {
 			heroClass: "mandaragat",
 			rarity: "karaniwan",
+			strike: "daze",
 			joinsAfterStage: null,
 			signature: {
 				kind: "voyage",
@@ -1609,6 +1633,7 @@ var HERO_RULES = {
 		lagud: {
 			heroClass: "panday",
 			rarity: "karaniwan",
+			strike: "guard",
 			joinsAfterStage: null,
 			signature: {
 				kind: "build",
@@ -1618,6 +1643,7 @@ var HERO_RULES = {
 		salihah: {
 			heroClass: "pantas",
 			rarity: "karaniwan",
+			strike: "break",
 			joinsAfterStage: null,
 			signature: {
 				kind: "army",
@@ -1627,6 +1653,7 @@ var HERO_RULES = {
 		agum: {
 			heroClass: "mandaragat",
 			rarity: "karaniwan",
+			strike: "guard",
 			joinsAfterStage: null,
 			signature: {
 				kind: "trade",
@@ -1636,6 +1663,7 @@ var HERO_RULES = {
 		sulayman: {
 			heroClass: "mandirigma",
 			rarity: "bihira",
+			strike: "guard",
 			joinsAfterStage: null,
 			signature: {
 				kind: "army",
@@ -1645,6 +1673,7 @@ var HERO_RULES = {
 		lakandula: {
 			heroClass: "pantas",
 			rarity: "dakila",
+			strike: "daze",
 			joinsAfterStage: null,
 			signature: {
 				kind: "trade",
@@ -1654,6 +1683,7 @@ var HERO_RULES = {
 		gabriela: {
 			heroClass: "mandirigma",
 			rarity: "dakila",
+			strike: "charge",
 			joinsAfterStage: null,
 			signature: {
 				kind: "might",
@@ -1663,6 +1693,7 @@ var HERO_RULES = {
 		kudarat: {
 			heroClass: "pantas",
 			rarity: "alamat",
+			strike: "break",
 			joinsAfterStage: null,
 			signature: {
 				kind: "saved",
@@ -1672,6 +1703,7 @@ var HERO_RULES = {
 		humabon: {
 			heroClass: "pantas",
 			rarity: "bihira",
+			strike: "daze",
 			joinsAfterStage: null,
 			signature: {
 				kind: "trade",
@@ -1681,6 +1713,7 @@ var HERO_RULES = {
 		diego: {
 			heroClass: "mandirigma",
 			rarity: "dakila",
+			strike: "break",
 			joinsAfterStage: null,
 			signature: {
 				kind: "army",
@@ -1690,6 +1723,7 @@ var HERO_RULES = {
 		lamang: {
 			heroClass: "mandirigma",
 			rarity: "bihira",
+			strike: "charge",
 			joinsAfterStage: null,
 			signature: {
 				kind: "saved",
@@ -1699,6 +1733,7 @@ var HERO_RULES = {
 		humadapnon: {
 			heroClass: "mandaragat",
 			rarity: "dakila",
+			strike: "charge",
 			joinsAfterStage: null,
 			signature: {
 				kind: "voyage",
@@ -1708,6 +1743,7 @@ var HERO_RULES = {
 		labaw: {
 			heroClass: "mandirigma",
 			rarity: "alamat",
+			strike: "charge",
 			joinsAfterStage: null,
 			signature: {
 				kind: "might",
@@ -1717,6 +1753,7 @@ var HERO_RULES = {
 		bernardo: {
 			heroClass: "panday",
 			rarity: "dakila",
+			strike: "guard",
 			joinsAfterStage: null,
 			signature: {
 				kind: "build",
@@ -2636,6 +2673,12 @@ var GAME_RULES = {
 		perPamumuno: 5,
 		perSanayanLevel: 50
 	},
+	squadsKL: [
+		1,
+		1,
+		3,
+		5
+	],
 	formationUnlockKL: {
 		hanay: 1,
 		pader: 1,
@@ -2836,6 +2879,14 @@ function validateBattleInput(rules, input) {
 	checkAttributes(p.commander, "player.commander");
 	if (p.lieutenants.length > rules.maxLieutenants) throw new BattleInputError("INVALID_CONFIGURATION", "player.lieutenants", `at most ${rules.maxLieutenants}`);
 	p.lieutenants.forEach((l, i) => checkAttributes(l, `player.lieutenants[${i}]`));
+	if (p.squads !== void 0) {
+		shape(isObj(p.squads) && Object.keys(p.squads).every((t) => TROOP_TYPES.includes(t)), "player.squads");
+		for (const [t, q] of Object.entries(p.squads)) {
+			const f = `player.squads.${t}`;
+			shape(isObj(q) && isObj(q.attributes) && (q.strike === void 0 || isObj(q.strike)) && (q.passive === void 0 || isObj(q.passive)), f);
+			checkAttributes(q.attributes, `${f}.attributes`);
+		}
+	}
 	if (p.strength !== 1) throw new BattleInputError("INVALID_CONFIGURATION", "player.strength", "must be 1 (stage strength applies to the enemy only)");
 	if (p.quality !== void 0 && !(isObj(p.quality) && TROOP_TYPES.every((t) => Number.isFinite(p.quality[t]) && p.quality[t] >= 1))) throw new BattleInputError("INVALID_CONFIGURATION", "player.quality", "must be 1 or more for every troop type");
 	if (p.hpBonus !== void 0) throw new BattleInputError("INVALID_CONFIGURATION", "player.hpBonus", "applies to the enemy only");
@@ -2855,6 +2906,13 @@ function validateBattleInput(rules, input) {
 		if (!Object.hasOwn(rules.commandSkills, p.command.id)) throw new BattleInputError("INVALID_SKILL", "player.command.id", "unknown command skill");
 		skill(p.command, "player.command");
 	}
+	for (const [t, q] of Object.entries(p.squads ?? {})) {
+		const f = `player.squads.${t}`;
+		if (q.strike && !Object.hasOwn(rules.squads.strikes, q.strike.kind)) throw new BattleInputError("INVALID_SKILL", `${f}.strike.kind`, "unknown special skill");
+		if (q.passive && !Object.hasOwn(rules.passiveSkills, q.passive.id)) throw new BattleInputError("INVALID_SKILL", `${f}.passive.id`, "unknown passive skill");
+		if (q.strike) skill(q.strike, `${f}.strike`);
+		if (q.passive) skill(q.passive, `${f}.passive`);
+	}
 	p.passives.forEach((s, i) => {
 		const f = `player.passives[${i}]`;
 		if (!Object.hasOwn(rules.passiveSkills, s.id)) throw new BattleInputError("INVALID_SKILL", `${f}.id`, "unknown passive skill");
@@ -2871,13 +2929,17 @@ var zero = () => ({
 	sagwan: 0
 });
 var copy = (c) => ({ ...c });
-function commanderAttack(rules, s) {
+function commanderAttack(rules, s, t) {
 	let sum = s.commander.lakas + s.commander.liksi;
+	const own = t && s.squads?.[t]?.attributes;
+	if (own) sum += rules.squads.weight * (own.lakas + own.liksi);
 	for (const l of s.lieutenants) sum += rules.lieutenantWeight * (l.lakas + l.liksi);
 	return 1 + rules.commanderCoefficient * sum;
 }
-function commanderDefense(rules, s) {
+function commanderDefense(rules, s, t) {
 	let sum = s.commander.tatag + s.commander.talino;
+	const own = t && s.squads?.[t]?.attributes;
+	if (own) sum += rules.squads.weight * (own.tatag + own.talino);
 	for (const l of s.lieutenants) sum += rules.lieutenantWeight * (l.tatag + l.talino);
 	return 1 + rules.commanderCoefficient * sum;
 }
@@ -2898,6 +2960,12 @@ function passiveSum(rules, s, t, stat) {
 		const w = p.holder === "lieutenant" ? rules.lieutenantPassiveWeight : 1;
 		sum += w * skillEffect(d.base, p.rarityScale, p.level, rules.skillLevelGrowth);
 	}
+	for (const g of TROOP_TYPES) {
+		const p = s.squads?.[g]?.passive;
+		const d = p && rules.passiveSkills[p.id];
+		if (!p || !d || s.troops[g] === 0 || d.stat !== stat || d.troop !== "all" && d.troop !== t) continue;
+		sum += (d.troop === g ? rules.squads.passiveOwn : rules.squads.passive) * skillEffect(d.base, p.rarityScale, p.level, rules.skillLevelGrowth);
+	}
 	return sum;
 }
 /** SYS §11: strength of the leader's Command skill of this kind; 0 without one. */
@@ -2911,6 +2979,14 @@ function formation(rules, s, stat) {
 	const d = rules.formations[s.formation][stat];
 	return 1 + (d > 0 ? d * (1 + commandEffect(rules, s, "formation")) : d);
 }
+var calm = () => ({
+	atkBuff: 0,
+	defBuff: 0,
+	atkDebuff: 0,
+	defDebuff: 0,
+	charge: zero(),
+	guard: zero()
+});
 function hpUnit(rules, s, t) {
 	return rules.troopStats[t].hp * (s.quality?.[t] ?? 1) * s.strength * (1 + (s.hpBonus ?? 0)) * (1 + passiveSum(rules, s, t, "hp"));
 }
@@ -2935,7 +3011,6 @@ var total = (n) => n.bantay + n.talim + n.mamamana + n.sagwan;
 function baseDamage(rules, atk, atkN, atkFx, def, defN, defFx) {
 	const defTotal = total(defN);
 	if (defTotal === 0) return 0;
-	const cmdAtk = commanderAttack(rules, atk);
 	const form = formation(rules, atk, "atk");
 	const lead = 1 + commandEffect(rules, atk, "atk");
 	const mor = morale(rules, atk);
@@ -2943,33 +3018,32 @@ function baseDamage(rules, atk, atkN, atkFx, def, defN, defFx) {
 	for (const g of TROOP_TYPES) {
 		if (atkN[g] === 0) continue;
 		const st = rules.troopStats[g];
-		const mod = cmdAtk * form * lead * (1 + passiveSum(rules, atk, g, "atk")) * (1 + atkFx.atkBuff) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
+		const mod = commanderAttack(rules, atk, g) * form * lead * (1 + passiveSum(rules, atk, g, "atk")) * (1 + atkFx.atkBuff) * (1 + atkFx.charge[g]) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
 		const raw = atkN[g] * st.atk * (atk.quality?.[g] ?? 1) * atk.strength * mod;
 		let adv = 0;
 		for (const h of TROOP_TYPES) adv += defN[h] / defTotal * matchup(rules, g, h);
 		sum += raw * adv;
 	}
-	const cmdDef = commanderDefense(rules, def);
 	const dform = formation(rules, def, "def");
 	const dmor = morale(rules, def);
 	let dsum = 0;
 	for (const h of TROOP_TYPES) {
 		if (defN[h] === 0) continue;
-		const dmod = cmdDef * dform * (1 + passiveSum(rules, def, h, "def")) * (1 + defFx.defBuff) * (1 - atkFx.defDebuff) * dmor;
+		const dmod = commanderDefense(rules, def, h) * dform * (1 + passiveSum(rules, def, h, "def")) * (1 + defFx.defBuff) * (1 - atkFx.defDebuff) * dmor;
 		dsum += defN[h] * rules.troopStats[h].def * (def.quality?.[h] ?? 1) * def.strength * dmod;
 	}
 	const defAvg = dsum / defTotal;
 	return sum * (100 / (100 + defAvg));
 }
 /** Applies damage across target groups by HP-pool share; fractional damage is carried per group (SYS §16 step 5). */
-function applyDamage(rules, target, n, carry, damage) {
+function applyDamage(rules, target, n, carry, damage, guard) {
 	const pool = poolOf(rules, target, n);
 	const losses = zero();
 	if (pool <= 0) return losses;
 	for (const t of TROOP_TYPES) {
 		if (n[t] === 0) continue;
 		const unit = hpUnit(rules, target, t);
-		carry[t] += damage * (n[t] * unit) / pool;
+		carry[t] += damage * (n[t] * unit) * (1 - guard[t]) / pool;
 		const l = Math.min(n[t], Math.floor(carry[t] / unit + 1e-9));
 		losses[t] = l;
 		carry[t] -= l * unit;
@@ -3024,18 +3098,8 @@ function resolveBattle(rules, input, seed) {
 	let rounds = 0;
 	let reason = "round_limit";
 	const fx = {
-		player: {
-			atkBuff: 0,
-			defBuff: 0,
-			atkDebuff: 0,
-			defDebuff: 0
-		},
-		enemy: {
-			atkBuff: 0,
-			defBuff: 0,
-			atkDebuff: 0,
-			defDebuff: 0
-		}
+		player: calm(),
+		enemy: calm()
 	};
 	const lasting = {
 		player: [],
@@ -3073,22 +3137,38 @@ function resolveBattle(rules, input, seed) {
 			}
 		}
 		for (const side of ["player", "enemy"]) {
-			const f = fx[side];
-			f.atkBuff = 0;
-			f.defBuff = 0;
-			f.atkDebuff = 0;
-			f.defDebuff = 0;
+			const f = fx[side] = calm();
 			for (const e of lasting[side]) if (e.round === round) {
 				f.atkBuff += e.atk;
 				f.defBuff += e.def;
 				f.atkDebuff += e.datk;
 				f.defDebuff += e.ddef;
 			}
+			for (const t of TROOP_TYPES) {
+				const k = sides[side].squads?.[t]?.strike;
+				const first = rules.squads.rounds[t];
+				if (!k || n[side][t] === 0 || round < first || (round - first) % rules.squads.every !== 0) continue;
+				const eff = Math.min(rules.squads.strikeMax, skillEffect(rules.squads.strikes[k.kind], k.rarityScale, k.level, rules.skillLevelGrowth));
+				if (k.kind === "charge") f.charge[t] = eff;
+				else if (k.kind === "guard") f.guard[t] = eff;
+				else if (k.kind === "break") f.defDebuff += eff;
+				else f.atkDebuff += eff;
+				events.push({
+					type: "strike",
+					round,
+					side,
+					troop: t,
+					kind: k.kind,
+					effect: eff
+				});
+			}
+			f.atkDebuff = Math.min(rules.squads.strikeMax, f.atkDebuff);
+			f.defDebuff = Math.min(rules.squads.strikeMax, f.defDebuff);
 		}
 		const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy) * pRoll * opening("player", round);
 		const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player) * eRoll * opening("enemy", round);
-		const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP);
-		const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE);
+		const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP, fx.enemy.guard);
+		const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE, fx.player.guard);
 		events.push({
 			type: "attack",
 			round,
@@ -3298,10 +3378,30 @@ function commanderFor(rules, s, id) {
 		}] : []
 	};
 }
+/** The same hero in front of one kind of troops: the passive skill from level 10, and a special skill as strong as the active one. */
+function squadFor(rules, s, id) {
+	const { attributes, passives: [p] } = commanderFor(rules, s, id);
+	const { rarity, strike } = rules.heroes.roster[id];
+	return {
+		attributes,
+		strike: {
+			kind: strike,
+			level: s.heroSkills[id].active,
+			rarityScale: rules.heroes.attributes[rarity].skillScale
+		},
+		...p ? { passive: {
+			id: p.id,
+			level: p.level,
+			rarityScale: p.rarityScale
+		} } : {}
+	};
+}
 /** SYS §13: a hero with a court post, or teaching an heir, cannot go to battle; nor can a captain or an envoy on a journey. */
 var heroBusy = (s, id) => postOf(s, id) !== null || tutorOf(s, id) !== null || isAway(s, id);
-/** The lieutenants who fight now: SYS §13 keeps those with a court duty away. */
-var lieutenantsReady = (s) => s.lieutenants.filter((id) => !heroBusy(s, id));
+var placed = (q, f) => Object.fromEntries(TROOP_TYPES.map((t) => [t, f(q[t] ?? null, t) ?? null]));
+var squadPlaces = (rules, s) => rules.squadsKL.filter((kl) => kingdomLevel(s) >= kl).length;
+/** The heroes who fight now: they need troops to lead, and SYS §13 keeps those with a court duty away. */
+var squadsReady = (s, troops) => placed(s.squads, (h, t) => h && troops[t] > 0 && !heroBusy(s, h) ? h : null);
 // src/core/game/week.ts
 var NEW_WEEK = {
 	wins: 0,
@@ -3444,6 +3544,12 @@ var newSummon = (battleSeed) => ({
 	seed: (battleSeed ^ 0x5bd1e995) >>> 0
 });
 // src/core/game/state.ts
+var NO_SQUADS = {
+	bantay: null,
+	talim: null,
+	mamamana: null,
+	sagwan: null
+};
 var NEW_FAMILY = {
 	moments: 0,
 	lastUtcMs: null
@@ -3539,7 +3645,7 @@ function createInitialGameState(rules, economy, battleSeed) {
 		successor: null,
 		border: 0,
 		leader: rules.heroes.firstLeader,
-		lieutenants: [],
+		squads: NO_SQUADS,
 		summon: newSummon(battleSeed),
 		missions: newMissions(battleSeed),
 		week: NEW_WEEK,
@@ -3606,11 +3712,12 @@ var aidTroops = (rules, ally) => ally ? {
 	...NO_TROOPS,
 	[rules.diplomacy.aid.troops[ally]]: rules.diplomacy.aid.count
 } : NO_TROOPS;
-/** The player's army for a battle: leader, lieutenants (SYS §11, §16: their passives count half), troops and marshal. */
+/** The player's army for a battle: leader, a hero for each kind of troops, troops and marshal. */
 function playerSide(rules, s, o, nowUtcMs) {
 	const { attributes, active, command, passives } = commanderFor(rules, s, s.leader);
-	const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
 	const troops = addTroops(o.troops, aidTroops(rules, o.ally));
+	const ready = squadsReady(s, troops);
+	const squads = Object.fromEntries(TROOP_TYPES.flatMap((t) => ready[t] ? [[t, squadFor(rules, s, ready[t])]] : []));
 	const ranked = quality(rules, troops, strongest(s.army.ranks, o.troops));
 	const might = 1 + signature(rules, s.leader, "might");
 	return {
@@ -3622,17 +3729,15 @@ function playerSide(rules, s, o, nowUtcMs) {
 			sagwan: ranked.sagwan * might
 		},
 		commander: attributes,
-		lieutenants: aides.map((a) => a.attributes),
+		lieutenants: [],
+		squads,
 		formation: o.formation,
 		strength: 1,
 		starving: s.economy.starving,
 		attackBonus: roleBonus(rules, s, "marshal", nowUtcMs),
 		...active ? { active } : {},
 		...command ? { command } : {},
-		passives: [...passives, ...aides.flatMap((a) => a.passives.map((p) => ({
-			...p,
-			holder: "lieutenant"
-		})))]
+		passives
 	};
 }
 // src/core/game/arena.ts
@@ -3655,7 +3760,8 @@ function arenaSide(rules, s, o, nowUtcMs) {
 		army: {
 			leader: s.leader,
 			troops: order.troops,
-			formation: o.formation
+			formation: o.formation,
+			squads: squadsReady(s, order.troops)
 		}
 	};
 }
@@ -3672,6 +3778,7 @@ var arenaReport = (result, mine, rival) => ({
 	},
 	aid: null,
 	leader: mine.leader,
+	squads: mine.squads ?? NO_SQUADS,
 	reward: null,
 	found: null,
 	repeat: false,
@@ -3738,7 +3845,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 28) fail("unexpected schemaVersion");
+	if (schemaVersion !== 29) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -3761,7 +3868,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, successor, border, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -3845,7 +3952,8 @@ function parseGame(raw, rules, economy, fail) {
 	const seated = Object.entries(posts.seats);
 	if (seated.length > seatCount(rules.heroes, g) || new Set(seated.map(([, h]) => h)).size !== seated.length || !seated.every(([b, h]) => Object.hasOwn(rules.heroes.posts, b) && buildingLevel(g, b) > 0 && typeof h === "string" && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h) && !abroad.includes(h))) return fail("posts");
 	if (typeof leader !== "string" || !Object.hasOwn(rules.heroes.roster, leader) || !heroJoined(rules.heroes, g, leader)) return fail("leader");
-	if (!Array.isArray(lieutenants) || lieutenants.length > rules.battle.maxLieutenants || (/* @__PURE__ */ new Set([leader, ...lieutenants])).size !== lieutenants.length + 1 || !lieutenants.every((h) => typeof h === "string" && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h))) return fail("lieutenants");
+	const front = isRec(squads) ? Object.values(squads).filter((h) => h !== null) : [];
+	if (!isRec(squads) || Object.keys(squads).length !== TROOP_TYPES.length || !TROOP_TYPES.every((t) => Object.hasOwn(squads, t)) || front.length > squadPlaces(rules, g) || (/* @__PURE__ */ new Set([leader, ...front])).size !== front.length + 1 || !front.every((h) => typeof h === "string" && Object.hasOwn(rules.heroes.roster, h) && heroJoined(rules.heroes, g, h))) return fail("squads");
 	const roster = Object.keys(rules.heroes.roster);
 	if (!isRec(heroXp) || Object.keys(heroXp).length !== roster.length || !roster.every((id) => typeof heroXp[id] === "number" && isCount(heroXp[id] / rules.repeat.heroXp) && (heroXp[id] === 0 || heroJoined(rules.heroes, g, id)))) return fail("heroXp");
 	if (!isRec(sweep) || !isCount(sweep.bank) || sweep.bank > rules.repeat.bankMax || !Number.isSafeInteger(sweep.dayIndex) || !Number.isSafeInteger(sweep.anchorOffsetMin) || Math.abs(sweep.anchorOffsetMin) > 1440) return fail("sweep");
@@ -4273,6 +4381,47 @@ var migrateV27ToV28 = (raw) => {
 		}))
 	};
 };
+// src/infrastructure/migrations/v28-to-v29.ts
+var KINDS = [
+	"bantay",
+	"talim",
+	"mamamana",
+	"sagwan"
+];
+/** The troops each hero of version 28 suits best; heroes who are not listed suit Talim. */
+var SUITS = {
+	marikit: "mamamana",
+	lakandula: "mamamana",
+	kudarat: "mamamana",
+	salihah: "mamamana",
+	humabon: "mamamana",
+	lagud: "bantay",
+	bernardo: "bantay",
+	habagat: "sagwan",
+	alon: "sagwan",
+	agum: "sagwan",
+	humadapnon: "sagwan"
+};
+/** v29: the two lieutenants each lead one kind of troops. Sagwan troops may not exist yet, so nobody is sent to them unless the army has some. */
+var migrateV28ToV29 = (raw) => {
+	const { lieutenants, ...d } = raw;
+	const squads = {
+		bantay: null,
+		talim: null,
+		mamamana: null,
+		sagwan: null
+	};
+	for (const id of lieutenants ?? []) {
+		const kinds = KINDS.filter((t) => squads[t] === null && (t !== "sagwan" || (d.army?.available?.sagwan ?? 0) > 0));
+		const best = kinds.find((t) => t === (SUITS[id] ?? "talim")) ?? kinds[0];
+		if (best) squads[best] = id;
+	}
+	return {
+		...d,
+		schemaVersion: 29,
+		squads
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -4301,7 +4450,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	24: migrateV24ToV25,
 	25: migrateV25ToV26(rules),
 	26: migrateV26ToV27(rules),
-	27: migrateV27ToV28
+	27: migrateV27ToV28,
+	28: migrateV28ToV29
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -4478,7 +4628,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 28,
+		currentSchemaVersion: 29,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});
@@ -4542,7 +4692,8 @@ function arenaServer(o) {
 			points,
 			report: arenaReport(result, mine.army, {
 				name: String(got.name),
-				leader: got.army.leader
+				leader: got.army.leader,
+				squads: got.army.squads ?? NO_SQUADS
 			})
 		};
 	};

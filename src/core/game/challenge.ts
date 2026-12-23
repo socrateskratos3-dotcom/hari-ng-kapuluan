@@ -6,13 +6,13 @@ import { skirmish } from '../battle/api';
 import { allocateByMix } from '../battle/casualties';
 import { buildStageEnemy } from '../battle/enemy';
 import type { SideSetup } from '../battle/types';
-import { armyCap, checkArmy, playerSide, settleBattle, type BattleOrder, type BattleReport } from './army';
+import { aidTroops, armyCap, checkArmy, playerSide, settleBattle, type BattleOrder, type BattleReport } from './army';
 import { bossStages } from './challenge-state';
 import { addHeroXp, heroLevel } from './hero-level';
-import { lieutenantsReady } from './leader';
+import { squadHeroes, squadsReady } from './leader';
 import { countMission } from './missions';
 import { grant, type Granted } from './reward';
-import { troopTotal, type GameState, type Outcome, type Refusal } from './state';
+import { NO_SQUADS, addTroops, troopTotal, type GameState, type Outcome, type Refusal } from './state';
 import { countWin } from './week';
 
 /** `stage` is the campaign stage in hard mode, the floor in the watchtower, and the boss's stage in a rematch. */
@@ -71,9 +71,9 @@ export function challengeEnemy(rules: GameRules, s: GameState, mode: ChallengeMo
   const power = s.challenge.power[bossStages(rules).indexOf(n)] ?? 0;
   return { ...base, strength: base.strength * (r.rematch.strength + r.rematch.perWin * power), ...(base.active ? { active: { ...base.active, level: Math.min(rules.battle.maxSkillLevel, 1 + power) } } : {}) };
 }
-/** The player's side: some conditions send the lieutenants home. */
+/** The player's side: some conditions send the other heroes home. */
 export const challengeSide = (rules: GameRules, s: GameState, o: ChallengeOrder, now: number): SideSetup =>
-  playerSide(rules, conditionOf(rules, o.mode, o.stage) === 'alone' ? { ...s, lieutenants: [] } : s, o, now);
+  playerSide(rules, conditionOf(rules, o.mode, o.stage) === 'alone' ? { ...s, squads: NO_SQUADS } : s, o, now);
 
 export function checkChallenge(rules: GameRules, s: GameState, o: ChallengeOrder): Refusal | undefined {
   const n = o.stage;
@@ -128,7 +128,8 @@ export function fightChallenge<G extends GameState>(rules: GameRules, s: G, o: C
   const after = settleBattle(rules, s, o, result, now, mode !== 'hard');
   const slow = condition === 'swift' && result.winner === 'player' && result.rounds > rules.challenges.swiftRounds;
   const won = result.winner === 'player' && !slow;
-  const party = condition === 'alone' ? [s.leader] : [s.leader, ...lieutenantsReady(s)];
+  const squads = condition === 'alone' ? NO_SQUADS : squadsReady(s, addTroops(o.troops, aidTroops(rules, o.ally)));
+  const party = [s.leader, ...squadHeroes(squads)];
   const prize = won ? challengePrize(rules, s, mode, n) : null;
   const paid = prize ? grant(rules, after.state, prize.reward) : null;
   let state: G = paid ? party.reduce((g, id) => addHeroXp(g, id, prize!.heroXp), paid.state) : after.state;
@@ -143,7 +144,7 @@ export function fightChallenge<G extends GameState>(rules: GameRules, s: G, o: C
   state = { ...state, challenge, sweep: { ...s.sweep, bank: s.sweep.bank - (again && prize ? 1 : 0) }, battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0 };
   return {
     ok: true, state, report: {
-      result, own: after.own, aid: after.aid, leader: s.leader, reward: null, found: null, repeat: again,
+      result, own: after.own, aid: after.aid, leader: s.leader, squads, reward: null, found: null, repeat: again,
       party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })),
       challenge: { mode, n, stars: won ? result.stars : 0, slow, boss: mode === 'tower' ? floorBoss(rules, n) : i >= 0 ? n : null, prize: paid ? { granted: paid.granted, heroXp: prize!.heroXp } : null },
     },

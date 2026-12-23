@@ -1,6 +1,6 @@
 import type { EndingId } from '../content/game/finale';
 import type { TroopRank } from '../content/game/types';
-import type { ActiveSkillId, CommandSkillId, PassiveSkillId, Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
+import type { ActiveSkillId, CommandSkillId, PassiveSkillId, Attributes, FormationId, StrikeKind, TroopCounts, TroopType } from '../content/battle/types';
 import type { ChoiceId, StoryOption } from '../content/game/story';
 import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
@@ -16,7 +16,7 @@ import type { FactionId, House, RequestDef, TradeGood, TrialId } from '../conten
 import type { DestinationDef, DestinationId, Season, ShipKind } from '../content/game/sea';
 import type { GearRarity, GearSlot } from '../content/game/gear';
 import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
-import { daysToNewWeek, loginReady, weeklyOpen, weeklyProgress,
+import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyProgress,
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
@@ -63,8 +63,12 @@ export interface KingdomView {
     readonly joinsAfterStage: number | null; readonly post: GameBuildingId | null;
     /** Index of the heir this hero teaches. */
     readonly teaches: number | null; readonly sails: DestinationId | null; readonly envoyTo: FactionId | null; /** Has a duty at court or away. */ readonly busy: boolean; readonly subject: Aptitude | null; readonly leads: boolean;
-    /** Chosen to fight beside the leader. */
-    readonly lieutenant: boolean;
+    /** The troops this hero leads; null = none. */
+    readonly squad: TroopType | null;
+    /** The troops this hero suits best. */
+    readonly suits: TroopType | null;
+    /** In front of one kind of troops, from this round on. Raised together with the active skill. */
+    readonly strike: { readonly kind: StrikeKind; readonly effect: number };
     readonly level: number; readonly levelCap: number;
     readonly star: number; readonly maxStar: number; /** Fragments for the next star; null = highest. */ readonly starCost: number | null; readonly starBonus: number;
     /** XP into this level, and what the next one needs. */
@@ -74,7 +78,7 @@ export interface KingdomView {
     readonly attributes: Attributes; readonly skill: (SkillView & { readonly id: ActiveSkillId }) | null;
     /** Works only while leading; null = this class has none yet. */
     readonly command: (SkillView & { readonly id: CommandSkillId }) | null;
-    readonly passive: SkillView & { readonly id: PassiveSkillId; /** Its strength when a lieutenant. */ readonly aideEffect: number } }[];
+    readonly passive: SkillView & { readonly id: PassiveSkillId; /** Its strength in front of troops it does not suit. */ readonly aideEffect: number } }[];
   readonly summon: {
     readonly rates: readonly { readonly rarity: HeroRarity; readonly rate: number; readonly heroes: readonly HeroId[] }[];
     /** The guaranteed hero comes within this many summons. */
@@ -268,7 +272,7 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId): [Effect
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
 }
 
-function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'attributes' | 'skill' | 'command' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
+function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomView['heroes'][number], 'attributes' | 'skill' | 'strike' | 'command' | 'passive' | 'level' | 'levelCap' | 'xp' | 'xpNeeded' | 'aralToNext' | 'aralToCap'> {
   const { attributes } = commanderFor(rules, d, id);
   const h = rules.heroes;
   const { heroClass, rarity } = h.roster[id];
@@ -285,8 +289,10 @@ function fighter(rules: GameRules, d: SaveDocument, id: HeroId): Pick<KingdomVie
     return { level: l, effect: at(l), next: cost === null ? null : at(l + 1), cost, unlockLevel, unlocked: level >= unlockLevel };
   };
   const p = show('passive', rules.battle.passiveSkills[passive].base);
+  const { strike } = h.roster[id];
   return {
-    passive: { id: passive, ...p, aideEffect: p.effect * rules.battle.lieutenantPassiveWeight },
+    strike: { kind: strike, effect: Math.min(rules.battle.squads.strikeMax, show('active', rules.battle.squads.strikes[strike]).effect) },
+    passive: { id: passive, ...p, aideEffect: p.effect * rules.battle.squads.passive },
     command: command ? { id: command, ...show('command', rules.battle.commandSkills[command].base) } : null,
     attributes, level, levelCap, xp: Math.floor(d.heroXp[id] - xpAt(rules, level)), xpNeeded: xpToNext(rules, level),
     aralToNext: level < levelCap ? aralFor(rules, d, id, level + 1) : 0, aralToCap: aralFor(rules, d, id, levelCap), skill: active ? { id: active, ...show('active', rules.battle.activeSkills[active].base) } : null };
@@ -475,7 +481,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     repeat: { left: d.sweep.bank, perDay: rules.repeat.perDay, max: rules.repeat.bankMax, resetSeconds: secondsLeft(nextResetUtcMs(rules, d.sweep), now) },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
       id, heroClass: rules.heroes.roster[id].heroClass, rarity: rules.heroes.roster[id].rarity, signature: rules.heroes.roster[id].signature ?? null,
-      star: d.heroStars[id], maxStar: rules.heroStars.cost.length + 1, starCost: starCost(rules, d.heroStars[id]), starBonus: rules.heroStars.bonus, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), sails: d.sea.ships.find((x) => x.voyage?.captain === id)?.voyage?.to ?? null, envoyTo: factionIds(rules).find((f) => d.ties[f].envoy?.hero === id) ?? null, busy: heroBusy(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
+      star: d.heroStars[id], maxStar: rules.heroStars.cost.length + 1, starCost: starCost(rules, d.heroStars[id]), starBonus: rules.heroStars.bonus, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), sails: d.sea.ships.find((x) => x.voyage?.captain === id)?.voyage?.to ?? null, envoyTo: factionIds(rules).find((f) => d.ties[f].envoy?.hero === id) ?? null, busy: heroBusy(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, squad: TROOP_TYPES.find((t) => d.squads[t] === id) ?? null, suits: ownTroops(rules, id), ...fighter(rules, d, id),
     })),
     posts: {
       seats: seatCount(rules.heroes, d), seatsKL: rules.heroes.seatsKL, used: Object.keys(d.posts.seats).length,
@@ -569,11 +575,12 @@ export function trainQuote(rules: GameRules, d: SaveDocument, type: TroopType, c
 export type Outlook = 'likely' | 'close' | 'risky';
 /** What the player chooses from before any battle. */
 export interface MarchView {
-  readonly cap: number; readonly starving: boolean; readonly maxLieutenants: number;
+  readonly cap: number; readonly starving: boolean; /** Places for heroes in front of troops, and the Kingdom Level of the next one. */ readonly places: number; readonly nextPlaceKL: number | null;
+  /** Rounds of each kind's special skill: the first, and how many until the next. */ readonly strikeRounds: Readonly<Record<TroopType, number>>; readonly strikeEvery: number;
   readonly formations: readonly { readonly id: FormationId; readonly atk: number; readonly def: number; readonly unlockKL: number; readonly unlocked: boolean }[];
 }
 export const marchView = (rules: GameRules, d: SaveDocument): MarchView => ({
-  cap: armyCap(rules, d), starving: d.economy.starving, maxLieutenants: rules.battle.maxLieutenants,
+  cap: armyCap(rules, d), starving: d.economy.starving, places: squadPlaces(rules, d), nextPlaceKL: rules.squadsKL[squadPlaces(rules, d)] ?? null, strikeRounds: rules.battle.squads.rounds, strikeEvery: rules.battle.squads.every,
   formations: (Object.keys(rules.battle.formations) as FormationId[]).map((id) => ({
     id, ...rules.battle.formations[id], unlockKL: rules.formationUnlockKL[id], unlocked: kingdomLevel(d) >= rules.formationUnlockKL[id],
   })),

@@ -7,8 +7,9 @@ import { ENDING, AT_COUNCIL, JUDGED } from '../finale-text';
 import { ART, towerArt, neighborArt, seaArt, gearArt, MAPS, painting } from '../art';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { gearName } from './gear';
+import { STRIKE_NAME } from '../hero-text';
 import { plain, bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
-import { FOLK, BOSS, BOSS_SKILL, CHAPTER, COMMAND, STORY, chapterOf, HERO, PASSIVE, SKILL, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
+import { FOLK, BOSS, BOSS_SKILL, CHAPTER, COMMAND, STORY, chapterOf, HERO, PASSIVE, SKILL, STRIKE, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
 import { bakalWarning } from './sheets';
 import { kingdomScene } from './kingdom-scene';
 import { gameIcon } from '../live/icons';
@@ -217,7 +218,7 @@ function hardScreen(v: KingdomView, chapter: number): string {
 
 const tokens = (n: number): string => `${n} Panawagan ${n === 1 ? 'Token' : 'Tokens'}`;
 const hurt = (v: KingdomView, p: MarchView): string => `${troopTotal(v.army.wounded) > 0 ? note('info', `${troopTotal(v.army.wounded)} wounded cannot fight yet${v.army.nextHealSeconds !== null ? `. Next ready in ${clock(v.army.nextHealSeconds)}` : ''}.`) : ''}${p.starving ? note('warn', 'Troops fight 10% weaker because Palay is 0.') : ''}`;
-/** Everything the player chooses before a battle: leader, lieutenants, troops and formation. */
+/** Everything the player chooses before a battle: the commander, a hero for each kind of troops, troops and formation. */
 export function march(v: KingdomView, army: TroopCounts, formation: FormationId, p: MarchView) {
   const total = troopTotal(army);
   const picks = TROOP_TYPES.filter((t) => v.army.available[t] > 0).map((t) => `<div class="pick"><div>${troopArt(t)}<span><b>${TRP[t][0]}</b><small>${num(v.army.available[t])} ready${higher(v, t) ? ` · ${higher(v, t)}` : ''}</small></span></div>
@@ -228,30 +229,44 @@ export function march(v: KingdomView, army: TroopCounts, formation: FormationId,
       <small>${f.unlocked ? [pct(f.atk, 'Attack'), pct(f.def, 'Defense')].filter(Boolean).join(', ') || 'Balanced' : `Kingdom ${f.unlockKL}`}</small></button>`;
   }).join('');
   const leader = v.heroes.find((h) => h.leads)!;
-  const heads = v.heroes.filter((h) => h.joined).map((h) => {
-    const busy = h.busy;
-    return `<button type="button" class="leader" data-act="lead:${h.id}" aria-pressed="${h.leads}"${busy && !h.leads ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? h.sails ? 'At sea' : h.envoyTo ? 'Envoy' : 'At court' : `Lv ${h.level}`}</small></button>`;
+  const pct = (n: number): number => Math.round(n * 1000) / 10;
+  const skill = leader.skill ? `<p class="sub"><b class="gold">${SKILL[leader.skill.id][0]}:</b> in rounds 2 and 6, ${SKILL[leader.skill.id][1](pct(leader.skill.effect))}.</p>` : '';
+  const passive = leader.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[leader.passive.id][0]}:</b> in every round, ${PASSIVE[leader.passive.id][1](pct(leader.passive.effect))}.</p>` : '';
+  const command = leader.command?.unlocked ? `<p class="sub"><b class="gold">${COMMAND[leader.command.id][0]}:</b> ${COMMAND[leader.command.id][1](pct(leader.command.effect))}.</p>` : '';
+  const placed = v.heroes.filter((h) => h.squad !== null);
+  const full = placed.length >= p.places;
+  const places = TROOP_TYPES.map((t) => {
+    const h = placed.find((x) => x.squad === t);
+    const away = h?.busy ? 'Away, will not fight' : h && army[t] === 0 ? `No ${TRP[t][0]} chosen` : '';
+    return `<button type="button" class="post-hero${h ? ` ${h.rarity}` : ' bare'}${away ? ' off' : ''}" data-act="line:${t}"${!h && full ? ' disabled' : ''}>${h ? painting(h.id) : `<span class="empty">${!h && full ? icon('i-lock', 26) : '+'}</span>`}<span>${troopArt(t)}<b>${TRP[t][0]}</b></span>
+      <strong>${h ? HERO[h.id] : full ? 'No place left' : 'Choose a hero'}</strong><small>${away || (h ? `${STRIKE_NAME[h.id]}` : full && p.nextPlaceKL ? `Opens at Kingdom ${p.nextPlaceKL}` : '')}</small></button>`;
   }).join('');
-  const skill = leader.skill ? `<b class="gold">${SKILL[leader.skill.id][0]}:</b> in rounds 2 and 6, ${SKILL[leader.skill.id][1](Math.round(leader.skill.effect * 1000) / 10)}.` : '';
-  const passive = leader.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[leader.passive.id][0]}:</b> in every round, ${PASSIVE[leader.passive.id][1](Math.round(leader.passive.effect * 1000) / 10)}.</p>` : '';
-  const command = leader.command?.unlocked ? `<p class="sub"><b class="gold">${COMMAND[leader.command.id][0]}:</b> ${COMMAND[leader.command.id][1](Math.round(leader.command.effect * 1000) / 10)}.</p>` : '';
-  const chosen = v.heroes.filter((h) => h.lieutenant).length;
-  const others = v.heroes.filter((h) => h.joined && !h.leads);
-  const aides = others.map((h) => {
-    const busy = h.busy;
-    return `<button type="button" class="leader" data-act="aide:${h.id}" aria-pressed="${h.lieutenant}"${!h.lieutenant && (busy || chosen >= p.maxLieutenants) ? ' disabled' : ''}>${painting(h.id)}<b>${HERO[h.id]}</b><small>${busy ? h.sails ? 'At sea' : h.envoyTo ? 'Envoy' : 'At court' : `Lv ${h.level}`}</small></button>`;
-  }).join('');
-  const half = (n: number): number => Math.round(n * 1000) / 10;
-  const aideSkills = others.filter((h) => h.lieutenant).map((h) => (h.busy ? `<p class="sub">${HERO[h.id]} is ${h.sails ? 'at sea' : h.envoyTo ? 'on an envoy journey' : 'busy at court'} and will not fight.</p>`
-    : h.passive.unlocked ? `<p class="sub"><b class="gold">${PASSIVE[h.passive.id][0]}:</b> in every round, ${PASSIVE[h.passive.id][1](half(h.passive.aideEffect))} (${HERO[h.id]}, half strength).</p>` : '')).join('');
-  const team = others.length === 0 ? '' : `<section><div class="row"><h3>Lieutenants</h3><b>${chosen} / ${p.maxLieutenants}</b></div><div class="leaders">${aides}</div>${aideSkills}${chosen === 0 ? '<p class="sub">Lieutenants add half of their strength to your army and gain the same XP as the leader.</p>' : ''}</section>`;
+  const team = `<section><div class="row"><h3>Troop heroes</h3><b>${placed.length} / ${p.places}</b></div><div class="line-up">${places}</div>
+    ${button('Choose the best for me', 'line-best', { wide: true })}<p class="sub">Each hero makes their own troops stronger, uses a special skill in battle, and gains the same XP as the commander.${p.nextPlaceKL ? ` The next place opens at Kingdom ${p.nextPlaceKL}.` : ''}</p></section>`;
   return {
     leader, team,
-    leaders: `<section><h3>Leader</h3><div class="leaders">${heads}</div><p class="sub">${skill}</p>${passive}${command}</section>`,
+    leaders: `<section><h3>Commander</h3><button type="button" class="commander ${leader.rarity}" data-act="line:lead">${painting(leader.id)}<span><b>${HERO[leader.id]}</b><small>${leader.busy ? leader.sails ? 'At sea' : leader.envoyTo ? 'Envoy' : 'At court' : `Level ${leader.level}`}</small></span><em>Change</em></button>${skill}${passive}${command}</section>`,
     rows: `<section><div class="row"><h3>Your army</h3><b>${num(total)} / ${num(p.cap)}</b></div>${picks || note('info', 'No troops are ready.')}${TROOP_TYPES.some((t) => higher(v, t)) ? '<p class="sub">Your highest ranks march first.</p>' : ''}</section>`,
     forms: `<section><h3>Formation</h3><div class="forms">${shapes}</div></section>`, hurt: hurt(v, p),
   };
 }
+
+/** Choosing the hero for one place: the commander, or in front of one kind of troops. */
+export function lineSheet(v: KingdomView, place: TroopType | 'lead', p: MarchView): [string, string] {
+  const pct = (n: number): number => Math.round(n * 1000) / 10;
+  const now = v.heroes.find((h) => (place === 'lead' ? h.leads : h.squad === place));
+  const might = (h: Hero): number => Math.round(h.attributes.lakas + h.attributes.liksi + h.attributes.tatag + h.attributes.talino);
+  const row = (h: Hero): string => {
+    const away = h.busy ? h.sails ? 'At sea' : h.envoyTo ? 'On an envoy journey' : 'Has a duty at court' : place !== 'lead' && h.leads ? 'Commands your army' : '';
+    const says = place === 'lead' ? h.skill ? `<b class="gold">${SKILL[h.skill.id][0]}</b>: ${SKILL[h.skill.id][1](pct(h.skill.effect))}` : '' : `<b class="strike ${h.strike.kind}">${STRIKE_NAME[h.id]}</b>: ${STRIKE[h.strike.kind][1](pct(h.strike.effect), TRP[place][0])}`;
+    const role = away || (h === now ? 'Chosen' : h.squad ? `Leads your ${TRP[h.squad][0]}` : '');
+    return `<button type="button" class="pick-hero ${h.rarity}" data-act="${place === 'lead' ? `line-lead:${h.id}` : `line-set:${place}:${h === now ? '' : h.id}`}" aria-pressed="${h === now}"${away || (place === 'lead' && h === now) ? ' disabled' : ''}>${painting(h.id)}<span><b>${HERO[h.id]}</b><small class="dim">Level ${h.level} · ${num(might(h))} strength</small><small>${says}</small>${role || (place !== 'lead' && h.suits === place) ? `<small class="tags">${[role, place !== 'lead' && h.suits === place ? `Suits ${TRP[place][0]}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</span></button>`;
+  };
+  const rank = (h: Hero): number => might(h) * (h.suits === place ? 1.2 : 1) - (h.busy ? 1e6 : 0) + (h === now ? 1e6 : 0);
+  const heroes = v.heroes.filter((h) => h.joined).sort((a, b) => rank(b) - rank(a));
+  return [place === 'lead' ? 'Commander' : `Who leads your ${TRP[place][0]}?`, `<p class="sub">${place === 'lead' ? 'The commander makes the whole army stronger and decides how many troops can march.' : `In battle this hero acts in round ${p.strikeRounds[place]}, and again every ${p.strikeEvery} rounds.`}</p>${place !== 'lead' && now ? button('Leave this place empty', `line-set:${place}:`, { wide: true }) : ''}<div class="pick-list">${heroes.map(row).join('')}</div>`];
+}
+type Hero = KingdomView['heroes'][number];
 
 /** The ally who may send troops. */
 export function allySection(v: KingdomView, ally: FactionId | null): string {

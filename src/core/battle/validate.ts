@@ -56,6 +56,14 @@ export function validateBattleInput(rules: BattleRules, input: BattleInput): voi
   checkAttributes(p.commander as unknown as Record<string, number>, 'player.commander');
   if (p.lieutenants.length > rules.maxLieutenants) throw new BattleInputError('INVALID_CONFIGURATION', 'player.lieutenants', `at most ${rules.maxLieutenants}`);
   p.lieutenants.forEach((l, i) => checkAttributes(l as unknown as Record<string, number>, `player.lieutenants[${i}]`));
+  if (p.squads !== undefined) {
+    shape(isObj(p.squads) && Object.keys(p.squads).every((t) => (TROOP_TYPES as readonly string[]).includes(t)), 'player.squads');
+    for (const [t, q] of Object.entries(p.squads)) {
+      const f = `player.squads.${t}`;
+      shape(isObj(q) && isObj(q.attributes) && (q.strike === undefined || isObj(q.strike)) && (q.passive === undefined || isObj(q.passive)), f);
+      checkAttributes(q.attributes as unknown as Record<string, number>, `${f}.attributes`);
+    }
+  }
   if (p.strength !== 1) throw new BattleInputError('INVALID_CONFIGURATION', 'player.strength', 'must be 1 (stage strength applies to the enemy only)');
   if (p.quality !== undefined && !(isObj(p.quality) && TROOP_TYPES.every((t) => Number.isFinite(p.quality![t]) && p.quality![t] >= 1))) throw new BattleInputError('INVALID_CONFIGURATION', 'player.quality', 'must be 1 or more for every troop type');
   if (p.hpBonus !== undefined) throw new BattleInputError('INVALID_CONFIGURATION', 'player.hpBonus', 'applies to the enemy only');
@@ -78,6 +86,13 @@ export function validateBattleInput(rules: BattleRules, input: BattleInput): voi
   if (p.command) {
     if (!Object.hasOwn(rules.commandSkills, p.command.id)) throw new BattleInputError('INVALID_SKILL', 'player.command.id', 'unknown command skill');
     skill(p.command, 'player.command');
+  }
+  for (const [t, q] of Object.entries(p.squads ?? {})) {
+    const f = `player.squads.${t}`;
+    if (q.strike && !Object.hasOwn(rules.squads.strikes, q.strike.kind)) throw new BattleInputError('INVALID_SKILL', `${f}.strike.kind`, 'unknown special skill');
+    if (q.passive && !Object.hasOwn(rules.passiveSkills, q.passive.id)) throw new BattleInputError('INVALID_SKILL', `${f}.passive.id`, 'unknown passive skill');
+    if (q.strike) skill(q.strike, `${f}.strike`);
+    if (q.passive) skill(q.passive, `${f}.passive`);
   }
   p.passives.forEach((s, i) => {
     const f = `player.passives[${i}]`;

@@ -9,7 +9,7 @@ import { checkTroops, settleBattle, troopSide, type BattleOrder, type BattleRepo
 import { APTITUDES, aptitude, heirStage, setTutor } from './heirs';
 import { countMission } from './missions';
 import { grant } from './reward';
-import { earn, shortfall, type GameState, type Heir, type Outcome, type Refusal } from './state';
+import { NO_SQUADS, earn, shortfall, type GameState, type Heir, type Outcome, type Refusal } from './state';
 import { titleOf } from './heir-title';
 import { countWin } from './week';
 
@@ -122,7 +122,7 @@ export function fightBorder<G extends GameState>(rules: GameRules, s: G, o: Bord
   state = { ...change(state, o.heir, next), border: won ? n : s.border, battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0 };
   const title = titleOf(rules, next);
   return { ok: true, state, report: {
-    result, own: after.own, aid: null, leader: s.leader, reward: null, found: null, repeat: false, party: [],
+    result, own: after.own, aid: null, leader: s.leader, squads: NO_SQUADS, reward: null, found: null, repeat: false, party: [],
     border: { n, heir: o.heir, name: h.name!, renown, title, newTitle: title > titleOf(rules, h), granted: paid?.granted ?? null },
   } };
 }

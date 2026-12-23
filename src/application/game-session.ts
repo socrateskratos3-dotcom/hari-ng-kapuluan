@@ -1,6 +1,6 @@
 import type { TroopRank } from '../content/game/types';
 import type { ChoiceId } from '../content/game/story';
-import type { FormationId, TroopCounts } from '../content/battle/types';
+import type { FormationId, TroopCounts, TroopType } from '../content/battle/types';
 import type { ResourceId } from '../content/economy/types';
 import type { ConsortId } from '../content/court/consorts';
 import type { HeirRole, HeirStage } from '../content/court/heirs';
@@ -15,7 +15,7 @@ import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, wear, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, toggleLieutenant, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, wear, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
@@ -209,7 +209,8 @@ export class GameSession {
   proclaim(): Refusal | { ok: true } { return this.commit((s) => proclaim(this.d.rules, s)); }
   buyWithMarks(id: AniGoodId): Refusal | { ok: true; granted: Granted } { return this.commit((s) => buyWithMarks(this.d.rules, s, id)); }
   hangBanner(hung: boolean): Refusal | { ok: true } { return this.commit((s) => hangBanner(s, hung)); }
-  toggleLieutenant(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => toggleLieutenant(this.d.rules, s, hero)); }
+  setSquad(troop: TroopType, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s) => setSquad(this.d.rules, s, troop, hero)); }
+  bestSquads(): Refusal | { ok: true } { return this.commit((s) => ({ ok: true, state: bestSquads(this.d.rules, s) })); }
   /** The same battle without the playback. */
   sweep(stage: number, troops: TroopCounts, formation: FormationId, ally: FactionId | null = null): Refusal | { ok: true; report: BattleReport } {
     return this.commit((s, now) => sweepStage(this.d.rules, s, { stage, troops, formation, ally }, now));

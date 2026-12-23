@@ -5,7 +5,7 @@ export * from './game-session';
 export * from './view';
 export { OnlineError, type Account, type ArenaResult, type ArenaRival, type ArenaView, type Clock, type OnlinePlay, type OnlineProblem, type Player, type RankingView, type SyncState } from './ports';
 export type { SaveDocument } from './save-document';
-export type { Attributes, FormationId, TroopCounts, TroopType } from '../content/battle/types';
+export type { Attributes, FormationId, StrikeKind, TroopCounts, TroopType } from '../content/battle/types';
 export type { ResourceId } from '../content/economy/types';
 export type { JudgmentOption } from '../content/court/types';
 export type { ChoiceId } from '../content/game/story';

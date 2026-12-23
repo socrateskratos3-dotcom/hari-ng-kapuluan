@@ -32,6 +32,9 @@ export interface ActiveSkillDef {
   /** Rounds the effect lasts, counting the trigger round (SYS §11 Hasik: r and r+1). */
   readonly durationRounds: number;
 }
+/** What the hero in front of one kind of troops does on their own turn: their troops hit harder, their troops lose fewer, the enemy's guard drops, or the enemy's blows weaken. */
+export type StrikeKind = 'charge' | 'guard' | 'break' | 'daze';
+
 export interface PassiveSkillDef {
   readonly troop: TroopType | 'all';
   readonly stat: 'atk' | 'def' | 'hp';
@@ -79,6 +82,21 @@ export interface BattleRules {
   readonly activeRounds: readonly number[];
   readonly skillLevelGrowth: number;
   readonly lieutenantPassiveWeight: number;
+  /** Heroes in front of one kind of troops. */
+  readonly squads: {
+    /** How much of the hero's attributes their own troops get. */
+    readonly weight: number;
+    /** Share of the passive skill, and the share when it suits the troops they lead. */
+    readonly passive: number;
+    readonly passiveOwn: number;
+    /** The first round of each kind's special skill, and the rounds until it comes again. */
+    readonly rounds: Readonly<Record<TroopType, number>>;
+    readonly every: number;
+    /** Fraction at skill level 1 and rarity scale 1.00. */
+    readonly strikes: Readonly<Record<StrikeKind, number>>;
+    /** No strike goes above this. */
+    readonly strikeMax: number;
+  };
   readonly activeSkills: Readonly<Record<ActiveSkillId, ActiveSkillDef>>;
   readonly passiveSkills: Readonly<Record<PassiveSkillId, PassiveSkillDef>>;
   readonly commandSkills: Readonly<Record<CommandSkillId, CommandSkillDef>>;

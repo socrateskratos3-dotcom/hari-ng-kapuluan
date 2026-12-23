@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView } from '../../application/view';
 import type { SkillSlot } from '../../content/heroes/roster';
-import { commanderFor, playerSide, simulate, toggleLieutenant, upgradeSkill, xpAt, type SideSetup } from '../../core/index';
+import { commanderFor, playerSide, simulate, setSquad, upgradeSkill, xpAt, type SideSetup } from '../../core/index';
 import { G, T0, army, fresh, levels, upgrade, withTroops, won } from '../fixtures/game';
 
 const base = fresh();
@@ -39,14 +39,15 @@ describe('skill levels', () => {
     expect(code(lagud, 'lagud', 'passive')).toBe('ok');
     expect(code(lagud, 'lagud', 'command')).toBe('ok');
   });
-  it('reach battle: the leader’s command only, a lieutenant’s passive at its level', () => {
+  it('reach battle: the leader’s command only, the passive of a hero in front of troops at its level', () => {
     let s = up(at(20), 'marikit', 'passive', 2);
-    const r = toggleLieutenant(G, s, 'marikit');
+    const r = setSquad(G, s, 'bantay', 'marikit');
     if (!r.ok) throw new Error(r.code);
     s = r.state;
     const side = playerSide(G, s, { stage: 1, troops: army(50), formation: 'hanay' }, T0);
     expect(side.command).toMatchObject({ id: 'pangunguna', level: 1 });
-    expect(side.passives.map((p) => [p.id, p.level, p.holder])).toEqual([['tapang', 1, 'commander'], ['mapanuri', 3, 'lieutenant']]);
+    expect(side.passives.map((p) => [p.id, p.level, p.holder])).toEqual([['tapang', 1, 'commander']]);
+    expect(side.squads?.bantay?.passive).toMatchObject({ id: 'mapanuri', level: 3 });
     expect(playerSide(G, at(19), { stage: 1, troops: army(50), formation: 'hanay' }, T0).command).toBeUndefined();
   });
   it('upgrades v15 saves and refuses impossible levels', () => {

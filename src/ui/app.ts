@@ -23,10 +23,10 @@ import { plain, button, icon, note } from './components/parts';
 import { morph } from './components/morph';
 import { battleFrames, battleScreen } from './screens/battle';
 import {
-  armyScreen, councilSheet, campaignScreen, currentChapter, kingdomScreen, moreScreen, prepSheet, resultsScreen, tabBar, topBar,
+  armyScreen, councilSheet, campaignScreen, currentChapter, kingdomScreen, moreScreen, lineSheet, prepSheet, resultsScreen, tabBar, topBar,
 } from './screens/screens';
 import {
-  courtScreen, decisionSheet, heroesScreen, judgeSheet, personSheet, verdictSheet, type Heard,
+  courtScreen, decisionSheet, heroesScreen, judgeSheet, personSheet, verdictSheet, type Heard, type HeroTab,
 } from './screens/court';
 import {
   CONSORTS, LIKED, closingWords, dateSheet, datesSheet, eveningWords, exchangeAt, familyScreen, farewellSheet, giftWords, giftsSheet, mealWords, momentSheet, momentWords, secretWords, sharedSheet, talkSheet, type Farewell, type Shared,
@@ -49,7 +49,7 @@ type Layer =
   | { readonly kind: 'army' } | { readonly kind: 'battle' } | { readonly kind: 'results' }
   | { readonly kind: 'building'; readonly id: GameBuildingId } | { readonly kind: 'resource'; readonly id: ResourceId }
   | { readonly kind: 'people' } | { readonly kind: 'prep'; readonly stage: number } | { readonly kind: 'welcome'; readonly data: WelcomeBack }
-  | { readonly kind: 'person'; readonly id: PersonId } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
+  | { readonly kind: 'person'; readonly id: PersonId; readonly tab?: HeroTab } | { readonly kind: 'line'; readonly place: TroopType | 'lead' } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
   | { readonly kind: 'heir' | 'journeys' | 'homecoming' | 'border'; readonly index: number } | { readonly kind: 'told'; readonly index: number; readonly home: Homecoming } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
@@ -164,10 +164,10 @@ export class App {
   private chapter: number | null = null;
   private home(tab: Tab): void { this.tab = tab; this.chapter = null; this.layers = []; this.syncHistory(); }
 
-  /** The best free hero for a journey; the army's own leader and lieutenants only if no one else can go. */
+  /** The best free hero for a journey; the army's own heroes only if no one else can go. */
   private freeHero(worth: (h: HeroId) => number): HeroId {
     const free = kingdomView(this.game.rules, this.game.document).heroes.filter((h) => h.joined && !h.busy);
-    return free.sort((x, y) => Number(x.leads || x.lieutenant) - Number(y.leads || y.lieutenant) || worth(y.id) - worth(x.id))[0]?.id ?? 'bagwis';
+    return free.sort((x, y) => Number(x.leads || x.squad !== null) - Number(y.leads || y.squad !== null) || worth(y.id) - worth(x.id))[0]?.id ?? 'bagwis';
   }
 
   private did(r: Refusal | { ok: true }, done?: string): boolean {
@@ -383,7 +383,12 @@ export class App {
       }
       case 'choose-hero': this.did(this.game.chooseHero(a as HeroId), `${HERO[a as HeroId]} joins your court`); break;
       case 'lead': this.lead(a as HeroId); break;
-      case 'aide': this.did(this.game.toggleLieutenant(a as HeroId)); break;
+      case 'line': this.open({ kind: 'line', place: a as TroopType | 'lead' }); break;
+      case 'line-lead': this.lead(a as HeroId); if (this.top()?.kind === 'line') this.layers.pop(); break;
+      case 'line-set': if (this.did(this.game.setSquad(a as TroopType, b === '' ? null : b as HeroId)) && this.top()?.kind === 'line') this.layers.pop(); break;
+      case 'line-best': this.did(this.game.bestSquads(), 'Your heroes take their places'); break;
+      case 'hero-tab': { const l = this.top(); if (l?.kind === 'person') this.layers[this.layers.length - 1] = { ...l, tab: a as HeroTab }; break; }
+      case 'hero-turn': { const l = this.top(); if (l?.kind === 'person') this.layers[this.layers.length - 1] = { ...l, id: a as PersonId }; break; }
       case 'recall-commander': {
         const lead = kingdomView(this.game.rules, this.game.document).heroes.find((h) => h.leads);
         if (lead?.post) this.did(this.game.recall(lead.post), `${HERO[lead.id]} is ready to march`);
@@ -807,7 +812,8 @@ export class App {
     let sheet: [string, string] | null = null;
     if (top?.kind === 'building') sheet = buildingSheet(v, top.id);
     else if (top?.kind === 'resource') sheet = resourceSheet(v, top.id);
-    else if (top?.kind === 'person') sheet = personSheet(v, top.id);
+    else if (top?.kind === 'person') sheet = personSheet(v, top.id, top.tab);
+    else if (top?.kind === 'line') sheet = lineSheet(v, top.place, marchView(game.rules, game.document));
     else if (top?.kind === 'heir') sheet = heirSheet(v, top.index);
     else if (top?.kind === 'journeys') sheet = journeysSheet(v, top.index);
     else if (top?.kind === 'homecoming') sheet = homecomingSheet(v, top.index);

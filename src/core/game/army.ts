@@ -15,14 +15,14 @@ import { roleBonus } from './heirs';
 import { signature } from './signature';
 import type { BorderResult } from './heir-deeds';
 import { addHeroXp, heroLevel } from './hero-level';
-import { commanderFor, heroBusy, lieutenantsReady } from './leader';
+import { commanderFor, heroBusy, squadFor, squadHeroes, squadsReady } from './leader';
 import { countMission } from './missions';
 import { countWin } from './week';
 import type { ChallengeResult } from './challenge';
 import { postBonuses } from './posts';
 import {
   NO_TROOPS, addTroops, buildingLevel, earn, kingdomLevel, shortfall, troopTotal,
-  type GameState, type Outcome, type Refusal,
+  type GameState, type Outcome, type Refusal, type Squads,
 } from './state';
 
 const validCounts = (c: TroopCounts): boolean => TROOP_TYPES.every((t) => Number.isSafeInteger(c[t]) && c[t] >= 0);
@@ -136,7 +136,9 @@ export interface BattleOrder { readonly stage: number; readonly troops: TroopCou
 /** The player's own part of the battle; an ally's troops go home by themselves. */
 export interface OwnTroops { readonly sent: TroopCounts; readonly standing: TroopCounts; readonly wounded: TroopCounts; readonly dead: TroopCounts }
 export interface BattleReport { readonly result: BattleResult; readonly own: OwnTroops;
-  readonly aid: { readonly from: FactionId; readonly sent: number; readonly lost: number } | null; readonly leader: HeroId; readonly reward: StageReward | null;
+  readonly aid: { readonly from: FactionId; readonly sent: number; readonly lost: number } | null; readonly leader: HeroId;
+  /** The hero in front of each kind of troops. */
+  readonly squads: Squads; readonly reward: StageReward | null;
   /** An item found on the first win. */
   readonly found: GearItem | null;
   /** The stage had been won before. */
@@ -147,7 +149,7 @@ export interface BattleReport { readonly result: BattleResult; readonly own: Own
   /** Led by an heir against raiders at the border. */
   readonly border?: BorderResult;
   /** The other player, in the Arena. */
-  readonly rival?: { readonly name: string; readonly leader: HeroId };
+  readonly rival?: { readonly name: string; readonly leader: HeroId; readonly squads?: Squads };
   readonly party: readonly { readonly id: HeroId; readonly before: number; readonly after: number }[] }
 
 /** Whether these troops can march now, whoever they fight. */
@@ -184,21 +186,22 @@ function ownPart(rules: GameRules, leader: HeroId | null, sent: TroopCounts, aid
   return { lost, own: { sent, standing: addTroops(sent, lost, -1), ...splitCasualties(lost, Math.min(100, rules.battle.woundedSharePercent + 100 * (leader ? signature(rules, leader, 'saved') : 0))) } };
 }
 
-/** The player's army for a battle: leader, lieutenants (SYS §11, §16: their passives count half), troops and marshal. */
+/** The player's army for a battle: leader, a hero for each kind of troops, troops and marshal. */
 export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUtcMs: number): SideSetup {
   const { attributes, active, command, passives } = commanderFor(rules, s, s.leader);
-  const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
   const troops = addTroops(o.troops, aidTroops(rules, o.ally)); // an ally's troops are rank 1
+  const ready = squadsReady(s, troops);
+  const squads = Object.fromEntries(TROOP_TYPES.flatMap((t) => (ready[t] ? [[t, squadFor(rules, s, ready[t])]] : [])));
   const ranked = quality(rules, troops, strongest(s.army.ranks, o.troops));
   const might = 1 + signature(rules, s.leader, 'might');
   return {
-    troops, quality: { bantay: ranked.bantay * might, talim: ranked.talim * might, mamamana: ranked.mamamana * might, sagwan: ranked.sagwan * might }, commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
+    troops, quality: { bantay: ranked.bantay * might, talim: ranked.talim * might, mamamana: ranked.mamamana * might, sagwan: ranked.sagwan * might }, commander: attributes, lieutenants: [], squads, formation: o.formation,
     strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}), ...(command ? { command } : {}),
-    passives: [...passives, ...aides.flatMap((a) => a.passives.map((p) => ({ ...p, holder: 'lieutenant' as const })))],
+    passives,
   };
 }
 
-/** Troops led by someone who is not a hero: no skills, no lieutenants, no ally. */
+/** Troops led by someone who is not a hero: no skills, no other heroes, no ally. */
 export const troopSide = (rules: GameRules, s: GameState, o: BattleOrder, commander: Attributes): SideSetup => ({
   troops: o.troops, quality: quality(rules, o.troops, strongest(s.army.ranks, o.troops)), commander, lieutenants: [], formation: o.formation, strength: 1, starving: s.economy.starving, passives: [],
 });
@@ -229,7 +232,8 @@ export function fightStage<G extends GameState>(
   const { own, aid } = after;
   let state = after.state;
   const best = s.stageStars[o.stage - 1] ?? 0;
-  const party = [s.leader, ...lieutenantsReady(s)];
+  const squads = squadsReady(s, addTroops(o.troops, aidTroops(rules, o.ally)));
+  const party = [s.leader, ...squadHeroes(squads)];
   let reward: StageReward | null = null;
   const r = result.stars > 0 ? nextReward(rules, s, o.stage) : null;
   if (r) {
@@ -248,7 +252,7 @@ export function fightStage<G extends GameState>(
     stageStars: s.stageStars.map((v, i) => (i === o.stage - 1 ? Math.max(v, result.stars) : v)),
     battleSeed: (s.battleSeed + 0x9e3779b9) >>> 0, // next battle differs; reloading cannot re-roll a fought one
   };
-  return { ok: true, state, report: { result, own, aid, leader: s.leader, reward, found: drop?.item ?? null, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
+  return { ok: true, state, report: { result, own, aid, leader: s.leader, squads, reward, found: drop?.item ?? null, repeat: best > 0, party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })) } };
 }
 
 /** Why this stage cannot be swept now; undefined = it can. */

@@ -1,5 +1,5 @@
 import type { Attributes, FormationId, TroopCounts, TroopType } from '../../content/battle/types';
-import type { ActiveSkillId, CommandSkillId, PassiveSkillId } from '../../content/battle/types';
+import type { ActiveSkillId, CommandSkillId, PassiveSkillId, StrikeKind } from '../../content/battle/types';
 
 export type Side = 'player' | 'enemy';
 
@@ -7,11 +7,15 @@ export interface SkillSetup { readonly level: number; readonly rarityScale: numb
 export interface ActiveSetup extends SkillSetup { readonly id: ActiveSkillId }
 export interface CommandSetup extends SkillSetup { readonly id: CommandSkillId }
 export interface PassiveSetup extends SkillSetup { readonly id: PassiveSkillId; readonly holder: 'commander' | 'lieutenant' }
+/** A hero in front of one kind of troops: helps only them. */
+export interface SquadSetup { readonly attributes: Attributes; readonly strike?: SkillSetup & { readonly kind: StrikeKind }; readonly passive?: SkillSetup & { readonly id: PassiveSkillId } }
 
 export interface SideSetup {
   readonly troops: TroopCounts;
   readonly commander: Attributes;
+  /** Heroes who help the whole army at half strength. Only armies stored in the Arena before save version 29 have them. */
   readonly lieutenants: readonly Attributes[];
+  readonly squads?: Readonly<Partial<Record<TroopType, SquadSetup>>>;
   readonly formation: FormationId;
   /** Enemy stage strength S(s) multiplying troop ATK/DEF/HP (SYS §18). 1 for the player. */
   readonly strength: number;
@@ -42,6 +46,7 @@ export type BattleEvent =
   /** playerRoll/enemyRoll: PROVISIONAL — NOT CANON (PRNG algorithm and draw/roll order, 18C placeholder #2). */
   | { readonly type: 'round_start'; readonly round: number; readonly playerRoll: number; readonly enemyRoll: number }
   | { readonly type: 'skill'; readonly round: number; readonly side: Side; readonly skill: ActiveSkillId; readonly effect: number }
+  | { readonly type: 'strike'; readonly round: number; readonly side: Side; readonly troop: TroopType; readonly kind: StrikeKind; readonly effect: number }
   | {
       readonly type: 'attack';
       readonly round: number;
