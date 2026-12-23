@@ -69,7 +69,7 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
     return {
       back: THRONE, dots: [{ kind: 'embers', n: 46 }, { kind: 'dust', n: 40 }],
       // The chosen successor stands behind the two, in the middle.
-      figures: [...(isPerson(c) ? [figure(c, { x: 0.51, h: 0.56, foot: 0.3 })] : []), ...(isPerson(b) ? [figure(b, { x: wide ? 0.68 : 0.75, h: 0.66, foot: 0.17 })] : []), ...(isPerson(a) ? [figure(a, { x: two ? (wide ? 0.34 : 0.27) : 0.5, h: 0.7, foot: 0.14 })] : [])],
+      figures: [...(isPerson(c) ? [figure(c, { x: 0.5, h: 0.6, foot: 0.3 })] : []), ...(isPerson(b) ? [figure(b, isPerson(c) ? { x: wide ? 0.72 : 0.83, h: 0.6, foot: 0.15 } : { x: wide ? 0.68 : 0.75, h: 0.66, foot: 0.17 })] : []), ...(isPerson(a) ? [figure(a, isPerson(c) ? { x: wide ? 0.29 : 0.17, h: 0.63, foot: 0.13 } : { x: two ? (wide ? 0.34 : 0.27) : 0.5, h: 0.7, foot: 0.14 })] : [])],
     };
   }
   if (kind === 'field') return { back: { pic: fieldArt, map: dBattle, relief: 0.03, fire: 0.8, water: 0.8, clouds: 0.3 }, figures: [], dots: [{ kind: 'dust', n: 40 }, { kind: 'embers', n: 20 }] };

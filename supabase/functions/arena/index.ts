@@ -748,7 +748,7 @@ var CONSORT_RULES = {
 	}
 };
 // src/content/court/family.ts
-var H = 36e5;
+var H$1 = 36e5;
 /** PROVISIONAL - NOT CANON: everything here. */
 var FAMILY_RULES = {
 	levels: [
@@ -783,8 +783,8 @@ var FAMILY_RULES = {
 		gift: 2
 	},
 	datesAfterScenes: 2,
-	dateEveryMs: 20 * H,
-	giftEveryMs: 20 * H,
+	dateEveryMs: 20 * H$1,
+	giftEveryMs: 20 * H$1,
 	dates: {
 		river: {
 			level: 1,
@@ -953,7 +953,7 @@ var FAMILY_RULES = {
 	],
 	talkGain: { dangal: 20 },
 	festivalDressLevel: 5,
-	momentEveryMs: 44 * H,
+	momentEveryMs: 44 * H$1,
 	moments: [
 		{
 			id: "roof",
@@ -1114,6 +1114,194 @@ var HEIR_RULES = {
 		"Mayumi",
 		"Magiting"
 	]
+};
+// src/content/court/heir-deeds.ts
+var H = 36e5;
+/** PROVISIONAL - NOT CANON: everything here. */
+var HEIR_DEEDS = {
+	journeys: {
+		fields: {
+			from: "youth",
+			ms: 4 * H,
+			cost: { palay: 60 },
+			stories: [[{
+				aptitude: "pamamahala",
+				renown: 2
+			}, {
+				aptitude: "digma",
+				renown: 1,
+				gain: { palay: 80 }
+			}], [{
+				aptitude: "pamamahala",
+				renown: 1,
+				gain: { palay: 120 }
+			}, {
+				aptitude: "kalakalan",
+				renown: 2
+			}]]
+		},
+		watch: {
+			from: "youth",
+			ms: 4 * H,
+			cost: { palay: 60 },
+			stories: [[{
+				aptitude: "digma",
+				renown: 2
+			}, {
+				aptitude: "pamamahala",
+				renown: 1,
+				gain: { dangal: 5 }
+			}], [{
+				aptitude: "digma",
+				renown: 1,
+				gain: { kahoy: 80 }
+			}, {
+				aptitude: "kalakalan",
+				renown: 2
+			}]]
+		},
+		market: {
+			from: "youth",
+			ms: 4 * H,
+			cost: { ginto: 40 },
+			stories: [[{
+				aptitude: "kalakalan",
+				renown: 1,
+				gain: { ginto: 80 }
+			}, {
+				aptitude: "pamamahala",
+				renown: 2
+			}], [{
+				aptitude: "kalakalan",
+				renown: 2
+			}, {
+				aptitude: "digma",
+				renown: 1,
+				gain: { dangal: 5 }
+			}]]
+		},
+		highlands: {
+			from: "adult",
+			ms: 8 * H,
+			cost: {
+				palay: 150,
+				ginto: 60
+			},
+			stories: [[{
+				aptitude: "pamamahala",
+				renown: 4
+			}, {
+				aptitude: "kalakalan",
+				renown: 3,
+				gain: { kahoy: 150 }
+			}], [{
+				aptitude: "pamamahala",
+				renown: 3,
+				gain: { dangal: 10 }
+			}, {
+				aptitude: "digma",
+				renown: 4
+			}]]
+		},
+		coast: {
+			from: "adult",
+			ms: 8 * H,
+			cost: {
+				palay: 150,
+				kahoy: 60
+			},
+			stories: [[{
+				aptitude: "digma",
+				renown: 4
+			}, {
+				aptitude: "pamamahala",
+				renown: 3,
+				gain: { dangal: 10 }
+			}], [{
+				aptitude: "digma",
+				renown: 3,
+				gain: { bakal: 60 }
+			}, {
+				aptitude: "kalakalan",
+				renown: 4
+			}]]
+		},
+		islands: {
+			from: "adult",
+			ms: 8 * H,
+			cost: {
+				palay: 100,
+				ginto: 100
+			},
+			stories: [[{
+				aptitude: "kalakalan",
+				renown: 3,
+				gain: { ginto: 200 }
+			}, {
+				aptitude: "pamamahala",
+				renown: 4
+			}], [{
+				aptitude: "kalakalan",
+				renown: 4
+			}, {
+				aptitude: "digma",
+				renown: 3,
+				gain: { ginto: 120 }
+			}]]
+		}
+	},
+	titles: [
+		6,
+		20,
+		45,
+		80
+	],
+	successorPerTitle: .01,
+	border: {
+		cap: {
+			base: 60,
+			perDigma: 1,
+			perTitle: 20
+		},
+		attribute: .4,
+		perTitle: 4,
+		restMs: 20 * H,
+		troops: 70,
+		growth: 1.045,
+		rise: .4,
+		top: 100,
+		mixes: [
+			{
+				bantay: 40,
+				talim: 40,
+				mamamana: 20,
+				sagwan: 0
+			},
+			{
+				bantay: 20,
+				talim: 50,
+				mamamana: 30,
+				sagwan: 0
+			},
+			{
+				bantay: 30,
+				talim: 20,
+				mamamana: 30,
+				sagwan: 20
+			}
+		],
+		renown: 3,
+		resources: {
+			palay: [60, 10],
+			kahoy: [60, 10],
+			ginto: [60, 12]
+		},
+		every: 5,
+		items: {
+			husay: 1,
+			aralMedium: 1
+		}
+	}
 };
 var COURT_RULES = {
 	unlockKL: 2,
@@ -2338,6 +2526,7 @@ var GAME_RULES = {
 	consorts: CONSORT_RULES,
 	family: FAMILY_RULES,
 	heirs: HEIR_RULES,
+	deeds: HEIR_DEEDS,
 	buildings: {
 		bahayHari: {
 			unlockKL: 1,
@@ -3347,6 +3536,8 @@ function createInitialGameState(rules, economy, battleSeed) {
 		festival: NEW_FESTIVAL,
 		banner: NO_BANNER,
 		heirs: [],
+		successor: null,
+		border: 0,
 		leader: rules.heroes.firstLeader,
 		lieutenants: [],
 		summon: newSummon(battleSeed),
@@ -3378,6 +3569,10 @@ function checkArmy(rules, s, o) {
 		ok: false,
 		code: "COMMANDER_AWAY"
 	};
+	return checkTroops(rules, s, o, armyCap(rules, s));
+}
+/** The troops themselves, whoever leads them. */
+function checkTroops(rules, s, o, cap) {
 	const kl = Object.hasOwn(rules.formationUnlockKL, o.formation) ? rules.formationUnlockKL[o.formation] : 1e400;
 	if (kingdomLevel(s) < kl) return {
 		ok: false,
@@ -3400,7 +3595,6 @@ function checkArmy(rules, s, o) {
 		ok: false,
 		code: "NOT_ALLIED"
 	};
-	const cap = armyCap(rules, s);
 	return troopTotal(o.troops) > cap ? {
 		ok: false,
 		code: "OVER_ARMY_CAP",
@@ -3484,6 +3678,9 @@ var arenaReport = (result, mine, rival) => ({
 	party: [],
 	rival
 });
+// src/core/game/heir-title.ts
+/** 0 = no title yet. */
+var titleOf = (rules, h) => rules.deeds.titles.filter((n) => h.renown >= n).length;
 // src/core/game/consorts.ts
 /** Whether she has come to court. */
 function arrived(rules, s, id) {
@@ -3541,7 +3738,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 27) fail("unexpected schemaVersion");
+	if (schemaVersion !== 28) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -3564,7 +3761,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, challenge, festival, banner, heirs, successor, border, leader, lieutenants, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -3680,10 +3877,21 @@ function parseGame(raw, rules, economy, fail) {
 	for (const h of heirs) {
 		if (!isRec(h) || h.name !== null && !r.names.includes(h.name) || !isTime(h.bornUtcMs) || !inRange(h.born, 100) || h.parent !== null && !(typeof h.parent === "string" && Object.hasOwn(rules.consorts.people, h.parent)) || !inRange(h.taughtMs, r.maxTaught * r.lessonMs) || h.role !== null && !(typeof h.role === "string" && Object.hasOwn(r.roles, h.role))) return fail("heir");
 		if (h.role !== null && heirStage(rules, h, lastSavedUtcMs) !== "adult") return fail("heir role");
+		const age = heirStage(rules, h, lastSavedUtcMs);
+		if (!isCount(h.renown) || !isCount(h.journeys) || h.lastBattleUtcMs !== null && !(isTime(h.lastBattleUtcMs) && age === "adult") || h.name === null && (h.renown > 0 || h.journey !== null)) return fail("heir deeds");
+		if (h.journey !== null) {
+			const j = h.journey;
+			if (!isRec(j) || typeof j.to !== "string" || !Object.hasOwn(rules.deeds.journeys, j.to) || !isTime(j.startUtcMs) || !isTime(j.endUtcMs) || j.endUtcMs - j.startUtcMs !== rules.deeds.journeys[j.to].ms || h.tutor !== null || age !== "adult" && age !== rules.deeds.journeys[j.to].from) return fail("heir journey");
+		}
 		if (h.tutor !== null) {
 			const id = isRec(h.tutor) && isTime(h.tutor.sinceUtcMs) ? h.tutor.hero : null;
 			if (typeof id !== "string" || !Object.hasOwn(rules.heroes.roster, id) || !heroJoined(rules.heroes, g, id) || !tutorSubject(rules, id) || postOf(g, id) || abroad.includes(id)) return fail("heir tutor");
 		}
+	}
+	if (!isCount(border) || border > rules.deeds.border.top || border > 0 && !g.heirs.some((h) => h.lastBattleUtcMs !== null)) return fail("border");
+	if (successor !== null) {
+		const h = isCount(successor) ? g.heirs[successor] : void 0;
+		if (!h?.name || heirStage(rules, h, lastSavedUtcMs) !== "adult" || titleOf(rules, h) < 1) return fail("successor");
 	}
 	const unique = (list) => new Set(list).size === list.length;
 	if (![
@@ -4047,6 +4255,24 @@ var migrateV26ToV27 = (rules) => (raw) => {
 		}
 	};
 };
+// src/infrastructure/migrations/v27-to-v28.ts
+/** v28 adds what heirs do: respect, journeys, border battles and the successor. */
+var migrateV27ToV28 = (raw) => {
+	const d = raw;
+	return {
+		...d,
+		schemaVersion: 28,
+		successor: null,
+		border: 0,
+		heirs: (d.heirs ?? []).map((h) => ({
+			renown: 0,
+			journeys: 0,
+			journey: null,
+			lastBattleUtcMs: null,
+			...h
+		}))
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -4074,7 +4300,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	23: migrateV23ToV24,
 	24: migrateV24ToV25,
 	25: migrateV25ToV26(rules),
-	26: migrateV26ToV27(rules)
+	26: migrateV26ToV27(rules),
+	27: migrateV27ToV28
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -4251,7 +4478,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 27,
+		currentSchemaVersion: 28,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});
