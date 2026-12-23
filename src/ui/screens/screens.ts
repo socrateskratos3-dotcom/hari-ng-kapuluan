@@ -238,7 +238,7 @@ export function march(v: KingdomView, army: TroopCounts, formation: FormationId,
   const places = TROOP_TYPES.map((t) => {
     const h = placed.find((x) => x.squad === t);
     const away = h?.busy ? 'Away, will not fight' : h && army[t] === 0 ? `No ${TRP[t][0]} chosen` : '';
-    return `<button type="button" class="post-hero${h ? ` ${h.rarity}` : ' bare'}${away ? ' off' : ''}" data-act="line:${t}"${!h && full ? ' disabled' : ''}>${h ? painting(h.id) : `<span class="empty">${!h && full ? icon('i-lock', 26) : '+'}</span>`}<span>${troopArt(t)}<b>${TRP[t][0]}</b></span>
+    return `<button type="button" class="post-hero${h ? ` ${h.rarity}` : ' bare'}${away ? ' off' : ''}" data-act="line:${t}">${h ? painting(h.id) : `<span class="empty">${!h && full ? icon('i-lock', 26) : '+'}</span>`}<span>${troopArt(t)}<b>${TRP[t][0]}</b></span>
       <strong>${h ? HERO[h.id] : full ? 'No place left' : 'Choose a hero'}</strong><small>${away || (h ? `${STRIKE_NAME[h.id]}` : full && p.nextPlaceKL ? `Opens at Kingdom ${p.nextPlaceKL}` : '')}</small></button>`;
   }).join('');
   const team = `<section><div class="row"><h3>Troop heroes</h3><b>${placed.length} / ${p.places}</b></div><div class="line-up">${places}</div>
@@ -259,12 +259,13 @@ export function lineSheet(v: KingdomView, place: TroopType | 'lead', p: MarchVie
   const row = (h: Hero): string => {
     const away = h.busy ? h.sails ? 'At sea' : h.envoyTo ? 'On an envoy journey' : 'Has a duty at court' : place !== 'lead' && h.leads ? 'Commands your army' : '';
     const says = place === 'lead' ? h.skill ? `<b class="gold">${SKILL[h.skill.id][0]}</b>: ${SKILL[h.skill.id][1](pct(h.skill.effect))}` : '' : `<b class="strike ${h.strike.kind}">${STRIKE_NAME[h.id]}</b>: ${STRIKE[h.strike.kind][1](pct(h.strike.effect), TRP[place][0])}`;
+    const none = !away && place !== 'lead' && !now && h.squad === null && v.heroes.filter((x) => x.squad !== null).length >= p.places;
     const role = away || (h === now ? 'Chosen' : h.squad ? `Leads your ${TRP[h.squad][0]}` : '');
-    return `<button type="button" class="pick-hero ${h.rarity}" data-act="${place === 'lead' ? `line-lead:${h.id}` : `line-set:${place}:${h === now ? '' : h.id}`}" aria-pressed="${h === now}"${away || (place === 'lead' && h === now) ? ' disabled' : ''}>${painting(h.id)}<span><b>${HERO[h.id]}</b><small class="dim">Level ${h.level} · ${num(might(h))} strength</small><small>${says}</small>${role || (place !== 'lead' && h.suits === place) ? `<small class="tags">${[role, place !== 'lead' && h.suits === place ? `Suits ${TRP[place][0]}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</span></button>`;
+    return `<button type="button" class="pick-hero ${h.rarity}" data-act="${place === 'lead' ? `line-lead:${h.id}` : `line-set:${place}:${h === now ? '' : h.id}`}" aria-pressed="${h === now}"${away || none || (place === 'lead' && h === now) ? ' disabled' : ''}>${painting(h.id)}<span><b>${HERO[h.id]}</b><small class="dim">Level ${h.level} · ${num(might(h))} strength</small><small>${says}</small>${role || (place !== 'lead' && h.suits === place) ? `<small class="tags">${[role, place !== 'lead' && h.suits === place ? `Suits ${TRP[place][0]}` : ''].filter(Boolean).join(' · ')}</small>` : ''}</span></button>`;
   };
   const rank = (h: Hero): number => might(h) * (h.suits === place ? 1.2 : 1) - (h.busy ? 1e6 : 0) + (h === now ? 1e6 : 0);
   const heroes = v.heroes.filter((h) => h.joined).sort((a, b) => rank(b) - rank(a));
-  return [place === 'lead' ? 'Commander' : `Who leads your ${TRP[place][0]}?`, `<p class="sub">${place === 'lead' ? 'The commander makes the whole army stronger and decides how many troops can march.' : `In battle this hero acts in round ${p.strikeRounds[place]}, and again every ${p.strikeEvery} rounds.`}</p>${place !== 'lead' && now ? button('Leave this place empty', `line-set:${place}:`, { wide: true }) : ''}<div class="pick-list">${heroes.map(row).join('')}</div>`];
+  return [place === 'lead' ? 'Commander' : `Who leads your ${TRP[place][0]}?`, `<p class="sub">${place === 'lead' ? 'The commander makes the whole army stronger and decides how many troops can march.' : `In battle this hero acts in round ${p.strikeRounds[place]}, and again every ${p.strikeEvery} rounds.`}</p>${place !== 'lead' && !now && p.nextPlaceKL && v.heroes.filter((x) => x.squad !== null).length >= p.places ? note('info', `All your places are filled. The next one opens at Kingdom ${p.nextPlaceKL}. You can still move a hero here from other troops.`) : ''}${place !== 'lead' && now ? button('Leave this place empty', `line-set:${place}:`, { wide: true }) : ''}<div class="pick-list">${heroes.map(row).join('')}</div>`];
 }
 type Hero = KingdomView['heroes'][number];
 
