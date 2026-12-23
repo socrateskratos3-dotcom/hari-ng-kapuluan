@@ -1,3 +1,5 @@
+import type { GiantId } from '../content/game/samahan';
+import type { GameBuildingId } from '../content/game/types';
 import type { ArenaArmy, HeirCard, ArenaOrder, BattleReport } from '../core/index';
 // Ports: the application depends on these; infrastructure/platform implement them.
 export interface Clock {
@@ -47,7 +49,7 @@ export interface SaveRepository<T> {
 export interface SeedSource { nextSeed(): number }
 
 /** Why something online did not work. `offline` covers no connection and a server that does not answer. */
-export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'not_free' | 'left' | 'unwilling' | 'waiting' | 'refused';
+export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'not_free' | 'left' | 'unwilling' | 'waiting' | 'in_samahan' | 'too_small' | 'full' | 'no_work' | 'no_strikes' | 'giant_beaten' | 'refused';
 export class OnlineError extends Error {
   constructor(readonly problem: OnlineProblem) { super(problem); this.name = 'OnlineError'; }
 }
@@ -135,6 +137,39 @@ export interface Marriages {
   answer(id: string, yes: boolean): Promise<void>;
 }
 
+/** An alliance of players. Colors and signs are numbers of the game's own lists; nobody can write free text to others. */
+export interface SamahanView {
+  readonly ranked: boolean;
+  readonly mine: {
+    readonly name: string; readonly color: number; readonly sign: number; readonly open: boolean; /** The player leads it. */ readonly chief: boolean;
+    /** `name` is null when a name was taken off the ranking. `damage` is this week's. */
+    readonly members: readonly { readonly tag: string; readonly name: string | null; readonly level: number; readonly chief: boolean; readonly me: boolean; readonly damage: number }[];
+    readonly requests: readonly { readonly tag: string; readonly name: string; readonly level: number }[];
+    readonly builds: readonly { readonly name: string | null; readonly building: GameBuildingId; readonly level: number; readonly key: number; readonly me: boolean; readonly helps: number; readonly helped: boolean }[];
+    readonly giant: { readonly week: number; readonly id: GiantId; readonly level: number; readonly hp: number; readonly done: number; readonly left: number; readonly endsSeconds: number };
+  } | null;
+  /** Those with room, while the player is in none. */
+  readonly list: readonly { readonly id: string; readonly name: string; readonly color: number; readonly sign: number; readonly open: boolean; readonly size: number; readonly level: number; readonly asked: boolean }[];
+  /** Quarters of the giant's health taken, this week and last week, where the player fought too. */
+  readonly rewards: readonly { readonly week: number; readonly level: number; readonly tiers: number }[];
+}
+export type ChiefDeed = 'accept' | 'refuse' | 'remove' | 'chief';
+/** Every call may throw an OnlineError. */
+export interface Samahan {
+  view(): Promise<SamahanView>;
+  found(name: string, color: number, sign: number, open: boolean): Promise<void>;
+  /** Joins, or asks the chief; asking again takes the question back. */
+  join(id: string): Promise<void>;
+  leave(): Promise<void>;
+  lead(deed: ChiefDeed, tag: string): Promise<void>;
+  set(color: number, sign: number, open: boolean): Promise<void>;
+  askHelp(): Promise<void>;
+  /** Helps everyone who needs it. */
+  giveHelp(): Promise<void>;
+  /** A battle against the giant, fought on the server. */
+  strike(order: ArenaOrder): Promise<BattleReport>;
+}
+
 /** Small values that must be readable at once. */
 export interface Notes { get(key: string): string | null; set(key: string, value: string): void; remove(key: string): void }
 
@@ -146,6 +181,7 @@ export interface OnlinePlay {
   readonly ranking: Ranking;
   readonly arena: Arena;
   readonly marriages: Marriages;
+  readonly samahan: Samahan;
   /** Resolves false if the last progress could not be sent. */
   signOut(evenIfUnsent: boolean): Promise<boolean>;
   deleteAccount(): Promise<void>;

@@ -1,5 +1,6 @@
+import type { BattleReport } from '../../core/index';
 import type { ArenaOrder } from '../../core/index';
-import { OnlineError, type Account, type ArenaResult, type ArenaView, type KingdomServer, type MarriageView, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
+import { OnlineError, type Account, type ArenaResult, type ArenaView, type KingdomServer, type MarriageView, type SamahanView, type ChiefDeed, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
 
 interface Session { readonly access: string; readonly refresh: string; readonly expiresMs: number; readonly player: Player }
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
@@ -13,8 +14,8 @@ const AUTH_PROBLEMS: Readonly<Record<string, OnlineProblem>> = {
   over_request_rate_limit: 'too_many', over_email_send_rate_limit: 'too_many',
 };
 
-const ARENA_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'no_army', 'no_fights', 'gone', 'bad_army', 'server_old'];
-const MARRIAGE_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'not_free', 'left', 'unwilling', 'waiting'];
+const ARENA_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'no_army', 'no_fights', 'gone', 'bad_army', 'server_old', 'left', 'no_strikes', 'giant_beaten'];
+const SOCIAL_PROBLEMS: readonly OnlineProblem[] = ['not_ranked', 'not_free', 'left', 'unwilling', 'waiting', 'in_samahan', 'too_small', 'full', 'no_work', 'bad_name', 'name_taken'];
 
 /** Accounts and online saves on a Supabase project, over plain HTTPS requests. */
 export class Supabase implements Account, KingdomServer, Ranking {
@@ -134,9 +135,9 @@ export class Supabase implements Account, KingdomServer, Ranking {
       return b as unknown as ArenaResult;
     },
   };
-  private async marry(fn: string, args: object): Promise<void> {
+  private async social(fn: string, args: object): Promise<void> {
     const b = await this.call(fn, args);
-    if (typeof b.problem === 'string') throw new OnlineError(MARRIAGE_PROBLEMS.find((p) => p === b.problem) ?? 'refused');
+    if (typeof b.problem === 'string') throw new OnlineError(SOCIAL_PROBLEMS.find((p) => p === b.problem) ?? 'refused');
   }
   readonly marriages = {
     view: async (): Promise<MarriageView> => {
@@ -144,9 +145,28 @@ export class Supabase implements Account, KingdomServer, Ranking {
       if (!Array.isArray(b.heirs) || !Array.isArray(b.people)) throw new OnlineError('refused');
       return b as unknown as MarriageView;
     },
-    offer: (heir: number, on: boolean): Promise<void> => this.marry('offer_heir', { p_heir: heir, p_on: on }),
-    propose: (heir: number, tag: string): Promise<void> => this.marry('propose_marriage', { p_heir: heir, p_tag: tag }),
-    answer: (id: string, yes: boolean): Promise<void> => this.marry('answer_marriage', { p_id: id, p_yes: yes }),
+    offer: (heir: number, on: boolean): Promise<void> => this.social('offer_heir', { p_heir: heir, p_on: on }),
+    propose: (heir: number, tag: string): Promise<void> => this.social('propose_marriage', { p_heir: heir, p_tag: tag }),
+    answer: (id: string, yes: boolean): Promise<void> => this.social('answer_marriage', { p_id: id, p_yes: yes }),
+  };
+  readonly samahan = {
+    view: async (): Promise<SamahanView> => {
+      const b = await this.call('view_samahan', {});
+      if (!Array.isArray(b.list) || !Array.isArray(b.rewards)) throw new OnlineError('refused');
+      return b as unknown as SamahanView;
+    },
+    found: (name: string, color: number, sign: number, open: boolean): Promise<void> => this.social('found_samahan', { p_name: name, p_color: color, p_sign: sign, p_open: open }),
+    join: (id: string): Promise<void> => this.social('join_samahan', { p_id: id }),
+    leave: (): Promise<void> => this.social('leave_samahan', {}),
+    lead: (deed: ChiefDeed, tag: string): Promise<void> => this.social('lead_samahan', { p_do: deed, p_tag: tag }),
+    set: (color: number, sign: number, open: boolean): Promise<void> => this.social('set_samahan', { p_color: color, p_sign: sign, p_open: open }),
+    askHelp: (): Promise<void> => this.social('ask_build_help', {}),
+    giveHelp: (): Promise<void> => this.social('help_builds', {}),
+    strike: async (order: ArenaOrder): Promise<BattleReport> => {
+      const b = await this.arenaCall({ action: 'giant', order });
+      if (typeof b.report !== 'object' || b.report === null) throw new OnlineError('server_old');
+      return b.report as BattleReport;
+    },
   };
   async deleteAccount(): Promise<void> {
     await this.call('delete_account', {});

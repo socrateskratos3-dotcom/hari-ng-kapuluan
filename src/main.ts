@@ -78,6 +78,14 @@ async function goOnline(root: HTMLElement): Promise<Play> {
         propose: (i, tag) => server.marriages.propose(i, tag),
         answer: (id, yes) => server.marriages.answer(id, yes),
       },
+      samahan: {
+        view: () => server.samahan.view(),
+        found: async (...a) => { await saves.flush(); await server.samahan.found(...a); },
+        join: (id) => server.samahan.join(id), leave: () => server.samahan.leave(), lead: (d, tag) => server.samahan.lead(d, tag), set: (...a) => server.samahan.set(...a),
+        askHelp: async () => { await saves.flush(); await server.samahan.askHelp(); },
+        giveHelp: () => server.samahan.giveHelp(),
+        strike: async (o) => { await saves.flush(); return server.samahan.strike(o); },
+      },
       signOut: async (evenIfUnsent) => {
         if (!(await saves.flush()) && !evenIfUnsent) return false;
         saves.close();

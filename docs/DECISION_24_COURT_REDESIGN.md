@@ -272,6 +272,14 @@ The user asked for "more women to meet", "her skills and hero", and "rooms and t
 - The server (`supabase/marriage.sql`) reads heirs from the stored kingdom and keeps the marriages. The kingdom stores an optional `spouse` on the heir, so older saves and the running Arena function stay valid. The server cannot prove how an heir's aptitudes were earned, which is why the bonus is small.
 - Wedding words avoid any real people's rite; the pavilion art needs the same cultural review as the rest.
 
+### Samahan: alliances of players (no new save version) — PROVISIONAL — NOT CANON
+- Called "samahan" so that it is not confused with alliances with the game's own peoples. Up to 20 ranked rulers; founding needs Kingdom 2. The founder picks a name, one of 6 colors and 6 signs, and whether anyone may join or the chief decides. No chat and no free text besides the name.
+- Help: up to 5 members each take 3% of a building's work (at most 15%). The ranking check now allows for builder heroes and helpers ("fastest": 0.65 of the normal time).
+- Weekly giant, from Monday 04:00 Manila time, in turns: Batong Likod (crocodile), Inang Pugita (octopus), Haring Pangil (wild boar). Original storybook beasts, not spirits; they are driven home, never killed. Their names and tales need the same cultural review as the rest.
+- Two battles a day for each ruler, fought by the server function `arena` with the stored army. Nobody is hurt. Health 60,000 at level 1, x1.35 for each level; +1 level after a win, -1 if less than half was done.
+- A reward for each quarter of its health, for every member who fought that week; resources +10% for each level. The kingdom stores `giants` (weeks and rewards taken) and `builder.helped`, both optional, so older saves stay valid.
+- Server: `supabase/samahan.sql`, a changed `check_kingdom` in `supabase/ranking.sql`, and the rebuilt `arena` function.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).

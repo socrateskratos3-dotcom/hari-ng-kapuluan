@@ -20,6 +20,7 @@ const DOORS = [
   { act: 'tab:heroes', name: 'Heroes’ hall', art: PLACE_ART.heroes, spot: [65.3, 27.5, 11] },
   { act: 'neighbors', name: 'Market', art: PLACE_ART.market, spot: [76, 57, 13] },
   { act: 'arena', name: 'Arena', art: PLACE_ART.arena, spot: [41, 80, 14] },
+  { act: 'samahan', name: 'Samahan', art: PLACE_ART.samahan, spot: [61.5, 41.5, 11] },
   { act: 'tower', name: 'Watchtower', art: PLACE_ART.tower, spot: [82.5, 80, 8] },
 ] as const;
 /** The roads people walk: from, to, height of the road, seconds one way, and which of the ten townspeople. */
@@ -33,7 +34,7 @@ const at = ([x, foot, width]: Spot): string => `left:${x - width / 2}%;bottom:${
 /** The light over the city, from the hour on the player's own clock. */
 const light = (hour: number): string => (hour >= 19 || hour < 5 ? 'night' : hour >= 17 || hour < 7 ? 'dusk' : 'day');
 
-export function kingdomScene(v: KingdomView, online: boolean, hour: number): string {
+export function kingdomScene(v: KingdomView, online: boolean, hour: number, calling = false): string {
   const plots = v.buildings.map((b) => {
     const [name, gloss] = BLD[b.id];
     const can = b.next && !b.next.refusal;
@@ -44,8 +45,8 @@ export function kingdomScene(v: KingdomView, online: boolean, hour: number): str
     return `<button type="button" data-key="${b.id}" class="plot${can ? ' can' : ''}${busy ? ' busy' : ''}${b.level === 0 ? ' ghost' : ''}" data-act="building:${b.id}"
       style="${at(PLACE[b.id])}" aria-label="${name}, ${gloss}, ${spoken}${can ? ', ready to improve' : ''}">${art}<span>${name}${state}</span></button>`;
   }).join('');
-  const open = DOORS.filter((d) => (d.act !== 'arena' || online) && (d.act !== 'tower' || v.challenges.tower.open));
-  const doors = open.map((d) => `<button type="button" data-key="${d.act}" class="plot city-door" data-act="${d.act}" style="${at(d.spot)}"><img src="${d.art}" alt="" draggable="false"><span>${d.name}</span></button>`).join('');
+  const open = DOORS.filter((d) => ((d.act !== 'arena' && d.act !== 'samahan') || online) && (d.act !== 'tower' || v.challenges.tower.open));
+  const doors = open.map((d) => `<button type="button" data-key="${d.act}" class="plot city-door${d.act === 'samahan' && calling ? ' can' : ''}" data-act="${d.act}" style="${at(d.spot)}"><img src="${d.art}" alt="" draggable="false"><span>${d.name}</span></button>`).join('');
   const lamps = [...v.buildings.filter((b) => b.level > 0).map((b) => PLACE[b.id]), ...open.map((d): Spot => d.spot)]
     .map(([x, foot, w]) => `<i style="left:${x - w * 0.6}%;top:${foot - w * 1.1}%;width:${w * 1.2}%"></i>`).join('');
   // A bigger kingdom has more people on its roads.

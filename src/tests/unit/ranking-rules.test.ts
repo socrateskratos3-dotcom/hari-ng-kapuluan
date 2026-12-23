@@ -11,7 +11,11 @@ it('the server checks kingdoms by the same rules as the game', () => {
   const text = /rules constant jsonb := '([^']+)'/.exec(sql)?.[1] ?? '';
   const ids = Object.keys(GAME_RULES.buildings) as GameBuildingId[];
   const { tower } = GAME_RULES.challenges;
+  const builders = Object.values(GAME_RULES.heroes.roster).reduce((n, h) => n + (h.signature?.kind === 'build' ? h.signature.value : 0), 0);
+  const { max, each } = GAME_RULES.samahan.help;
+  expect(1 - builders - max * each, 'the most that heroes and helpers can save').toBeGreaterThanOrEqual(0.65 - 1e-9);
   expect(JSON.parse(text)).toEqual({
+    fastest: 0.65,
     tower: [tower.afterStage, tower.top, 20, 10],
     maxLevel: GAME_RULES.maxBuildingLevel, others: GAME_RULES.hariUpgradeOtherBuildings, growth: GAME_RULES.timeGrowth, firstFactor: GAME_RULES.buildTimeFactorL1,
     // Kingdom Level that opens it, minutes for level 2, level at the start

@@ -28,12 +28,16 @@ import type { ResourceId } from '../../content/economy/types';
 import type { EconomyState } from '../economy/types';
 import { dangalCap, storageCap } from '../economy/rates';
 
+/** `week` is the server's number for it. */
+export interface GiantClaim { readonly week: number; readonly tiers: number }
 export interface BuildOrder {
   readonly building: GameBuildingId;
   readonly toLevel: number;
   readonly startUtcMs: number;
   readonly endUtcMs: number;
   readonly paid: Cost;
+  /** Members of the samahan whose help is already counted in the end time. Missing until the first. */
+  readonly helped?: number;
 }
 /** `from` is the rank that is trained again; 0 = new troops. */
 export interface TrainingOrder { readonly troops: TroopCounts; readonly rank: TroopRank; readonly from: 0 | TroopRank; readonly startUtcMs: number; readonly endUtcMs: number }
@@ -59,6 +63,8 @@ export interface GameState {
   readonly ending: Ending | null;
   readonly flags: { readonly founderSalvageGranted: boolean; readonly firstMusterUsed: boolean };
   readonly battleSeed: number;
+  /** Rewards taken for giants, the latest weeks only. Missing until the first. */
+  readonly giants?: readonly GiantClaim[];
   readonly court: CourtState;
   readonly posts: PostsState;
   readonly consorts: Readonly<Record<ConsortId, Bond>>;

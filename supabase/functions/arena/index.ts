@@ -1619,6 +1619,86 @@ var HEIR_RULES = {
 		"Magiting"
 	]
 };
+// src/content/game/samahan.ts
+/** PROVISIONAL - NOT CANON: everything here. */
+var SAMAHAN_RULES = {
+	members: 20,
+	foundKL: 2,
+	help: {
+		max: 5,
+		each: .03
+	},
+	giant: {
+		order: [
+			"buwaya",
+			"pugita",
+			"baboy"
+		],
+		skills: {
+			buwaya: "sugod",
+			pugita: "tuso",
+			baboy: "daluyong"
+		},
+		strikesPerDay: 2,
+		hp: 6e4,
+		growth: 1.35,
+		top: 30,
+		body: 300,
+		strength: 2,
+		attributes: 40,
+		hpBonus: 40,
+		perLevel: .1,
+		rewards: [
+			{
+				resources: {
+					ginto: 300,
+					palay: 300
+				},
+				items: {}
+			},
+			{
+				resources: { dangal: 40 },
+				items: { husay: 3 }
+			},
+			{
+				resources: { ginto: 500 },
+				items: { panawagan: 1 }
+			},
+			{
+				resources: { dangal: 60 },
+				items: {
+					panawagan: 1,
+					bituin: 3,
+					perlas: 30
+				}
+			}
+		]
+	}
+};
+// src/content/court/marriage.ts
+/** PROVISIONAL - NOT CANON: everything here. */
+var MARRIAGE_RULES = {
+	admires: 55,
+	bonus: {
+		pamamahala: {
+			palay: .04,
+			kahoy: .04
+		},
+		digma: {
+			bakal: .04,
+			dangal: .04
+		},
+		kalakalan: {
+			ginto: .04,
+			tahananTax: .04
+		}
+	},
+	gift: {
+		ginto: 300,
+		palay: 300,
+		dangal: 50
+	}
+};
 // src/content/court/heir-deeds.ts
 var H = 36e5;
 /** PROVISIONAL - NOT CANON: everything here. */
@@ -3127,6 +3207,8 @@ var GAME_RULES = {
 	outfits: OUTFIT_RULES,
 	heirs: HEIR_RULES,
 	deeds: HEIR_DEEDS,
+	marriage: MARRIAGE_RULES,
+	samahan: SAMAHAN_RULES,
 	buildings: {
 		bahayHari: {
 			unlockKL: 1,
@@ -3798,6 +3880,18 @@ function resolveBattle(rules, input, seed) {
 	};
 }
 // src/core/battle/api.ts
+/** A battle against an enemy the game built from other rules than the stage table. Only the player's side is validated. */
+function skirmish(rules, player, enemy, stage, seed) {
+	validateBattleInput(rules, {
+		stage: rules.stages[0]?.stage ?? 1,
+		player
+	});
+	return resolveBattle(rules, {
+		stage,
+		player,
+		enemy
+	}, seed);
+}
 /** Two players' armies: `attacker` is shown as the player and `defender` as the enemy. Both are validated. The result's stage is 0. */
 function duel(rules, attacker, defender, seed) {
 	const stage = rules.stages[0]?.stage ?? 1;
@@ -3927,6 +4021,11 @@ var NO_BANNER = {
 // src/core/game/heir-title.ts
 /** 0 = no title yet. */
 var titleOf = (rules, h) => rules.deeds.titles.filter((n) => h.renown >= n).length;
+// src/core/game/marriage.ts
+var isSpouse = (rules, x) => {
+	const p = x;
+	return typeof p === "object" && p !== null && rules.heirs.names.includes(p.name) && Number.isInteger(p.heir) && p.heir >= 0 && p.heir < rules.heirs.birthKL.length && typeof p.best === "string" && Object.hasOwn(rules.marriage.bonus, p.best) && Number.isSafeInteger(p.atUtcMs) && p.atUtcMs >= 0;
+};
 // src/core/game/consorts.ts
 /** Whether she has come to court. */
 function arrived(rules, s, id) {
@@ -4401,6 +4500,63 @@ var arenaReport = (result, mine, rival) => ({
 	party: [],
 	rival
 });
+// src/core/game/samahan.ts
+/** Alliances of players. The server keeps them; the game only writes down what they bring. */
+function giantSide(rules, id) {
+	const g = rules.samahan.giant;
+	const a = g.attributes;
+	return {
+		troops: {
+			...NO_TROOPS,
+			bantay: g.body
+		},
+		commander: {
+			lakas: a,
+			tatag: a,
+			liksi: a,
+			talino: a,
+			pamumuno: a
+		},
+		lieutenants: [],
+		formation: "hanay",
+		strength: g.strength,
+		starving: false,
+		passives: [],
+		hpBonus: g.hpBonus,
+		active: {
+			id: g.skills[id],
+			level: 1,
+			rarityScale: 1
+		}
+	};
+}
+/** Sends an army against the giant. All the damage counts, and everyone goes home unhurt. */
+function strikeGiant(rules, side, army, giant, seed) {
+	const result = skirmish(rules.battle, side, giantSide(rules, giant.id), 0, seed);
+	const damage = result.events.reduce((n, e) => n + (e.type === "attack" && e.side === "player" ? Math.round(e.damage) : 0), 0);
+	return {
+		result,
+		own: {
+			sent: army.troops,
+			standing: addTroops(army.troops, result.player.lost, -1),
+			wounded: NO_TROOPS,
+			dead: NO_TROOPS
+		},
+		aid: null,
+		leader: army.leader,
+		squads: army.squads ?? NO_SQUADS,
+		reward: null,
+		found: null,
+		repeat: false,
+		party: [],
+		giant: {
+			...giant,
+			damage
+		}
+	};
+}
+var KEPT = 4;
+var isGiants = (rules, x) => Array.isArray(x) && x.length <= KEPT && x.every((g, i) => typeof g === "object" && g !== null && Number.isSafeInteger(g.week) && Number.isInteger(g.tiers) && g.tiers > 0 && g.tiers <= rules.samahan.giant.rewards.length && (i === 0 || x[i - 1].week < g.week));
 // src/core/game/challenge.ts
 /** Hard mode opens a chapter once its boss has been beaten, one stage after the other. */
 var hardOpen = (rules, s, stage) => {
@@ -4483,6 +4639,7 @@ function parseGame(raw, rules, economy, fail) {
 		const b = builder.building;
 		const level = b === "sanayan" || b === "pandayan" ? facilities[b] : economy.buildings[b];
 		if (builder.toLevel !== level + 1) return fail("builder level");
+		if (builder.helped !== void 0 && (!isCount(builder.helped) || builder.helped < 1 || builder.helped > rules.samahan.help.max)) return fail("builder help");
 		for (const [k, v] of Object.entries(builder.paid)) if (!RES.includes(k) || !isCount(v)) return fail("builder cost");
 	}
 	if (training !== null && (!isRec(training) || !isTroops(training.troops) || ![
@@ -4594,12 +4751,14 @@ function parseGame(raw, rules, economy, fail) {
 	if (!isRec(festival) || festival.week !== null && !Number.isSafeInteger(festival.week) || !isCount(festival.marks) || !isCount(festival.earned) || !Number.isSafeInteger(festival.day) || typeof festival.grain !== "number" || !Number.isFinite(festival.grain) || festival.grain < 0 || !flag(festival.decree) || festival.decree && festival.earned < rules.festival.decreeAt || !isRec(festival.bought) || !Object.entries(festival.bought).every(([k, n]) => Object.hasOwn(rules.festival.shop, k) && isCount(n) && n <= rules.festival.shop[k].limit) || festival.marks + Object.entries(festival.bought).reduce((n, [k, v]) => n + rules.festival.shop[k].price * v, 0) !== festival.earned) return fail("festival");
 	if (!isRec(banner) || !flag(banner.owned) || !flag(banner.hung) || banner.hung && !banner.owned) return fail("banner");
 	if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail("stageStars");
+	if (g.giants !== void 0 && !isGiants(rules, g.giants)) return fail("giants");
 	if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail("heirs");
 	for (const h of heirs) {
 		if (!isRec(h) || h.name !== null && !r.names.includes(h.name) || !isTime(h.bornUtcMs) || !inRange(h.born, 100) || h.parent !== null && !(typeof h.parent === "string" && Object.hasOwn(rules.consorts.people, h.parent)) || !inRange(h.taughtMs, r.maxTaught * r.lessonMs) || h.role !== null && !(typeof h.role === "string" && Object.hasOwn(r.roles, h.role))) return fail("heir");
 		if (h.role !== null && heirStage(rules, h, lastSavedUtcMs) !== "adult") return fail("heir role");
 		const age = heirStage(rules, h, lastSavedUtcMs);
 		if (!isCount(h.renown) || !isCount(h.journeys) || h.lastBattleUtcMs !== null && !(isTime(h.lastBattleUtcMs) && age === "adult") || h.name === null && (h.renown > 0 || h.journey !== null)) return fail("heir deeds");
+		if (h.spouse !== void 0 && (!isSpouse(rules, h.spouse) || h.name === null || age !== "adult")) return fail("heir marriage");
 		if (h.journey !== null) {
 			const j = h.journey;
 			if (!isRec(j) || typeof j.to !== "string" || !Object.hasOwn(rules.deeds.journeys, j.to) || !isTime(j.startUtcMs) || !isTime(j.endUtcMs) || j.endUtcMs - j.startUtcMs !== rules.deeds.journeys[j.to].ms || h.tutor !== null || age !== "adult" && age !== rules.deeds.journeys[j.to].from) return fail("heir journey");
@@ -5355,8 +5514,8 @@ function arenaServer(o) {
 	const run = async (r) => {
 		const id = await player(r);
 		const { action, tag, order } = await r.json();
-		if (action !== "defend" && action !== "fight" || action === "fight" && typeof tag !== "string" || typeof order?.troops !== "object" || order.troops === null) throw new Problem("refused");
-		const got = await ask("arena_load", {
+		if (action !== "defend" && action !== "fight" && action !== "giant" || action === "fight" && typeof tag !== "string" || typeof order?.troops !== "object" || order.troops === null) throw new Problem("refused");
+		const got = action === "giant" ? await ask("giant_load", { p_user: id }) : await ask("arena_load", {
 			p_user: id,
 			p_tag: action === "fight" ? tag : null
 		});
@@ -5371,6 +5530,29 @@ function arenaServer(o) {
 			formation: order.formation
 		}, o.now());
 		if (!mine.ok) throw new Problem("bad_army");
+		if (action === "giant") {
+			if (!GAME_RULES.samahan.giant.order.includes(got.giant)) throw new Problem("server_old");
+			const report = strikeGiant(GAME_RULES, mine.side, mine.army, {
+				id: got.giant,
+				level: Number(got.level),
+				hp: Number(got.hp),
+				before: Number(got.done)
+			}, o.seed());
+			const { before, done } = await ask("giant_finish", {
+				p_user: id,
+				p_damage: report.giant.damage
+			});
+			return {
+				done,
+				report: {
+					...report,
+					giant: {
+						...report.giant,
+						before: Number(before)
+					}
+				}
+			};
+		}
 		if (action === "defend") return ask("arena_defend", {
 			p_user: id,
 			p_side: mine.side,

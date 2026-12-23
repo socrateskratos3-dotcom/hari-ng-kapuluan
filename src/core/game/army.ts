@@ -1,3 +1,4 @@
+import type { GiantId } from '../../content/game/samahan';
 import type { FactionId } from '../../content/game/diplomacy';
 import type { Attributes, FormationId, TroopCounts, TroopType } from '../../content/battle/types';
 import type { ResourceId } from '../../content/economy/types';
@@ -135,6 +136,8 @@ export interface BattleOrder { readonly stage: number; readonly troops: TroopCou
   readonly ally?: FactionId | null }
 /** The player's own part of the battle; an ally's troops go home by themselves. */
 export interface OwnTroops { readonly sent: TroopCounts; readonly standing: TroopCounts; readonly wounded: TroopCounts; readonly dead: TroopCounts }
+/** One battle against the giant of a samahan. `before`: the damage all members had done until then. */
+export interface GiantReport { readonly id: GiantId; readonly level: number; readonly hp: number; readonly before: number; readonly damage: number }
 export interface BattleReport { readonly result: BattleResult; readonly own: OwnTroops;
   readonly aid: { readonly from: FactionId; readonly sent: number; readonly lost: number } | null; readonly leader: HeroId;
   /** The hero in front of each kind of troops. */
@@ -149,6 +152,7 @@ export interface BattleReport { readonly result: BattleResult; readonly own: Own
   /** Led by an heir against raiders at the border. */
   readonly border?: BorderResult;
   /** The other player, in the Arena. */
+  readonly giant?: GiantReport;
   readonly rival?: { readonly name: string; readonly leader: HeroId; readonly squads?: Squads };
   readonly party: readonly { readonly id: HeroId; readonly before: number; readonly after: number }[] }
 

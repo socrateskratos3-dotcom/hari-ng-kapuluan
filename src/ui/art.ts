@@ -90,6 +90,11 @@ import roomMayumi from './assets/art/room-mayumi.webp';
 import roomSinag from './assets/art/room-sinag.webp';
 import roomHimig from './assets/art/room-himig.webp';
 import roomSidlak from './assets/art/room-sidlak.webp';
+import buwaya from './assets/art/buwaya.webp';
+import pugita from './assets/art/pugita.webp';
+import baboy from './assets/art/baboy.webp';
+import hallArt from './assets/art/hall.webp';
+import samahanPlace from './assets/art/p-samahan.webp';
 import guest1 from './assets/art/guest1.webp';
 import guest2 from './assets/art/guest2.webp';
 import guest3 from './assets/art/guest3.webp';
@@ -126,7 +131,7 @@ import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Each woman's own room in the palace. */
 export const ROOM_ART = { hiyas: roomHiyas, ligaya: roomLigaya, mayumi: roomMayumi, sinag: roomSinag, himig: roomHimig, sidlak: roomSidlak } as const;
 /** Places for an evening out. */
@@ -166,7 +171,7 @@ const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = 
 };
 /** Levels 1 to 3, 4 to 6, and 7 up. Looks only. */
 export const buildingArt = (id: GameBuildingId, level: number): string => BUILDING_ART[id][level >= 7 ? 2 : level >= 4 ? 1 : 0];
-export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace } as const;
+export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace, samahan: samahanPlace } as const;
 
 /** One face from a painted sheet of `cols` x `rows` portraits. Decorative: the name is always written beside it. */
 const face = (sheet: string, cols: number, rows: number, col: number, row: number, cls: string): string =>
@@ -191,6 +196,6 @@ const AGES: readonly HeirStage[] = ['infant', 'child', 'youth', 'adult'];
 export const heirFace = (nth: number, stage: HeirStage, cls = ''): string => face(heirFaces, 4, 3, AGES.indexOf(stage), nth % 3, `heir ${cls}`);
 /** The same heir as another ruler's game shows them. */
 export const guestPerson = (nth: number): 'guest1' | 'guest2' | 'guest3' => (['guest1', 'guest2', 'guest3'] as const)[nth % 3]!;
-export { roadArt, weddingArt };
+export { roadArt, weddingArt, hallArt };
 /** The grown heir, painted in full. */
 export const heirPerson = (nth: number): 'heir1' | 'heir2' | 'heir3' => (['heir1', 'heir2', 'heir3'] as const)[nth % 3]!;

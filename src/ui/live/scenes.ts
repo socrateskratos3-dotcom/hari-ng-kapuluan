@@ -1,5 +1,6 @@
+import type { GiantId } from '../../application';
 import type { ConsortId, HeroId } from '../../application';
-import { ART, DATE_ART, MAPS, ROOM_ART, fieldArt, keyArt, towerArt, townArt, weddingArt } from '../art';
+import { ART, DATE_ART, MAPS, ROOM_ART, fieldArt, keyArt, towerArt, townArt, weddingArt, hallArt } from '../art';
 import agum from '../assets/live/agum.webp';
 import alon from '../assets/live/alon.webp';
 import bagwis from '../assets/live/bagwis.webp';
@@ -34,6 +35,13 @@ import dMayumiRoom from '../assets/live/room-mayumi.webp';
 import dSinagRoom from '../assets/live/room-sinag.webp';
 import dHimigRoom from '../assets/live/room-himig.webp';
 import dSidlakRoom from '../assets/live/room-sidlak.webp';
+import buwaya from '../assets/live/buwaya.webp';
+import pugita from '../assets/live/pugita.webp';
+import baboy from '../assets/live/baboy.webp';
+import dBuwaya from '../assets/live/d-buwaya.webp';
+import dPugita from '../assets/live/d-pugita.webp';
+import dBaboy from '../assets/live/d-baboy.webp';
+import dHall from '../assets/live/hall.webp';
 import guest1 from '../assets/live/guest1.webp';
 import guest2 from '../assets/live/guest2.webp';
 import guest3 from '../assets/live/guest3.webp';
@@ -70,10 +78,13 @@ import anwar from '../assets/live/anwar.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes. The first four are cut out by the same mask. */
-type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3';
-const MAP: Readonly<Record<Person, string>> = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
+type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3' | GiantId;
+const MAP: Readonly<Record<Person, string>> = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
+const GIANTS: Readonly<Record<GiantId, string>> = { buwaya: dBuwaya, pugita: dPugita, baboy: dBaboy };
+const isGiant = (x: string): x is GiantId => Object.hasOwn(GIANTS, x);
 /** A still cut-out of a person, seen only where living scenes cannot run. */
+export const maskOf = (id: Person): string => MAP[id];
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;
 const figure = (id: Person, f: Omit<FigureSpec, 'pic' | 'map'>): FigureSpec => ({ pic: ART[id], map: MAP[id], ...f });
 const THRONE: BackSpec = { pic: ART.throneRoom, map: dThrone, relief: 0.09, fire: 1, rays: 0.8, focus: 0.1 };
@@ -110,9 +121,12 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
   // Two commanders face each other: cold light on the player's side, fire on the enemy's.
   if (kind === 'versus' && isPerson(a) && isPerson(b)) return {
     back: { pic: fieldArt, map: dBattle, relief: 0.05, blur: 0.014, fire: 1, rays: 0.4, dim: 0.42, aura: [0.5, 0.16, 0.06] },
-    figures: [figure(b, { x: wide ? 0.66 : 0.69, h: 0.7, foot: 0.17, rim: [1, 0.3, 0.12] }), figure(a, { x: wide ? 0.34 : 0.3, h: 0.66, foot: -0.02, rim: [0.5, 0.75, 1] })],
+    figures: [figure(b, { x: wide ? 0.66 : 0.69, ...(isGiant(b) ? { h: 0.98, foot: 0.08 } : { h: 0.7, foot: 0.17 }), rim: [1, 0.3, 0.12] }), figure(a, { x: wide ? 0.34 : 0.3, h: 0.66, foot: -0.02, rim: [0.5, 0.75, 1] })],
     dots: [{ kind: 'embers', n: 80 }],
   };
+  // The giant beast of a samahan, in its own land.
+  if (kind === 'giant' && a && isGiant(a)) return { back: { pic: ART[a], map: GIANTS[a], relief: 0.11, fire: a === 'baboy' ? 0.5 : 0.2, rays: 0.3 }, figures: [], dots: [{ kind: 'embers', n: a === 'baboy' ? 70 : 20 }, { kind: 'dust', n: 40 }] };
+  if (kind === 'hall') return { back: { pic: hallArt, map: dHall, relief: 0.08, fire: 0.6, rays: 0.7 }, figures: [], dots: [{ kind: 'dust', n: 50 }] };
   if (kind === 'map') return { back: LANDS[Number(a) - 1] ?? LANDS[0]!, figures: [], dots: [{ kind: 'dust', n: 26 }] };
   if (kind === 'town') return { back: TOWN, figures: [], dots: [{ kind: 'dust', n: 30 }] };
   if (kind === 'tower') return { back: { pic: towerArt, map: dTower, relief: 0.09, fire: 1, clouds: 0.3 }, figures: [], dots: [{ kind: 'embers', n: 80 }] };

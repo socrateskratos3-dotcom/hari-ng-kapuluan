@@ -60,7 +60,7 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
   return null;
 }
 
-export function kingdomScreen(v: KingdomView, online = false, hour = 12): string {
+export function kingdomScreen(v: KingdomView, online = false, hour = 12, calling = false): string {
   const work = v.buildings.find((b) => b.secondsLeft !== null);
   const g = guide(v);
   const builder = work && work.secondsLeft !== null
@@ -75,7 +75,7 @@ export function kingdomScreen(v: KingdomView, online = false, hour = 12): string
   const training = v.army.training ? `<button type="button" class="card" data-act="army">${icon('c-mandirigma', 24, 'gold')}<span><b>Training ${troopTotal(v.army.training.troops)}</b>${bar(v.army.training.progress, 'Training progress')}</span><b class="gold">${clock(v.army.training.secondsLeft)}</b></button>` : '';
   const wounded = troopTotal(v.army.wounded) > 0 && v.army.nextHealSeconds !== null
     ? `<button type="button" class="card" data-act="army"><span>${troopTotal(v.army.wounded)} wounded are resting</span><b class="gold">${clock(v.army.nextHealSeconds)}</b></button>` : '';
-  return `${kingdomScene(v, online, hour)}<div class="dock">${v.starving ? note('warn', 'Palay is 0. People are leaving and troops fight 10% weaker.') : ''}
+  return `${kingdomScene(v, online, hour, calling)}<div class="dock">${v.starving ? note('warn', 'Palay is 0. People are leaving and troops fight 10% weaker.') : ''}
     ${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}${builder}${ship}${training}${wounded}</div>`;
 }
 
@@ -197,7 +197,7 @@ export function campaignScreen(v: KingdomView, chapter: number, online = false, 
       : !here[0]?.unlocked ? note('info', 'Finish the chapter before this one first.') : note('info', 'Beat each stage to open the next.');
   return `<div class="map">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
     <div class="chapter"><h2>Campaign</h2><p>Chapter ${chapter} · ${info.title}, ${info.gloss}</p><div class="chapters" role="group" aria-label="Chapter">${tabs}</div></div>${nodes}</div>
-    <div class="body">${say}${online ? button('Open the Arena', 'arena', { wide: true }) : ''}${trials(v, false)}${last && v.finale ? councilPanel(v.finale) : ''}${v.choices.filter((c) => v.stages[c.afterStage - 1]?.chapter === chapter).map((c) => decisionPanel(c)).join('')}
+    <div class="body">${say}${online ? `<div class="pair">${button('Open the Arena', 'arena')}${button('Samahan', 'samahan')}</div>` : ''}${trials(v, false)}${last && v.finale ? councilPanel(v.finale) : ''}${v.choices.filter((c) => v.stages[c.afterStage - 1]?.chapter === chapter).map((c) => decisionPanel(c)).join('')}
     <section class="panel"><div class="row"><b class="gold">Repeat rewards</b><b>${v.repeat.left} left</b></div><p class="sub">Winning a stage again gives 40% of its first Palay, Kahoy and Ginto, and 25% of the XP. ${moreIn(v.repeat)} You can save up to ${v.repeat.max}.</p><p class="sub">With three stars, you can sweep a stage: the same battle, without watching it.</p></section></div>`;
 }
 
