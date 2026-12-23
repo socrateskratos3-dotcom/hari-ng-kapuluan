@@ -2,7 +2,7 @@
 import type { ActiveSkillId, Attributes, CommandSkillId, PassiveSkillId, StrikeKind } from '../battle/types';
 import type { GameBuildingId } from '../game/types';
 
-export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat' | 'salihah' | 'agum' | 'humabon' | 'diego' | 'lamang' | 'humadapnon' | 'labaw' | 'bernardo';
+export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat' | 'salihah' | 'agum' | 'humabon' | 'diego' | 'lamang' | 'humadapnon' | 'labaw' | 'bernardo' | 'dagohoy' | 'urduja' | 'aliguyon' | 'nurjana' | 'taray' | 'anwar';
 /** What only this hero does. army, saved, might: while leading. voyage: as captain. trade, build: as long as they are with you. */
 export type SignatureKind = 'army' | 'saved' | 'might' | 'voyage' | 'trade' | 'build';
 export type HeroRarity = 'karaniwan' | 'bihira' | 'dakila' | 'alamat';
@@ -72,6 +72,13 @@ export const HERO_RULES: HeroRules = {
     humadapnon: { heroClass: 'mandaragat', rarity: 'dakila', strike: 'charge', joinsAfterStage: null, signature: { kind: 'voyage', value: 0.15 } },
     labaw: { heroClass: 'mandirigma', rarity: 'alamat', strike: 'charge', joinsAfterStage: null, signature: { kind: 'might', value: 0.06 } },
     bernardo: { heroClass: 'panday', rarity: 'dakila', strike: 'guard', joinsAfterStage: null, signature: { kind: 'build', value: 0.06 } },
+    // Three more names people know. PROVISIONAL - NOT CANON: their classes and rarities.
+    dagohoy: { heroClass: 'mandirigma', rarity: 'dakila', strike: 'guard', joinsAfterStage: null, signature: { kind: 'saved', value: 0.22 } },
+    urduja: { heroClass: 'mandaragat', rarity: 'dakila', strike: 'daze', joinsAfterStage: null, signature: { kind: 'might', value: 0.05 } },
+    aliguyon: { heroClass: 'mandirigma', rarity: 'bihira', strike: 'charge', joinsAfterStage: null, signature: { kind: 'might', value: 0.03 } },
+    nurjana: { heroClass: 'panday', rarity: 'alamat', strike: 'guard', joinsAfterStage: null, signature: { kind: 'build', value: 0.08 } }, // Bible §14 H16
+    taray: { heroClass: 'panday', rarity: 'bihira', strike: 'break', joinsAfterStage: null, signature: { kind: 'build', value: 0.04 } }, // Bible §14 H18
+    anwar: { heroClass: 'mandaragat', rarity: 'karaniwan', strike: 'charge', joinsAfterStage: null, signature: { kind: 'voyage', value: 0.06 } }, // Bible §14 H15
   },
   firstLeader: 'bagwis',
   attributes: { // SYS §9

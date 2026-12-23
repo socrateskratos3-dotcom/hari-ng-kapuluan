@@ -5,7 +5,7 @@ import type { HeroId, HeroRarity } from '../../content/heroes/roster';
 import { chooseHero, heroJoined, setLeader, summonHeroes, summonPool, type SummonState } from '../../core/index';
 import { G, fresh, harness, upgrade } from '../fixtures/game';
 
-const POOL: HeroId[] = ['alon', 'lagud', 'salihah', 'agum', 'sulayman', 'lakandula', 'gabriela', 'kudarat', 'humabon', 'diego', 'lamang', 'humadapnon', 'labaw', 'bernardo'];
+const POOL: HeroId[] = ['alon', 'lagud', 'salihah', 'agum', 'sulayman', 'lakandula', 'gabriela', 'kudarat', 'humabon', 'diego', 'lamang', 'humadapnon', 'labaw', 'bernardo', 'dagohoy', 'urduja', 'aliguyon', 'nurjana', 'taray', 'anwar'];
 const rich = (panawagan: number, summon: Partial<SummonState> = {}): SaveDocument => {
   const d = fresh();
   return { ...d, inventory: { ...d.inventory, panawagan }, summon: { ...d.summon, ...summon } };
@@ -38,11 +38,11 @@ describe('summoning', () => {
     let seed = 1;
     for (let i = 0; i < n; i++) { const r = pull(rich(1, { seed }), 1); seed = r.state.summon.seed; seen[r.called[0]!.id] = (seen[r.called[0]!.id] ?? 0) + 1 / n; }
     const share = (...ids: string[]): number => ids.reduce((a, id) => a + (seen[id] ?? 0), 0);
-    expect(Math.abs(share('alon', 'lagud', 'salihah', 'agum') - 0.6)).toBeLessThan(0.01);
-    expect(Math.abs(share('sulayman', 'humabon', 'lamang') - 0.28)).toBeLessThan(0.01);
-    expect(Math.abs(share('lakandula', 'gabriela', 'diego', 'humadapnon', 'bernardo') - 0.1)).toBeLessThan(0.007);
-    expect(Math.abs(share('kudarat', 'labaw') - 0.02)).toBeLessThan(0.003);
-    expect(Math.abs(share('alon') - 0.15)).toBeLessThan(0.01);
+    expect(Math.abs(share('alon', 'lagud', 'salihah', 'agum', 'anwar') - 0.6)).toBeLessThan(0.01);
+    expect(Math.abs(share('sulayman', 'humabon', 'lamang', 'aliguyon', 'taray') - 0.28)).toBeLessThan(0.01);
+    expect(Math.abs(share('lakandula', 'gabriela', 'diego', 'humadapnon', 'bernardo', 'dagohoy', 'urduja') - 0.1)).toBeLessThan(0.007);
+    expect(Math.abs(share('kudarat', 'labaw', 'nurjana') - 0.02)).toBeLessThan(0.003);
+    expect(Math.abs(share('alon') - 0.12)).toBeLessThan(0.01);
   });
   it('brings a Dakila or better within 20 and an Alamat within 80', () => {
     for (let seed = 0; seed < 300; seed++) {

@@ -251,6 +251,9 @@ Six more heroes (the user asked for all missing heroes of §2, each with their o
 ### Hero outfits (first six)
 `PROVISIONAL — NOT CANON`. Six heroes have a second painted outfit: Bagwis (level 20), Lapu-Lapu (weapon level 3), Marikit (3 friends in town), Habagat (campaign Stage 10), Gabriela Silang (3 hard stages), Labaw Donggon (watchtower floor 20). Names, conditions and paintings are invented for this game. Outfits are earned by playing only, are never sold, and give no strength. Save schema 33 keeps only the choice of clothes. The portraits of historical people and epic heroes are an artist's idea and need cultural review before public release.
 
+### Six more heroes (save version 34)
+`PROVISIONAL — NOT CANON` (classes, rarities, traits, ages, looks, words and weapon names). Francisco Dagohoy (Mandirigma, Dakila), Princess Urduja (Mandaragat, Dakila) and Aliguyon (Mandirigma, Bihira) join beside three heroes of Bible §14: Nurjana (H16, Panday, Alamat), Taray (H18, Panday, Bihira) and Anwar (H15, Mandaragat, Karaniwan). All six can be called at the unchanged SYS §8 rates, so each single hero of a rarity comes less often. Taray and Anwar can also come as Guest Heroes, after Agum and Salihah. The Babaylan heroes still wait for the Gamot skill, and Sinag (H03) is a consort in this game. The page of Urduja says that many historians doubt she lived. Aliguyon belongs to the living Hudhud tradition of the Ifugao: he and Dagohoy need cultural review before public release. Anwar's painting shows water hyacinth, a plant that came to the Philippines much later; repaint it at art lock.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).

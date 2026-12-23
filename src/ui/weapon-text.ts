@@ -20,4 +20,10 @@ export const WEAPON: Record<HeroId, readonly [name: string, gloss: string, about
   humadapnon: ['Gintong Sagwan', 'Golden Paddle', 'One stroke by moonlight, and the shore is already far behind.'],
   labaw: ['Kidlat ng Halawod', 'Lightning of Halawod', 'A talibong that hums before a storm.'],
   bernardo: ['Tanikalang Putol', 'Broken Chain', 'It once held him. Now he holds it.'],
+  dagohoy: ['Huyuhoy', 'Soft Breeze', 'The red cloth moves a moment before the wind does. So do his people.'],
+  urduja: ['Hating-Dagat', 'Half the Sea', 'A longbow with gold bands. Ships that see it change their course.'],
+  aliguyon: ['Tatlong Taon', 'Three Years', 'Thrown and caught, thrown and caught, until both sides forgot to be angry.'],
+  nurjana: ['Unang Apoy', 'First Fire', 'Every gong and vessel she ever made began with this hammer.'],
+  taray: ['Pamalo ng Habi', 'Loom Beater', 'It makes loose threads sit down. It works on people too.'],
+  anwar: ['Tikin ng Ilog', 'River Pole', 'The forked tip has found every sandbank in the valley, usually twice.'],
 };

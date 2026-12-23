@@ -47,11 +47,17 @@ import marikitAlt from '../assets/live/marikit-alt.webp';
 import habagatAlt from '../assets/live/habagat-alt.webp';
 import gabrielaAlt from '../assets/live/gabriela-alt.webp';
 import labawAlt from '../assets/live/labaw-alt.webp';
+import dagohoy from '../assets/live/dagohoy.webp';
+import urduja from '../assets/live/urduja.webp';
+import aliguyon from '../assets/live/aliguyon.webp';
+import nurjana from '../assets/live/nurjana.webp';
+import taray from '../assets/live/taray.webp';
+import anwar from '../assets/live/anwar.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes, cut out by the same mask. */
 type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3';
-const MAP: Readonly<Record<Person, string>> = { bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag };
+const MAP: Readonly<Record<Person, string>> = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 /** A still cut-out of a person, seen only where living scenes cannot run. */
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;

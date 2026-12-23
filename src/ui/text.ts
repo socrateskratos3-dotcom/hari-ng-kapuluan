@@ -33,7 +33,8 @@ export const FRM: Record<FormationId, readonly [name: string, gloss: string]> = 
 
 export const HERO: Record<HeroId, string> = { bagwis: 'Bagwis', lapuLapu: 'Lapu-Lapu', marikit: 'Marikit', habagat: 'Habagat',
   salihah: 'Salihah', agum: 'Agum', alon: 'Alon', lagud: 'Lagud', sulayman: 'Rajah Sulayman', lakandula: 'Lakandula', gabriela: 'Gabriela Silang', kudarat: 'Sultan Kudarat',
-  humabon: 'Rajah Humabon', diego: 'Diego Silang', lamang: 'Lam-ang', humadapnon: 'Humadapnon', labaw: 'Labaw Donggon', bernardo: 'Bernardo Carpio' };
+  humabon: 'Rajah Humabon', diego: 'Diego Silang', lamang: 'Lam-ang', humadapnon: 'Humadapnon', labaw: 'Labaw Donggon', bernardo: 'Bernardo Carpio',
+  dagohoy: 'Francisco Dagohoy', urduja: 'Princess Urduja', aliguyon: 'Aliguyon', nurjana: 'Nurjana', taray: 'Taray', anwar: 'Anwar' };
 export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = {
   mandirigma: ['Mandirigma', 'warrior'], mandaragat: ['Mandaragat', 'navigator'], babaylan: ['Babaylan', 'healer'],
   panday: ['Panday', 'smith'], pantas: ['Pantas', 'sage'],

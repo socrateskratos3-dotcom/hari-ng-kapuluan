@@ -19,10 +19,28 @@ export const ANSWER: Partial<Record<HeroId, string>> = {
   humadapnon: 'A golden boat waits in the shallows. He has come a long way, and he is not tired.',
   labaw: 'The wind drops when he enters. He puts his sword down beside your seat, and stays standing.',
   bernardo: 'He ducks under the doorway, and then holds the beam up for a moment, because it was a little loose.',
+  dagohoy: 'He comes down from the hills with a few quiet friends. None of them sits until he does.',
+  urduja: 'She looks at your archers, then at the target, and moves the target further away.',
+  aliguyon: 'He runs up the last hill, because walking takes too long, and offers his hand to everyone at the top.',
+  nurjana: '“They told me that your kingdom needs brass. Everybody needs brass. Show me your fire, and then I will decide.”',
+  taray: '“Who tied this knot? No, do not tell me. I would like to think well of everyone here.”',
+  anwar: '“Is this the landing? Good. I hit something, but it was only small. I will fix it.”',
 };
 
 export interface Imagined { readonly alt: string; readonly role: string; readonly about: string }
 export const IMAGINED: Partial<Record<HeroId, Imagined>> = {
+  nurjana: {
+    alt: 'Nurjana, a woman of 52 in a plum head cloth and leather apron, holding a shining brass vessel and tongs beside her furnace', role: 'Master brass-caster · Panday · Tatlong Kasultanan',
+    about: 'Every house around the lake owns something she made, and is a little too proud of it. She has thrown away more good work than most smiths finish, and she can hear a crack before it happens.',
+  },
+  taray: {
+    alt: 'Taray, a woman of 34 with a weaving shuttle in her hair, a loom beater on her shoulder and a coil of rope in her hand', role: 'Master weaver and engineer · Panday · Amihan',
+    about: 'She wove sails first, then nets, then a bridge, and sees no difference between them. The wind on her coast has broken everything once. She takes notes.',
+  },
+  anwar: {
+    alt: 'Anwar, a smiling man of 25 in dark green with a yellow head cloth, leaning on a bamboo boat pole', role: 'River-valley boatman · Mandaragat · Tatlong Kasultanan',
+    about: 'He has carried rice, cattle, whole weddings and one very angry judge up and down the great river. He is shy with people and completely fearless with currents.',
+  },
   marikit: {
     alt: 'Marikit, a woman of 45 in indigo, holding a bundle of bamboo writing slats', role: 'Ledger-keeper and envoy · Pantas · Ilaya',
     about: 'She writes down every debt, promise and harvest in Dalisay, and forgets none of them. Chiefs choose their words with care when she is in the room.',
@@ -52,6 +70,11 @@ export const IMAGINED: Partial<Record<HeroId, Imagined>> = {
 /** Real people: the record is kept apart from invention (Decision 24, Bible §12). */
 export interface Historical { readonly title: string; readonly alt: string; readonly record: string; readonly imagined: string }
 export const HISTORICAL: Partial<Record<HeroId, Historical>> = {
+  dagohoy: {
+    title: 'Leader of the Bohol uprising', alt: 'Artist’s idea of Francisco Dagohoy, a man of 42 in a plain abaca shirt and red head cloth, with a spear above the hills of Bohol',
+    record: 'He was a village head in Bohol, born Francisco Sendrijas. In 1744, after a priest refused his brother a Christian burial, he led people into the hills to live free of Spanish rule. They held out until 1829, about 85 years, the longest uprising in Philippine history. The year of his death is not certain.',
+    imagined: 'His face, clothes, strength and part in this story. No portrait from his lifetime is known.',
+  },
   lapuLapu: {
     title: 'Chief of Mactan', alt: 'Artist’s idea of Lapu-Lapu, a tattooed Visayan warrior with a red headwrap and kampilan',
     record: 'He was a chief of Mactan who refused to submit to Ferdinand Magellan. Magellan was killed in the battle there on April 27, 1521.',
@@ -92,6 +115,16 @@ export const HISTORICAL: Partial<Record<HeroId, Historical>> = {
 /** Heroes of epics and legends: the tale people tell is kept apart from what this game made up. */
 export interface Legend { readonly title: string; readonly alt: string; readonly tale: string; readonly imagined: string }
 export const LEGEND: Partial<Record<HeroId, Legend>> = {
+  urduja: {
+    title: 'Warrior princess of Pangasinan tradition', alt: 'Artist’s idea of Princess Urduja, a woman of 29 in teal and gold with a longbow, above a gulf full of sailing ships',
+    tale: 'A travel book from the 1300s, by Ibn Battuta, tells of a princess who led her own army and would marry only a man who could defeat her. Filipino tradition places her in Pangasinan. Many historians doubt that she lived, and nobody knows for certain where the land in the story was.',
+    imagined: 'Her face, clothes, bow, age, strength and part in this story.',
+  },
+  aliguyon: {
+    title: 'Hero of the Hudhud', alt: 'Artist’s idea of Aliguyon, a grinning young man in red, black and white Ifugao weaving, with a spear and a tall shield above rice terraces',
+    tale: 'The Hudhud are long chants of the Ifugao people, sung at harvest and recognized by UNESCO. In one of them, Aliguyon fights Pumbakhayon, the son of his father’s enemy. After three years neither has won. They respect each other so much that they make peace, and their families are joined.',
+    imagined: 'His face, clothes, strength and part in this story.',
+  },
   lamang: {
     title: 'Hero of Biag ni Lam-ang', alt: 'Artist’s idea of Lam-ang, a grinning young man in striped Ilocano weaving with a spear, a white rooster and a brown dog',
     tale: 'In this Ilocano epic, he could speak on the day he was born and chose his own name. He went to look for his father, and won the hand of Ines Kannoyan with the help of his rooster and his dog. Later a great fish swallowed him, and he was brought back to life.',
@@ -118,11 +151,13 @@ export const LEGEND: Partial<Record<HeroId, Legend>> = {
 export const STRIKE_NAME: Record<HeroId, string> = {
   bagwis: 'First Through the Gate', lapuLapu: 'Stand in the Shallows', marikit: 'Every Debt Remembered', habagat: 'Monsoon Wind', alon: 'Off-key Rowing Song', lagud: 'Wall That Never Leans', salihah: 'The Weak Point', agum: 'Thirty Years at Sea',
   sulayman: 'Hold the River Fort', lakandula: 'The Elder Speaks', gabriela: 'Ride at Dawn', kudarat: 'Know the Ground', humabon: 'A Harbor Full of Sails', diego: 'Word to Every Town', lamang: 'Rooster and Dog', humadapnon: 'Moonlit Landing', labaw: 'Before the Storm', bernardo: 'Hold the Mountain',
+  dagohoy: 'The Hills Are Ours', urduja: 'Rain of Arrows', aliguyon: 'Spear for Spear', nurjana: 'Voice of the Great Gong', taray: 'Pull the Loose Thread', anwar: 'With the Current',
 };
 /** What only this hero does. PROVISIONAL - NOT CANON: the names. */
 export const SIGNATURE: Partial<Record<HeroId, string>> = {
   alon: 'Crew in Good Spirits', lagud: 'Straight Walls', salihah: 'Known in Every House', agum: 'A Fair Price', sulayman: 'Walls of Maynila', lakandula: 'Open Hand of Tondo', gabriela: 'The Uprising Rides On', kudarat: 'Long Resistance',
   humabon: 'Port of Sugbu', diego: 'Call of Ilocos', lamang: 'Back to Life', humadapnon: 'Golden Boat', labaw: 'Grown in a Day', bernardo: 'Holder of Mountains',
+  dagohoy: 'Eighty-Five Years', urduja: 'Princess of the Fleet', aliguyon: 'Equal of Any Rival', nurjana: 'Cast Without a Crack', taray: 'Everything Is Weaving', anwar: 'Knows Every Bend',
 };
 export const SIGNATURE_TEXT: Record<SignatureKind, (pct: number) => string> = {
   army: (n) => `When leading, your army can be ${n}% larger.`, saved: (n) => `When leading, ${n}% more of the troops who fall are only wounded.`, might: (n) => `When leading, all your troops fight ${n}% better.`,
