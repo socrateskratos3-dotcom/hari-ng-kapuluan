@@ -1,4 +1,4 @@
-import type { HeroId, HeroRarity } from '../application';
+import type { HeroId, HeroRarity, SignatureKind } from '../application';
 
 export const RARITY: Record<HeroRarity, readonly [name: string, gloss: string]> = {
   karaniwan: ['Karaniwan', 'common'], bihira: ['Bihira', 'rare'], dakila: ['Dakila', 'epic'], alamat: ['Alamat', 'legendary'],
@@ -13,6 +13,12 @@ export const ANSWER: Partial<Record<HeroId, string>> = {
   lakandula: 'He enters slowly, greets every person in the hall, and only then sits down beside you.',
   gabriela: 'She rides in with the morning. The guards open the gate before anyone tells them to.',
   kudarat: 'The hall grows quiet when he enters. He asks to see your maps.',
+  humabon: 'He looks at your harbor first, counts the boats, and nods.',
+  diego: 'He arrives on foot, still carrying the letters he promised to deliver.',
+  lamang: 'A rooster crows outside and an old post falls over. Then he walks in, very pleased with both.',
+  humadapnon: 'A golden boat waits in the shallows. He has come a long way, and he is not tired.',
+  labaw: 'The wind drops when he enters. He puts his sword down beside your seat, and stays standing.',
+  bernardo: 'He ducks under the doorway, and then holds the beam up for a moment, because it was a little loose.',
 };
 
 export interface Imagined { readonly alt: string; readonly role: string; readonly about: string }
@@ -71,4 +77,49 @@ export const HISTORICAL: Partial<Record<HeroId, Historical>> = {
     record: 'He ruled the Sultanate of Maguindanao in Mindanao for much of the 1600s. He fought Spanish attacks, signed a peace treaty with Spain in 1645, and kept his sultanate independent.',
     imagined: 'His face, clothes, strength and part in this story. No portrait from his lifetime is known.',
   },
+  humabon: {
+    title: 'Ruler of Sugbu', alt: 'Artist’s idea of Rajah Humabon, a tattooed Visayan ruler in plum and gold at his trading port',
+    record: 'He ruled Sugbu, today’s Cebu, a busy trading port, when Ferdinand Magellan arrived in 1521. He made an alliance with the Spanish and was baptized. Weeks after Magellan’s death, many of the remaining Spanish officers were killed at a feast he gave.',
+    imagined: 'His face, clothes, strength and part in this story. No portrait from his lifetime is known.',
+  },
+  diego: {
+    title: 'Leader of the Ilocos uprising', alt: 'Artist’s idea of Diego Silang, a courier in white with a blue and white Ilocano sash, raising a sheathed bolo at dawn',
+    record: 'He carried letters between Ilocos and Manila. In 1762 he led an uprising in Ilocos against Spanish taxes and abuses, and made Vigan its center. He was shot by an assassin on May 28, 1763. His wife, Gabriela, led the uprising after him.',
+    imagined: 'His face, clothes, strength and part in this story. No portrait from his lifetime is known.',
+  },
+};
+
+/** Heroes of epics and legends: the tale people tell is kept apart from what this game made up. */
+export interface Legend { readonly title: string; readonly alt: string; readonly tale: string; readonly imagined: string }
+export const LEGEND: Partial<Record<HeroId, Legend>> = {
+  lamang: {
+    title: 'Hero of Biag ni Lam-ang', alt: 'Artist’s idea of Lam-ang, a grinning young man in striped Ilocano weaving with a spear, a white rooster and a brown dog',
+    tale: 'In this Ilocano epic, he could speak on the day he was born and chose his own name. He went to look for his father, and won the hand of Ines Kannoyan with the help of his rooster and his dog. Later a great fish swallowed him, and he was brought back to life.',
+    imagined: 'His face, clothes, strength and part in this story.',
+  },
+  humadapnon: {
+    title: 'Hero of the Hinilawod', alt: 'Artist’s idea of Humadapnon, a calm man in turquoise and gold on the prow of a golden boat under the moon',
+    tale: 'The Hinilawod is a long epic of Panay, still chanted by the Panay Bukidnon people. In it, Humadapnon sails in a golden boat to find Nagmalitong Yawa, the woman he saw in a dream. When he is held captive on the way, she is the one who sets him free.',
+    imagined: 'His face, clothes, strength and part in this story.',
+  },
+  labaw: {
+    title: 'Hero of the Hinilawod', alt: 'Artist’s idea of Labaw Donggon, a powerful tattooed man in crimson and gold with a glowing sword before a storm',
+    tale: 'He is the eldest of three brothers in the Hinilawod, the long epic of Panay. He grew up on the day he was born. He fought Saragnayan, the lord of darkness, for a very long time and was held prisoner, until his sons came to free him.',
+    imagined: 'His face, clothes, sword, strength and part in this story.',
+  },
+  bernardo: {
+    title: 'Strongman of Tagalog legend', alt: 'Artist’s idea of Bernardo Carpio, a giant with broken chains on his wrists, holding back a cliff with one hand',
+    tale: 'In a Tagalog legend he stands between two mountains near Montalban, in Rizal, and keeps them from crashing together. When the ground shakes, people say that Bernardo Carpio has moved. Some tell that he will come free one day and help his people.',
+    imagined: 'His face, clothes, strength and part in this story.',
+  },
+};
+
+/** What only this hero does. PROVISIONAL - NOT CANON: the names. */
+export const SIGNATURE: Partial<Record<HeroId, string>> = {
+  alon: 'Crew in Good Spirits', lagud: 'Straight Walls', salihah: 'Known in Every House', agum: 'A Fair Price', sulayman: 'Walls of Maynila', lakandula: 'Open Hand of Tondo', gabriela: 'The Uprising Rides On', kudarat: 'Long Resistance',
+  humabon: 'Port of Sugbu', diego: 'Call of Ilocos', lamang: 'Back to Life', humadapnon: 'Golden Boat', labaw: 'Grown in a Day', bernardo: 'Holder of Mountains',
+};
+export const SIGNATURE_TEXT: Record<SignatureKind, (pct: number) => string> = {
+  army: (n) => `When leading, your army can be ${n}% larger.`, saved: (n) => `When leading, ${n}% more of the troops who fall are only wounded.`, might: (n) => `When leading, all your troops fight ${n}% better.`,
+  voyage: (n) => `As a ship’s captain, voyages take ${n}% less time.`, trade: (n) => `Once in your court, trade gives you ${n}% more.`, build: (n) => `Once in your court, buildings take ${n}% less time.`,
 };

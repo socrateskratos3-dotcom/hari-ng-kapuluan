@@ -83,7 +83,7 @@ export function tradeSheet(v: KingdomView, f: FactionId, give: TradeGood, take: 
     <section><h3>You give</h3>${goods('trade-give', give, null)}</section><section><h3>You receive</h3>${goods('trade-take', take, give)}</section>
     <div class="shares" role="group" aria-label="Amount">${[0.25, 0.5, 1].map((x) => `<button type="button" data-act="trade-share:${x}" aria-pressed="${x === share}">${x === 1 ? 'Most' : `${x * 100}%`}</button>`).join('')}</div>
     <section class="panel"><div class="row"><span>${num(q.amount)} ${RES[give][0]}</span><b>→</b><b class="gold">${num(q.received)} ${RES[take][0]}</b></div>
-      <p class="sub">You get ${pct(q.rate)} of the value: harbor ${pct(q.harbor)}, Ugnayan × ${q.ties.toFixed(3)}, specialty × ${q.specialty.toFixed(2)}. Never above ${pct(t.best)}.</p></section>
+      <p class="sub">You get ${pct(q.rate)} of the value: harbor ${pct(q.harbor)}, Ugnayan × ${q.ties.toFixed(3)}, specialty × ${q.specialty.toFixed(2)}${q.heroes > 1 ? `, heroes × ${q.heroes.toFixed(2)}` : ''}. Never above ${pct(t.best)}.</p></section>
     ${q.refusal ? note('warn', q.refusal.code === 'INVALID_AMOUNT' ? `You do not have enough ${RES[give][0]} to trade.` : refusalText(q.refusal)) : ''}${button('Trade', `trade-now:${f}:${give}:${take}`, { kind: 'primary', wide: true, off: q.refusal !== null })}
     <p class="sub">Goods have different values, so amounts differ. A trader needs ${span(t.restMs)} between trades, and can carry goods worth up to ${num(t.maxUnits)} Palay at a time and ${num(t.dailyUnits)} a day.${t.nextLevel === null ? '' : ` Another trader comes at Pantalan ${t.nextLevel}.`}</p>`];
 }

@@ -8,6 +8,7 @@ import { countGift } from './festival';
 import { countMission } from './missions';
 import { countBond } from './week';
 import { heroJoined } from './posts';
+import { courtSignature } from './signature';
 import { buildingLevel, capOf, kingdomLevel, shortfall, type GameState, type Outcome, type Refusal } from './state';
 
 export interface Tie {
@@ -195,13 +196,14 @@ export function refreshTies<S extends GameState>(rules: GameRules, s: S, lastDay
 
 export interface TradeDeal { readonly with: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly amount: number }
 /** SYS §21: how much of the full value comes back, and what each part does. */
-export function tradeRate(rules: GameRules, s: GameState, f: FactionId, take: TradeGood): { readonly rate: number; readonly harbor: number; readonly ties: number; readonly specialty: number } {
+export function tradeRate(rules: GameRules, s: GameState, f: FactionId, take: TradeGood): { readonly rate: number; readonly harbor: number; readonly ties: number; readonly specialty: number; readonly heroes: number } {
   const t = rules.trade;
   const special = rules.diplomacy.specialty[f];
   const harbor = t.base + t.perLevel * buildingLevel(s, 'pantalan');
   const ties = 1 + t.perUgnayan * s.ties[f].ugnayan;
   const specialty = special === take ? t.specialty : special === 'dangal' ? t.noSpecialty : 1;
-  return { rate: Math.min(t.best, harbor * ties * specialty), harbor, ties, specialty };
+  const heroes = 1 + courtSignature(rules, s, 'trade');
+  return { rate: Math.min(t.best, harbor * ties * specialty * heroes), harbor, ties, specialty, heroes };
 }
 export const tradeSlots = (rules: GameRules, s: GameState): number => rules.trade.slotLevels.filter((l) => buildingLevel(s, 'pantalan') >= l).length;
 /** The rested slot with the most volume left today; -1 when there is none. */

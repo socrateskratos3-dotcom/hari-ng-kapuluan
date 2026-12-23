@@ -32,11 +32,17 @@ import dTower from '../assets/live/tower.webp';
 import marikit from '../assets/live/marikit.webp';
 import salihah from '../assets/live/salihah.webp';
 import sulayman from '../assets/live/sulayman.webp';
+import humabon from '../assets/live/humabon.webp';
+import diego from '../assets/live/diego.webp';
+import lamang from '../assets/live/lamang.webp';
+import humadapnon from '../assets/live/humadapnon.webp';
+import labaw from '../assets/live/labaw.webp';
+import bernardo from '../assets/live/bernardo.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes, cut out by the same mask. */
 type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'baha' | 'silim' | 'laho' | 'tuklaw';
-const MAP: Readonly<Record<Person, string>> = { agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag };
+const MAP: Readonly<Record<Person, string>> = { humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 /** A still cut-out of a person, seen only where living scenes cannot run. */
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;

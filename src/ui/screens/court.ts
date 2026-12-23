@@ -11,7 +11,7 @@ import { cutout } from '../live/scenes';
 import { bar, button, icon, note } from '../components/parts';
 import { CONSORT } from '../consort-text';
 import { PETITION } from '../petition-text';
-import { HISTORICAL, IMAGINED, RARITY } from '../hero-text';
+import { HISTORICAL, IMAGINED, LEGEND, RARITY, SIGNATURE, SIGNATURE_TEXT } from '../hero-text';
 import { APT, ATTR, BLD, CLASS, COMMAND, HERO, PASSIVE, SKILL, RES, clock, num } from '../text';
 import { CONSORTS, consortSheet, looks, trustWord } from './family';
 import { card, showcase, type PersonId } from './showcase';
@@ -57,7 +57,6 @@ export function heroesScreen(v: KingdomView): string {
     return !h?.joined ? h?.joinsAfterStage === null ? `${RARITY[h.rarity][0]} · can be called` : `Joins after Stage ${h?.joinsAfterStage}` : h.sails ? 'At sea' : h.envoyTo ? 'On an envoy journey' : h.post ? `Serves at ${BLD[h.post][0]}` : h.teaches !== null ? `Teaches ${v.heirs[h.teaches]?.name ?? 'your heir'}` : h.leads ? 'Leads your army' : h.lieutenant ? 'Lieutenant' : 'Free for a post';
   };
   return `<div class="head"><h2>Heroes</h2></div><div class="body"><div class="panel"><div class="row"><span>Panawagan Tokens</span><b>${inv.panawagan}</b></div>${button('Call heroes', 'summons', { kind: inv.panawagan > 0 ? 'primary' : 'plain', wide: true })}</div><div class="people-grid">${[...v.heroes].sort((a, b) => Number(b.joined) - Number(a.joined)).map((h) => card(h.id, HERO[h.id], h.joined ? `Lv ${h.level} · ${'★'.repeat(h.star)} · ${role(h.id)}` : role(h.id), h.rarity, !h.joined)).join('')}</div>
-    <div class="panel"><b class="gold">Heroes still to be painted</b><p>Rajah Humabon, Diego Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio.</p></div>
     <div class="panel"><div class="row"><span>Aral: Small, Medium, Large</span><b>${inv.aralSmall}, ${inv.aralMedium}, ${inv.aralLarge}</b></div><div class="row"><span>Alaala Fragments</span><b>${v.summon.fragments}</b></div><p class="sub">Tap a hero to use Aral for XP, or Fragments for stars.</p></div>
     ${button('Court posts', 'posts', { wide: true })}<p class="sub">Some of these heroes lived in different ages, some only in epics, and some were imagined for this game. The game gathers them in a fictional archipelago.</p></div>`;
 }
@@ -84,7 +83,7 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
       ${!h.joined || !k.unlocked ? '' : k.cost === null || k.next === null ? '<p class="sub">This is the highest level.</p>' : button(`Raise to ${pct(k.next)}% for ${k.cost} Husay`, `skill:${id}:${slot}`, { wide: true, kind: v.inventory.husay >= k.cost ? 'primary' : 'plain', off: v.inventory.husay < k.cost })}</div>`;
   };
   const war = `${training}<div class="attrs">${names.map((k) => `<div><small>${ATTR[k]}</small><b>${Math.round(h.attributes[k])}</b></div>`).join('')}</div>
-    ${h.joined ? gearPlaces(v, id) : ''}<h3>Skills</h3>${h.joined ? `<div class="row"><span>Husay Tokens</span><b>${v.inventory.husay}</b></div>` : ''}
+    ${h.joined ? gearPlaces(v, id) : ''}<h3>Skills</h3>${h.signature ? `<div class="panel signature"><small>Signature</small><b class="gold">${SIGNATURE[id]}</b><p>${SIGNATURE_TEXT[h.signature.kind](Math.round(h.signature.value * 100))}</p></div>` : ''}${h.joined ? `<div class="row"><span>Husay Tokens</span><b>${v.inventory.husay}</b></div>` : ''}
     ${h.skill ? skillPanel('active', h.skill, SKILL[h.skill.id][0], 'When leading, in rounds 2 and 6', SKILL[h.skill.id][1]) : ''}${skillPanel('passive', h.passive, PASSIVE[h.passive.id][0], 'When leading, in every round', PASSIVE[h.passive.id][1])}
     ${h.command ? skillPanel('command', h.command, COMMAND[h.command.id][0], 'Only when leading', COMMAND[h.command.id][1]) : ''}
     ${h.joined ? '<p class="sub">A lieutenant’s every-round skill works at half strength. Husay Tokens come from daily missions.</p>' : ''}
@@ -97,6 +96,12 @@ export function personSheet(v: KingdomView, id: PersonId): [string, string] {
     return [HERO[id], `${showcase(id, h.rarity, real.alt)}<p class="sub">${real.title} · ${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}</p>
       <div class="panel"><b class="gold">Based on history</b><p>${real.record}</p></div>
       <div class="panel"><b class="gold">Imagined for this game</b><p>${real.imagined} This portrait is an artist’s interpretation.</p></div>${atCourt}${war}${button('Court posts', 'posts', { wide: true })}`];
+  }
+  const tale = LEGEND[id];
+  if (tale) {
+    return [HERO[id], `${showcase(id, h.rarity, tale.alt)}<p class="sub">${tale.title} · ${CLASS[h.heroClass][0]} · ${RARITY[h.rarity][0]}</p>
+      <div class="panel"><b class="gold">The tale</b><p>${tale.tale}</p></div>
+      <div class="panel"><b class="gold">Imagined for this game</b><p>${tale.imagined}</p></div>${atCourt}${war}${button('Court posts', 'posts', { wide: true })}`];
   }
   const t = IMAGINED[id];
   if (t) {

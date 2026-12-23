@@ -9,6 +9,7 @@ import { commanderFor, heroBusy } from './leader';
 import { countMission, type Granted } from './missions';
 import { countVoyage } from './week';
 import { heroJoined } from './posts';
+import { signature } from './signature';
 import { buildingLevel, earn, shortfall, type GameState, type Outcome } from './state';
 
 export interface Voyage {
@@ -34,6 +35,7 @@ export function voyageChance(rules: GameRules, s: GameState, kind: ShipKind, to:
   const risk = (rules.sea.places[to].risk + rules.sea.seasonRisk[seasonAt(rules, now)]) / 100;
   return { chance: Math.min(c.max, Math.max(c.min, c.base + nav + ship - risk)), captain: nav, ship, risk };
 }
+export const voyageMs = (rules: GameRules, to: DestinationId, captain: HeroId): number => Math.round(rules.sea.places[to].ms * (1 - signature(rules, captain, 'voyage')));
 const withShip = <S extends GameState>(s: S, ship: Ship): S => ({ ...s, sea: { ...s.sea, ships: s.sea.ships.map((x) => (x.id === ship.id ? ship : x)) } });
 
 /** PROVISIONAL - NOT CANON: the harbor builds one ship at a time, beside the kingdom's own builder. */
@@ -70,7 +72,7 @@ export function setSail<S extends GameState>(rules: GameRules, s: S, id: number,
   if (heroBusy(s, captain)) return { ok: false, code: 'HERO_BUSY' };
   if (s.sea.ships.filter((x) => x.voyage).length >= voyageSlots(rules, s)) return { ok: false, code: 'VOYAGES_FULL' };
   if (ship.durability < rules.sea.minDurability) return { ok: false, code: 'NEEDS_REPAIR', amount: rules.sea.minDurability };
-  const voyage: Voyage = { to, captain, startUtcMs: now, endUtcMs: now + place.ms, chance: voyageChance(rules, s, ship.kind, to, captain, now).chance, seed: s.sea.seed };
+  const voyage: Voyage = { to, captain, startUtcMs: now, endUtcMs: now + voyageMs(rules, to, captain), chance: voyageChance(rules, s, ship.kind, to, captain, now).chance, seed: s.sea.seed };
   return { ok: true, state: countMission(rules, withShip({ ...s, sea: { ...s.sea, seed: (s.sea.seed + 0x9e3779b9) >>> 0 } }, { ...ship, voyage }), 'expedition', 1) };
 }
 

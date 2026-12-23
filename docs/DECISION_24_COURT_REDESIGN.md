@@ -79,7 +79,7 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 
 ### Summoned heroes and Panawagan (PROVISIONAL — NOT CANON where marked)
 
-- Six heroes join only by summoning: Alon and Lagud (Bible §14), Rajah Sulayman, Lakandula, Gabriela Silang and Sultan Kudarat (§2).
+- Six heroes join only by summoning (six more since, see the last note of this section): Alon and Lagud (Bible §14), Rajah Sulayman, Lakandula, Gabriela Silang and Sultan Kudarat (§2).
 - From SYS §8: one token per summon, 60/28/10/2%, Dakila or better within 20, Alamat within 80, one free choice after 120, 10 Alaala Fragments for a copy. No paid summons.
 - PROVISIONAL: the classes and rarities of the four historical heroes; story heroes (Bagwis, Lapu-Lapu, Marikit, Habagat) are not in the summoning pool; up to 10 summons at once; the 5 Ruler XP per summon waits for Ruler Level.
 - Summons use their own saved seed, so reloading cannot change the result. Save version 14.
@@ -229,6 +229,12 @@ PROVISIONAL — NOT CANON: every number, name and text here. Values are in `src/
 - **Watchtower ranking:** `supabase/ranking.sql` reads the floor from the save and refuses floors above 20 + 10 × Kingdom Level. It cannot tell a careful forgery from an honest climb.
 - **Pista ng Ani (SYS §25):** one week in four, Monday to Sunday, first on 21 December 2026. Marks: 1 for 100 Palay (at most 40 a day), 10 for each Hatol, 10 for each family gift and for one gift a day to each people. The decree (+25% Palay) opens at 50 marks earned. Market: Aral, Husay, five tokens in all, and a banner for the throne room. Marks left at the end become Ginto 1:1. No heroes are sold.
 - The banner's rice pattern and the tower's design need the cultural review before a public release.
+
+Six more heroes (the user asked for all missing heroes of §2, each with their own skills): Rajah Humabon, Diego Silang, Lam-ang, Humadapnon, Labaw Donggon and Bernardo Carpio. Save v27.
+- They join only by summoning, at the unchanged SYS §8 rates. More heroes now share each rarity's chance, so any single one is rarer: for example, Sultan Kudarat is now half of the 2% Alamat chance.
+- PROVISIONAL - NOT CANON: their classes and rarities (Humabon Pantas/Bihira, Diego Silang Mandirigma/Dakila, Lam-ang Mandirigma/Bihira, Humadapnon Mandaragat/Dakila, Labaw Donggon Mandirigma/Alamat, Bernardo Carpio Panday/Dakila).
+- PROVISIONAL - NOT CANON: signatures. Each of the 14 heroes who can be called has one trait of their own beside the class skills. Leading: larger army (Salihah 3%, Sulayman 5%, Diego Silang 8%), more fallen troops only wounded (Lam-ang 20 points, Kudarat 25), better fighting (Gabriela 4%, Labaw Donggon 6%). As captain: shorter voyages (Alon 5%, Humadapnon 15%). As long as they are in the court, added together: trade (Agum 2%, Humabon 3%, Lakandula 4%, never above the best rate) and building time (Lagud 2%, Bernardo Carpio 6%). Names, kinds and values are choices of this phase, not of any epic or record.
+- Hero pages keep history, the tale people tell, and what the game made up in separate panels. The epic heroes, and the use of the Hinilawod of the Panay Bukidnon, need cultural review before a public release. All portraits are interpretations.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

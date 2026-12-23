@@ -50,7 +50,7 @@ export function sailSheet(v: KingdomView, id: number, to: DestinationId, captain
       <p class="sub">Every voyage ${pct(q.base)}, captain +${pct(q.captain)}, ship +${pct(q.ship)}, risk −${pct(q.risk)} (${SEASON[s.season.id][0]} season). Never above ${pct(q.max)}.</p></section>
     <section class="panel"><b class="gold">If it succeeds</b><p>${rewardText(place)}</p>${b ? `<p class="sub">${pct(b.chance)} chance to also find ${[rewardText({ resources: {}, items: b.items }), `${b.fragments} Alaala Fragments`].filter(Boolean).join(' and ')}.</p>` : ''}
       <p class="sub">If it fails, you save 30% of the goods, and the ship is worn ${s.wear.failure} points instead of ${s.wear.success}. Everyone comes home.</p></section>
-    ${q.refusal ? note('warn', refusalText(q.refusal)) : ''}${button(`Set sail (${span(place.ms)})`, `set-sail:${id}:${to}:${captain}`, { kind: 'primary', wide: true, off: q.refusal !== null })}`];
+    ${q.refusal ? note('warn', refusalText(q.refusal)) : ''}${button(`Set sail (${span(q.ms)})`, `set-sail:${id}:${to}:${captain}`, { kind: 'primary', wide: true, off: q.refusal !== null })}`];
 }
 
 export function landingSheet(l: Landing): [string, string] {

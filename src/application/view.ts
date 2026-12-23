@@ -7,7 +7,7 @@ import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
 import type { DateId, GiftId, MomentOption, Taste } from '../content/court/family';
 import type { Aptitude, HeirRole, HeirStage } from '../content/court/heirs';
-import type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
+import type { HeroClass, SignatureKind, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { ChestReward, MissionId, WeeklyId } from '../content/game/missions';
 import type { FactionId, House, RequestDef, TradeGood, TrialId } from '../content/game/diplomacy';
@@ -17,8 +17,8 @@ import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import { daysToNewWeek, loginReady, weeklyOpen, weeklyProgress,
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, upgradeTimeMs,
+  voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
+  APTITUDES, bondLevel, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -56,7 +56,7 @@ export interface KingdomView {
   readonly population: number; readonly populationCap: number; readonly starving: boolean;
   readonly offlineHours: number;
   readonly buildings: readonly BuildingView[];
-  readonly heroes: readonly { readonly id: HeroId; readonly heroClass: HeroClass; readonly rarity: HeroRarity; readonly joined: boolean;
+  readonly heroes: readonly { readonly id: HeroId; readonly heroClass: HeroClass; readonly rarity: HeroRarity; readonly signature: { readonly kind: SignatureKind; readonly value: number } | null; readonly joined: boolean;
     /** null = only by summoning. */
     readonly joinsAfterStage: number | null; readonly post: GameBuildingId | null;
     /** Index of the heir this hero teaches. */
@@ -340,7 +340,7 @@ export interface EnvoyChoice { readonly worth: number; readonly refusal: Refusal
 export const envoyChoice = (rules: GameRules, d: SaveDocument, to: FactionId, hero: HeroId): EnvoyChoice =>
   ({ worth: envoyWorth(rules, d, to, hero, d.lastSavedUtcMs), refusal: refusalOf(sendEnvoy(rules, d, to, hero, d.lastSavedUtcMs)) });
 export interface TradeQuote {
-  readonly amount: number; readonly received: number; readonly rate: number; readonly harbor: number; readonly ties: number; readonly specialty: number;
+  readonly amount: number; readonly received: number; readonly rate: number; readonly harbor: number; readonly ties: number; readonly heroes: number; readonly specialty: number;
   readonly refusal: Refusal | null;
 }
 /** `share` = the part of the largest possible amount. */
@@ -368,10 +368,10 @@ function seaView(rules: GameRules, d: SaveDocument): KingdomView['sea'] {
   };
 }
 /** What a voyage would be like with this captain, and why it cannot start. */
-export interface SailQuote { readonly chance: number; readonly captain: number; readonly ship: number; readonly risk: number; readonly base: number; readonly max: number; readonly refusal: Refusal | null }
+export interface SailQuote { readonly chance: number; readonly captain: number; readonly ship: number; readonly risk: number; readonly base: number; readonly max: number; readonly ms: number; readonly refusal: Refusal | null }
 export function sailQuote(rules: GameRules, d: SaveDocument, ship: number, to: DestinationId, captain: HeroId): SailQuote {
   const kind = d.sea.ships.find((x) => x.id === ship)?.kind ?? 'balangay';
-  return { ...voyageChance(rules, d, kind, to, captain, d.lastSavedUtcMs), base: rules.sea.chance.base, max: rules.sea.chance.max, refusal: refusalOf(setSail(rules, d, ship, to, captain, d.lastSavedUtcMs)) };
+  return { ...voyageChance(rules, d, kind, to, captain, d.lastSavedUtcMs), base: rules.sea.chance.base, max: rules.sea.chance.max, ms: voyageMs(rules, to, captain), refusal: refusalOf(setSail(rules, d, ship, to, captain, d.lastSavedUtcMs)) };
 }
 
 function gearView(rules: GameRules, d: SaveDocument): KingdomView['gear'] {
@@ -439,7 +439,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       return {
         id, level, secondsLeft: working ? secondsLeft(working.endUtcMs, now) : null, progress: working ? fraction(working, now) : 0,
         next: level >= rules.maxBuildingLevel ? null : {
-          level: level + 1, cost, timeMs: upgradeTimeMs(rules, id, level + 1), refusal,
+          level: level + 1, cost, timeMs: buildMs(rules, d, id, level + 1), refusal,
           instant: id === 'sanayan' && level === 0 && !d.flags.founderSalvageGranted, effect: effects(rules, d, id),
         },
       };
@@ -464,7 +464,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     missions: missionsView(rules, d, secondsLeft(nextResetUtcMs(rules, d.sweep), now)),
     repeat: { left: d.sweep.bank, perDay: rules.repeat.perDay, max: rules.repeat.bankMax, resetSeconds: secondsLeft(nextResetUtcMs(rules, d.sweep), now) },
     heroes: (Object.keys(rules.heroes.roster) as HeroId[]).map((id) => ({
-      id, heroClass: rules.heroes.roster[id].heroClass, rarity: rules.heroes.roster[id].rarity,
+      id, heroClass: rules.heroes.roster[id].heroClass, rarity: rules.heroes.roster[id].rarity, signature: rules.heroes.roster[id].signature ?? null,
       star: d.heroStars[id], maxStar: rules.heroStars.cost.length + 1, starCost: starCost(rules, d.heroStars[id]), starBonus: rules.heroStars.bonus, joined: heroJoined(rules.heroes, d, id), joinsAfterStage: rules.heroes.roster[id].joinsAfterStage, post: postOf(d, id), teaches: tutorOf(d, id), sails: d.sea.ships.find((x) => x.voyage?.captain === id)?.voyage?.to ?? null, envoyTo: factionIds(rules).find((f) => d.ties[f].envoy?.hero === id) ?? null, busy: heroBusy(d, id), subject: tutorSubject(rules, id), leads: id === d.leader, lieutenant: d.lieutenants.includes(id), ...fighter(rules, d, id),
     })),
     posts: {

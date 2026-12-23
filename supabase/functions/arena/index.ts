@@ -1412,42 +1412,128 @@ var HERO_RULES = {
 		alon: {
 			heroClass: "mandaragat",
 			rarity: "karaniwan",
-			joinsAfterStage: null
+			joinsAfterStage: null,
+			signature: {
+				kind: "voyage",
+				value: .05
+			}
 		},
 		lagud: {
 			heroClass: "panday",
 			rarity: "karaniwan",
-			joinsAfterStage: null
+			joinsAfterStage: null,
+			signature: {
+				kind: "build",
+				value: .02
+			}
 		},
 		salihah: {
 			heroClass: "pantas",
 			rarity: "karaniwan",
-			joinsAfterStage: null
+			joinsAfterStage: null,
+			signature: {
+				kind: "army",
+				value: .03
+			}
 		},
 		agum: {
 			heroClass: "mandaragat",
 			rarity: "karaniwan",
-			joinsAfterStage: null
+			joinsAfterStage: null,
+			signature: {
+				kind: "trade",
+				value: .02
+			}
 		},
 		sulayman: {
 			heroClass: "mandirigma",
 			rarity: "bihira",
-			joinsAfterStage: null
+			joinsAfterStage: null,
+			signature: {
+				kind: "army",
+				value: .05
+			}
 		},
 		lakandula: {
 			heroClass: "pantas",
 			rarity: "dakila",
-			joinsAfterStage: null
+			joinsAfterStage: null,
+			signature: {
+				kind: "trade",
+				value: .04
+			}
 		},
 		gabriela: {
 			heroClass: "mandirigma",
 			rarity: "dakila",
-			joinsAfterStage: null
+			joinsAfterStage: null,
+			signature: {
+				kind: "might",
+				value: .04
+			}
 		},
 		kudarat: {
 			heroClass: "pantas",
 			rarity: "alamat",
-			joinsAfterStage: null
+			joinsAfterStage: null,
+			signature: {
+				kind: "saved",
+				value: .25
+			}
+		},
+		humabon: {
+			heroClass: "pantas",
+			rarity: "bihira",
+			joinsAfterStage: null,
+			signature: {
+				kind: "trade",
+				value: .03
+			}
+		},
+		diego: {
+			heroClass: "mandirigma",
+			rarity: "dakila",
+			joinsAfterStage: null,
+			signature: {
+				kind: "army",
+				value: .08
+			}
+		},
+		lamang: {
+			heroClass: "mandirigma",
+			rarity: "bihira",
+			joinsAfterStage: null,
+			signature: {
+				kind: "saved",
+				value: .2
+			}
+		},
+		humadapnon: {
+			heroClass: "mandaragat",
+			rarity: "dakila",
+			joinsAfterStage: null,
+			signature: {
+				kind: "voyage",
+				value: .15
+			}
+		},
+		labaw: {
+			heroClass: "mandirigma",
+			rarity: "alamat",
+			joinsAfterStage: null,
+			signature: {
+				kind: "might",
+				value: .06
+			}
+		},
+		bernardo: {
+			heroClass: "panday",
+			rarity: "dakila",
+			joinsAfterStage: null,
+			signature: {
+				kind: "build",
+				value: .06
+			}
 		}
 	},
 	firstLeader: "bagwis",
@@ -3053,6 +3139,12 @@ var NO_BANNER = {
 	owned: false,
 	hung: false
 };
+// src/core/game/signature.ts
+/** What one hero adds by leading or sailing; 0 if their signature is another kind. */
+var signature = (rules, id, kind) => {
+	const x = rules.heroes.roster[id].signature;
+	return x?.kind === kind ? x.value : 0;
+};
 // src/core/game/diplomacy.ts
 var factionIds = (rules) => Object.keys(rules.diplomacy.specialty);
 var STRANGER_TIE = {
@@ -3276,7 +3368,7 @@ var woundedTotal = (s) => s.army.wounded.reduce((a, w) => addTroops(a, w.troops)
 /** SYS §15. Applied to the deployed army only; whether wounded count toward it is still open and is not needed here. */
 function armyCap(rules, s) {
 	const c = rules.armyCap;
-	return Math.floor(c.base + c.perPamumuno * commanderFor(rules, s, s.leader).attributes.pamumuno + c.perSanayanLevel * buildingLevel(s, "sanayan") + 1e-9);
+	return Math.floor((c.base + c.perPamumuno * commanderFor(rules, s, s.leader).attributes.pamumuno + c.perSanayanLevel * buildingLevel(s, "sanayan")) * (1 + signature(rules, s.leader, "army")) + 1e-9);
 }
 /** SYS §17: Kingdom Level a stage's chapter needs. */
 var stageKL = (rules, stage) => rules.battle.stages.find((d) => d.stage === stage)?.kingdomLevel ?? 1e400;
@@ -3325,9 +3417,16 @@ function playerSide(rules, s, o, nowUtcMs) {
 	const { attributes, active, command, passives } = commanderFor(rules, s, s.leader);
 	const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
 	const troops = addTroops(o.troops, aidTroops(rules, o.ally));
+	const ranked = quality(rules, troops, strongest(s.army.ranks, o.troops));
+	const might = 1 + signature(rules, s.leader, "might");
 	return {
 		troops,
-		quality: quality(rules, troops, strongest(s.army.ranks, o.troops)),
+		quality: {
+			bantay: ranked.bantay * might,
+			talim: ranked.talim * might,
+			mamamana: ranked.mamamana * might,
+			sagwan: ranked.sagwan * might
+		},
 		commander: attributes,
 		lieutenants: aides.map((a) => a.attributes),
 		formation: o.formation,
@@ -3442,7 +3541,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 26) fail("unexpected schemaVersion");
+	if (schemaVersion !== 27) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -3926,6 +4025,28 @@ var migrateV25ToV26 = (rules) => (raw) => {
 		banner: d.banner ?? NO_BANNER
 	};
 };
+// src/infrastructure/migrations/v26-to-v27.ts
+/** v27 adds six heroes nobody has met yet. */
+var migrateV26ToV27 = (rules) => (raw) => {
+	const d = raw;
+	const all = (v) => Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, v]));
+	return {
+		...d,
+		schemaVersion: 27,
+		heroXp: {
+			...all(0),
+			...d.heroXp
+		},
+		heroStars: {
+			...all(1),
+			...d.heroStars
+		},
+		heroSkills: {
+			...all(FIRST_SKILLS),
+			...d.heroSkills
+		}
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -3952,7 +4073,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	22: migrateV22ToV23,
 	23: migrateV23ToV24,
 	24: migrateV24ToV25,
-	25: migrateV25ToV26(rules)
+	25: migrateV25ToV26(rules),
+	26: migrateV26ToV27(rules)
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -4129,7 +4251,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 26,
+		currentSchemaVersion: 27,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

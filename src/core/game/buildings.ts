@@ -2,6 +2,7 @@ import type { ResourceId } from '../../content/economy/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
 import { trySpend } from '../economy/rates';
 import { countMission } from './missions';
+import { courtSignature } from './signature';
 import { buildingLevel, earn, kingdomLevel, shortfall, type GameState, type Outcome, type Refusal } from './state';
 
 const MINUTE_MS = 60_000;
@@ -19,6 +20,8 @@ export function upgradeTimeMs(rules: GameRules, id: GameBuildingId, toLevel: num
   const f = toLevel === 1 ? rules.buildTimeFactorL1 : rules.timeGrowth ** (toLevel - 2);
   return Math.round(rules.buildings[id].t0Minutes * f * MINUTE_MS);
 }
+/** The same with the builders in this court. */
+export const buildMs = (rules: GameRules, s: GameState, id: GameBuildingId, toLevel: number): number => Math.round(upgradeTimeMs(rules, id, toLevel) * (1 - courtSignature(rules, s, 'build')));
 
 /** Requirement check only (level, Kingdom Level, other buildings); resources and the queue are separate. */
 export function upgradeRequirement(rules: GameRules, s: GameState, id: GameBuildingId): Refusal | undefined {
@@ -45,7 +48,7 @@ export function startUpgrade<G extends GameState>(rules: GameRules, s: G, id: Ga
   const instant = id === 'sanayan' && toLevel === 1 && !s.flags.founderSalvageGranted;
   const builder = {
     building: id, toLevel, paid, startUtcMs: nowUtcMs,
-    endUtcMs: nowUtcMs + (instant ? 0 : upgradeTimeMs(rules, id, toLevel)),
+    endUtcMs: nowUtcMs + (instant ? 0 : buildMs(rules, s, id, toLevel)),
   };
   const next = { ...countMission(rules, s, 'upgrade', 1), economy, builder };
   return { ok: true, state: instant ? completeUpgrade(rules, next) : next };

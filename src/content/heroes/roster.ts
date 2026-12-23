@@ -2,7 +2,9 @@
 import type { ActiveSkillId, Attributes, CommandSkillId, PassiveSkillId } from '../battle/types';
 import type { GameBuildingId } from '../game/types';
 
-export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat' | 'salihah' | 'agum';
+export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat' | 'salihah' | 'agum' | 'humabon' | 'diego' | 'lamang' | 'humadapnon' | 'labaw' | 'bernardo';
+/** What only this hero does. army, saved, might: while leading. voyage: as captain. trade, build: as long as they are with you. */
+export type SignatureKind = 'army' | 'saved' | 'might' | 'voyage' | 'trade' | 'build';
 export type HeroRarity = 'karaniwan' | 'bihira' | 'dakila' | 'alamat';
 export type HeroClass = 'mandirigma' | 'mandaragat' | 'babaylan' | 'panday' | 'pantas';
 export interface HeroDef {
@@ -10,6 +12,8 @@ export interface HeroDef {
   readonly rarity: HeroRarity;
   /** Joins on the first win of this stage; 0 = from the start; null = only by summoning. */
   readonly joinsAfterStage: number | null;
+  /** A share; heroes who can be called have one. */
+  readonly signature?: { readonly kind: SignatureKind; readonly value: number };
 }
 export type SkillSlot = 'active' | 'passive' | 'command';
 export type PostBonus = 'palay' | 'kahoy' | 'bakal' | 'ginto' | 'dangal' | 'tahananTax' | 'trainingTime' | 'craftCost';
@@ -50,15 +54,22 @@ export const HERO_RULES: HeroRules = {
     marikit: { heroClass: 'pantas', rarity: 'bihira', joinsAfterStage: 1 }, // Bible §14 H02, SYS §8
     // Bible §14 H06. PROVISIONAL - NOT CANON: joins after Stage 3 (SYS §8: summons or a Guest Hero, not built yet).
     habagat: { heroClass: 'mandaragat', rarity: 'bihira', joinsAfterStage: 3 },
-    alon: { heroClass: 'mandaragat', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H05
-    lagud: { heroClass: 'panday', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H09
-    salihah: { heroClass: 'pantas', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H14
-    agum: { heroClass: 'mandaragat', rarity: 'karaniwan', joinsAfterStage: null }, // Bible §14 H17
+    // PROVISIONAL - NOT CANON: every signature.
+    alon: { heroClass: 'mandaragat', rarity: 'karaniwan', joinsAfterStage: null, signature: { kind: 'voyage', value: 0.05 } }, // Bible §14 H05
+    lagud: { heroClass: 'panday', rarity: 'karaniwan', joinsAfterStage: null, signature: { kind: 'build', value: 0.02 } }, // Bible §14 H09
+    salihah: { heroClass: 'pantas', rarity: 'karaniwan', joinsAfterStage: null, signature: { kind: 'army', value: 0.03 } }, // Bible §14 H14
+    agum: { heroClass: 'mandaragat', rarity: 'karaniwan', joinsAfterStage: null, signature: { kind: 'trade', value: 0.02 } }, // Bible §14 H17
     // Decision 24 §2 heroes, approved by the user. PROVISIONAL - NOT CANON: their classes and rarities.
-    sulayman: { heroClass: 'mandirigma', rarity: 'bihira', joinsAfterStage: null },
-    lakandula: { heroClass: 'pantas', rarity: 'dakila', joinsAfterStage: null },
-    gabriela: { heroClass: 'mandirigma', rarity: 'dakila', joinsAfterStage: null },
-    kudarat: { heroClass: 'pantas', rarity: 'alamat', joinsAfterStage: null },
+    sulayman: { heroClass: 'mandirigma', rarity: 'bihira', joinsAfterStage: null, signature: { kind: 'army', value: 0.05 } },
+    lakandula: { heroClass: 'pantas', rarity: 'dakila', joinsAfterStage: null, signature: { kind: 'trade', value: 0.04 } },
+    gabriela: { heroClass: 'mandirigma', rarity: 'dakila', joinsAfterStage: null, signature: { kind: 'might', value: 0.04 } },
+    kudarat: { heroClass: 'pantas', rarity: 'alamat', joinsAfterStage: null, signature: { kind: 'saved', value: 0.25 } },
+    humabon: { heroClass: 'pantas', rarity: 'bihira', joinsAfterStage: null, signature: { kind: 'trade', value: 0.03 } },
+    diego: { heroClass: 'mandirigma', rarity: 'dakila', joinsAfterStage: null, signature: { kind: 'army', value: 0.08 } },
+    lamang: { heroClass: 'mandirigma', rarity: 'bihira', joinsAfterStage: null, signature: { kind: 'saved', value: 0.2 } },
+    humadapnon: { heroClass: 'mandaragat', rarity: 'dakila', joinsAfterStage: null, signature: { kind: 'voyage', value: 0.15 } },
+    labaw: { heroClass: 'mandirigma', rarity: 'alamat', joinsAfterStage: null, signature: { kind: 'might', value: 0.06 } },
+    bernardo: { heroClass: 'panday', rarity: 'dakila', joinsAfterStage: null, signature: { kind: 'build', value: 0.06 } },
   },
   firstLeader: 'bagwis',
   attributes: { // SYS §9

@@ -12,6 +12,7 @@ import type { HeroId } from '../../content/heroes/roster';
 import type { BattleResult, SideSetup } from '../battle/types';
 import { dropGear, type GearItem } from './gear';
 import { roleBonus } from './heirs';
+import { signature } from './signature';
 import { addHeroXp, heroLevel } from './hero-level';
 import { commanderFor, heroBusy, lieutenantsReady } from './leader';
 import { countMission } from './missions';
@@ -99,7 +100,7 @@ function withArmy<G extends GameState>(s: G, army: GameState['army']): G {
 export function armyCap(rules: GameRules, s: GameState): number {
   const c = rules.armyCap;
   // Whole troops only: rounded down (PROVISIONAL - NOT CANON); the small addend absorbs floating-point error.
-  return Math.floor(c.base + c.perPamumuno * commanderFor(rules, s, s.leader).attributes.pamumuno + c.perSanayanLevel * buildingLevel(s, 'sanayan') + 1e-9);
+  return Math.floor((c.base + c.perPamumuno * commanderFor(rules, s, s.leader).attributes.pamumuno + c.perSanayanLevel * buildingLevel(s, 'sanayan')) * (1 + signature(rules, s.leader, 'army')) + 1e-9);
 }
 /** SYS §17: Kingdom Level a stage's chapter needs. */
 export const stageKL = (rules: GameRules, stage: number): number => rules.battle.stages.find((d) => d.stage === stage)?.kingdomLevel ?? Infinity;
@@ -170,11 +171,11 @@ export const aidTroops = (rules: GameRules, ally: FactionId | null | undefined):
   (ally ? { ...NO_TROOPS, [rules.diplomacy.aid.troops[ally]]: rules.diplomacy.aid.count } : NO_TROOPS);
 
 /** Shares each type's losses between the player and the ally by numbers. Nobody pays for the ally's losses. */
-function ownPart(rules: GameRules, sent: TroopCounts, aid: TroopCounts, result: BattleResult): { own: OwnTroops; lost: TroopCounts } {
+function ownPart(rules: GameRules, leader: HeroId, sent: TroopCounts, aid: TroopCounts, result: BattleResult): { own: OwnTroops; lost: TroopCounts } {
   const all = result.player.lost;
   const lost = { ...NO_TROOPS } as Record<TroopType, number>;
   for (const t of TROOP_TYPES) lost[t] = aid[t] === 0 ? all[t] : all[t] - Math.round((all[t] * aid[t]) / (sent[t] + aid[t]));
-  return { lost, own: { sent, standing: addTroops(sent, lost, -1), ...splitCasualties(lost, rules.battle.woundedSharePercent) } };
+  return { lost, own: { sent, standing: addTroops(sent, lost, -1), ...splitCasualties(lost, Math.min(100, rules.battle.woundedSharePercent + 100 * signature(rules, leader, 'saved'))) } };
 }
 
 /** The player's army for a battle: leader, lieutenants (SYS §11, §16: their passives count half), troops and marshal. */
@@ -182,8 +183,10 @@ export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUt
   const { attributes, active, command, passives } = commanderFor(rules, s, s.leader);
   const aides = lieutenantsReady(s).map((id) => commanderFor(rules, s, id));
   const troops = addTroops(o.troops, aidTroops(rules, o.ally)); // an ally's troops are rank 1
+  const ranked = quality(rules, troops, strongest(s.army.ranks, o.troops));
+  const might = 1 + signature(rules, s.leader, 'might');
   return {
-    troops, quality: quality(rules, troops, strongest(s.army.ranks, o.troops)), commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
+    troops, quality: { bantay: ranked.bantay * might, talim: ranked.talim * might, mamamana: ranked.mamamana * might, sagwan: ranked.sagwan * might }, commander: attributes, lieutenants: aides.map((a) => a.attributes), formation: o.formation,
     strength: 1, starving: s.economy.starving, attackBonus: roleBonus(rules, s, 'marshal', nowUtcMs), ...(active ? { active } : {}), ...(command ? { command } : {}),
     passives: [...passives, ...aides.flatMap((a) => a.passives.map((p) => ({ ...p, holder: 'lieutenant' as const })))],
   };
@@ -191,7 +194,7 @@ export function playerSide(rules: GameRules, s: GameState, o: BattleOrder, nowUt
 
 /** Takes the losses of a finished battle from the army; the wounded come back later. `unhurt` = everyone goes home. */
 export function settleBattle<G extends GameState>(rules: GameRules, s: G, o: BattleOrder, result: BattleResult, nowUtcMs: number, unhurt = false): { readonly state: G; readonly own: OwnTroops; readonly aid: BattleReport['aid'] } {
-  const { own, lost } = ownPart(rules, o.troops, aidTroops(rules, o.ally), result);
+  const { own, lost } = ownPart(rules, s.leader, o.troops, aidTroops(rules, o.ally), result);
   const aid = o.ally ? { from: o.ally, sent: troopTotal(aidTroops(rules, o.ally)), lost: troopTotal(result.player.lost) - troopTotal(lost) } : null;
   if (unhurt) return { state: s, own, aid };
   const { wounded } = own;

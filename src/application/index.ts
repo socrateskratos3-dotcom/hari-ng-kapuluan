@@ -21,6 +21,6 @@ export type { GearRarity, GearSlot } from '../content/game/gear';
 export type { FactionId, House, RequestId, TradeGood, TrialId } from '../content/game/diplomacy';
 export type { DestinationId, ShipKind } from '../content/game/sea';
 export type { ItemId, MissionId, WeeklyId } from '../content/game/missions';
-export type { HeroClass, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
+export type { HeroClass, HeroId, HeroRarity, SignatureKind, PostBonus, SkillSlot } from '../content/heroes/roster';
 export type { Cost, GameBuildingId } from '../content/game/types';
 export type { Parting, Verdict, BattleEvent, BattleReport, BattleResult, Refusal, StageReward } from '../core/index';

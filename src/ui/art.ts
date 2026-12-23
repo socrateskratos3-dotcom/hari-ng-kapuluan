@@ -56,11 +56,17 @@ import bantay from './assets/art/bantay.webp';
 import mamamana from './assets/art/mamamana.webp';
 import sagwan from './assets/art/sagwan.webp';
 import talim from './assets/art/talim.webp';
+import humabon from './assets/art/humabon.webp';
+import diego from './assets/art/diego.webp';
+import lamang from './assets/art/lamang.webp';
+import humadapnon from './assets/art/humadapnon.webp';
+import labaw from './assets/art/labaw.webp';
+import bernardo from './assets/art/bernardo.webp';
 import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Places for an evening out. */
 export const DATE_ART = { river: dateRiver, market: dateMarket, dance: dateDance } as const;
 export const TROOP_ART = { bantay, talim, mamamana, sagwan } as const;
