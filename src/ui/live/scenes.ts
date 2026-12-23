@@ -75,11 +75,17 @@ import aliguyon from '../assets/live/aliguyon.webp';
 import nurjana from '../assets/live/nurjana.webp';
 import taray from '../assets/live/taray.webp';
 import anwar from '../assets/live/anwar.webp';
+import sumuroy from '../assets/live/sumuroy.webp';
+import salamat from '../assets/live/salamat.webp';
+import bantugan from '../assets/live/bantugan.webp';
+import handyong from '../assets/live/handyong.webp';
+import tambuli from '../assets/live/tambuli.webp';
+import naimas from '../assets/live/naimas.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes. The first four are cut out by the same mask. */
 type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'baha' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3' | GiantId;
-const MAP: Readonly<Record<Person, string>> = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
+const MAP: Readonly<Record<Person, string>> = { sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 const GIANTS: Readonly<Record<GiantId, string>> = { buwaya: dBuwaya, pugita: dPugita, baboy: dBaboy };
 const isGiant = (x: string): x is GiantId => Object.hasOwn(GIANTS, x);

@@ -67,6 +67,12 @@ import aliguyon from './assets/art/aliguyon.webp';
 import nurjana from './assets/art/nurjana.webp';
 import taray from './assets/art/taray.webp';
 import anwar from './assets/art/anwar.webp';
+import sumuroy from './assets/art/sumuroy.webp';
+import salamat from './assets/art/salamat.webp';
+import bantugan from './assets/art/bantugan.webp';
+import handyong from './assets/art/handyong.webp';
+import tambuli from './assets/art/tambuli.webp';
+import naimas from './assets/art/naimas.webp';
 import letterArt from './assets/art/letter.webp';
 import townsfolkArt from './assets/art/townsfolk.webp';
 import walkersArt from './assets/art/walkers.webp';
@@ -131,7 +137,7 @@ import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Each woman's own room in the palace. */
 export const ROOM_ART = { hiyas: roomHiyas, ligaya: roomLigaya, mayumi: roomMayumi, sinag: roomSinag, himig: roomHimig, sidlak: roomSidlak } as const;
 /** Places for an evening out. */
@@ -184,8 +190,8 @@ export function petitionerFace(id: PetitionerId, cls = ''): string {
 }
 const SLOTS: readonly GearSlot[] = ['sandata', 'panangga', 'kasuotan', 'alahas'];
 const GRADES: readonly GearRarity[] = ['karaniwan', 'bihira', 'dakila'];
-const OWNERS: readonly HeroId[] = ['bagwis', 'lapuLapu', 'marikit', 'habagat', 'alon', 'lagud', 'salihah', 'agum', 'sulayman', 'lakandula', 'gabriela', 'kudarat', 'humabon', 'diego', 'lamang', 'humadapnon', 'labaw', 'bernardo', 'dagohoy', 'urduja', 'aliguyon', 'nurjana', 'taray', 'anwar'];
-export const weaponArt = (id: HeroId): string => face(weaponSheet, 6, 4, OWNERS.indexOf(id) % 6, Math.floor(OWNERS.indexOf(id) / 6), 'weapon');
+const OWNERS: readonly HeroId[] = ['bagwis', 'lapuLapu', 'marikit', 'habagat', 'alon', 'lagud', 'salihah', 'agum', 'sulayman', 'lakandula', 'gabriela', 'kudarat', 'humabon', 'diego', 'lamang', 'humadapnon', 'labaw', 'bernardo', 'dagohoy', 'urduja', 'aliguyon', 'nurjana', 'taray', 'anwar', 'sumuroy', 'salamat', 'bantugan', 'handyong', 'tambuli', 'naimas'];
+export const weaponArt = (id: HeroId): string => face(weaponSheet, 6, 5, OWNERS.indexOf(id) % 6, Math.floor(OWNERS.indexOf(id) / 6), 'weapon');
 export const gearArt = (slot: GearSlot, rarity: GearRarity): string => face(gearSheet, 4, 3, SLOTS.indexOf(slot), GRADES.indexOf(rarity), 'item');
 const SEA = ['coast', 'strait', 'openSea', 'balangay', 'karakoa', 'pier'] as const;
 export const seaArt = (id: (typeof SEA)[number], cls: string): string => face(seaSheetArt, 3, 2, SEA.indexOf(id) % 3, Math.floor(SEA.indexOf(id) / 3), `sea ${cls}`);

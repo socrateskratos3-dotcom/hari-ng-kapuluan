@@ -20,6 +20,8 @@ export const LETTER: Record<LetterId, { readonly title: string; readonly lines: 
   anwarJoins: { title: 'I found the shallow part', lines: ['I am sorry about the noise at the landing. That was me, finding the shallow part. It is marked with a stick now.', 'If you ever need to go somewhere by river, please ask me. I know where everything is, because I have hit most of it.'] },
   tarayJoins: { title: 'Your bridge', lines: ['I walked over your bridge four times today. The first time was to cross it. After that I was only worried.', 'Rope is just weaving that has to be right. Give me two days and somebody who is not afraid of heights.'] },
   nurjanaJoins: { title: 'Listen to this', lines: ['Strike a good gong once and it tells you who made it. I struck yours this morning. It told me that somebody was in a hurry.', 'I will cast you a new one. It takes as long as it takes. Until then, here is some metal I was saving for work worth doing.'] },
+  tambuliJoins: { title: 'About the noise', lines: ['Your neighbors have asked about the horn at sunrise. That was me. I was only checking that it works.', 'Your crews row like people who are thinking about breakfast. Give me one season, and the next island will hear them coming and move over.'] },
+  naimasJoins: { title: 'What I did not say', lines: ['A merchant offered you eleven today. I said nothing, and looked at the sea. He offered fourteen. I am still not sure what I would have said.', 'I enclose a few notes. Please read them slowly, and do not nod when you agree with something.'] },
   agumJoins: { title: 'What I promised', lines: ['I told you that I would come when the wind turned. It turned four days ago. I am sorry, I stopped to return a rope.', 'I brought salt, news and cloth. The salt is good. The news you should hear sitting down, but it can wait until after dinner.'] },
   hiyasFirst: { title: 'After our talk', lines: ['Most kings speak to me of pearls. You asked about the people who dive for them.', 'I have not decided anything. But I have told my boat to wait a few more days.'] },
   ligayaFirst: { title: 'From the high channel', lines: ['The water is low this week, and still nobody has quarreled. I told them about you, and they asked if you can carry stones.', 'I said that I would find out.'] },
@@ -48,6 +50,6 @@ export const DAILY: Record<TownId, string> = {
   tukod: 'I fixed the step you always trip on. Please do not trip now out of habit.',
 };
 export const WRITER: Record<Exclude<Writer, TownId>, string> = {
-  masinop: 'Masinop, your steward', bagwis: 'Bagwis', marikit: 'Marikit', habagat: 'Habagat', alon: 'Alon', lagud: 'Lagud', salihah: 'Salihah', agum: 'Agum', anwar: 'Anwar', taray: 'Taray', nurjana: 'Nurjana',
+  masinop: 'Masinop, your steward', bagwis: 'Bagwis', marikit: 'Marikit', habagat: 'Habagat', alon: 'Alon', lagud: 'Lagud', salihah: 'Salihah', agum: 'Agum', anwar: 'Anwar', taray: 'Taray', nurjana: 'Nurjana', tambuli: 'Tambuli', naimas: 'Naimas',
   hiyas: 'Hiyas', ligaya: 'Ligaya', mayumi: 'Mayumi', sinag: 'Sinag', himig: 'Himig', sidlak: 'Sidlak',
 };

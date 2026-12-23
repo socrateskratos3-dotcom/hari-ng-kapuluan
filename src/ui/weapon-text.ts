@@ -26,4 +26,10 @@ export const WEAPON: Record<HeroId, readonly [name: string, gloss: string, about
   nurjana: ['Unang Apoy', 'First Fire', 'Every gong and vessel she ever made began with this hammer.'],
   taray: ['Pamalo ng Habi', 'Loom Beater', 'It makes loose threads sit down. It works on people too.'],
   anwar: ['Tikin ng Ilog', 'River Pole', 'The forked tip has found every sandbank in the valley, usually twice.'],
+  sumuroy: ['Timon ng Palapag', 'Helm of Palapag', 'A steering oar with iron bands. It has turned large ships, and once a whole coast.'],
+  salamat: ['Lihim ng Tondo', 'Secret of Tondo', 'It stays under the sash. The people who know about it are the people who should.'],
+  bantugan: ['Liwanag ng Lawa', 'Light of the Lake', 'A kampilan that shines before the sun is over the mountains. The songs say more, and take longer.'],
+  handyong: ['Unang Hawan', 'First Clearing', 'It has cut down more trees than enemies, and he is prouder of the trees.'],
+  tambuli: ['Hininga ng Dagat', 'Breath of the Sea', 'One long call means row. Two mean faster. Nobody has ever waited to hear what three mean.'],
+  naimas: ['Tapat na Timbangan', 'Honest Scale', 'It has ended more wars than any sword in this armory. It is also heavier than it looks.'],
 };

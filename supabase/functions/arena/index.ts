@@ -960,6 +960,8 @@ var MAIL_RULES = {
 		anwarJoins: from("anwar", { hero: "anwar" }, { aralSmall: 2 }),
 		tarayJoins: from("taray", { hero: "taray" }, { aralSmall: 2 }),
 		nurjanaJoins: from("nurjana", { hero: "nurjana" }, { bituin: 3 }),
+		tambuliJoins: from("tambuli", { hero: "tambuli" }, { bituin: 2 }),
+		naimasJoins: from("naimas", { hero: "naimas" }, { aralSmall: 2 }),
 		mayumiFirst: from("mayumi", {
 			her: "mayumi",
 			scenes: 1
@@ -2384,6 +2386,66 @@ var HERO_RULES = {
 				kind: "voyage",
 				value: .06
 			}
+		},
+		sumuroy: {
+			heroClass: "mandaragat",
+			rarity: "dakila",
+			strike: "break",
+			joinsAfterStage: null,
+			signature: {
+				kind: "voyage",
+				value: .12
+			}
+		},
+		salamat: {
+			heroClass: "pantas",
+			rarity: "bihira",
+			strike: "daze",
+			joinsAfterStage: null,
+			signature: {
+				kind: "army",
+				value: .05
+			}
+		},
+		bantugan: {
+			heroClass: "mandirigma",
+			rarity: "alamat",
+			strike: "charge",
+			joinsAfterStage: null,
+			signature: {
+				kind: "saved",
+				value: .3
+			}
+		},
+		handyong: {
+			heroClass: "panday",
+			rarity: "dakila",
+			strike: "guard",
+			joinsAfterStage: null,
+			signature: {
+				kind: "army",
+				value: .07
+			}
+		},
+		tambuli: {
+			heroClass: "mandirigma",
+			rarity: "dakila",
+			strike: "charge",
+			joinsAfterStage: null,
+			signature: {
+				kind: "might",
+				value: .045
+			}
+		},
+		naimas: {
+			heroClass: "pantas",
+			rarity: "bihira",
+			strike: "break",
+			joinsAfterStage: null,
+			signature: {
+				kind: "trade",
+				value: .03
+			}
 		}
 	},
 	firstLeader: "bagwis",
@@ -2978,7 +3040,9 @@ var DIPLOMACY_RULES = {
 		agum: "amihan",
 		anwar: "kasultanan",
 		nurjana: "kasultanan",
-		taray: "amihan"
+		taray: "amihan",
+		tambuli: "dagatPulo",
+		naimas: "amihan"
 	},
 	limit: 100,
 	dailyGain: 15,
@@ -4606,7 +4670,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 35) fail("unexpected schemaVersion");
+	if (schemaVersion !== 36) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -5270,6 +5334,32 @@ var migrateV34ToV35 = (raw) => {
 		}]))
 	};
 };
+// src/infrastructure/migrations/v35-to-v36.ts
+/** v36 adds six more heroes nobody has met yet. */
+var migrateV35ToV36 = (rules) => (raw) => {
+	const d = raw;
+	const all = (v) => Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, v]));
+	return {
+		...d,
+		schemaVersion: 36,
+		heroXp: {
+			...all(0),
+			...d.heroXp
+		},
+		heroStars: {
+			...all(1),
+			...d.heroStars
+		},
+		heroSkills: {
+			...all(FIRST_SKILLS),
+			...d.heroSkills
+		},
+		weapons: {
+			...all(0),
+			...d.weapons
+		}
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -5305,7 +5395,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	31: migrateV31ToV32(rules),
 	32: migrateV32ToV33,
 	33: migrateV33ToV34(rules),
-	34: migrateV34ToV35
+	34: migrateV34ToV35,
+	35: migrateV35ToV36(rules)
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -5482,7 +5573,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 35,
+		currentSchemaVersion: 36,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

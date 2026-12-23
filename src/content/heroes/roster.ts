@@ -2,7 +2,7 @@
 import type { ActiveSkillId, Attributes, CommandSkillId, PassiveSkillId, StrikeKind } from '../battle/types';
 import type { GameBuildingId } from '../game/types';
 
-export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat' | 'salihah' | 'agum' | 'humabon' | 'diego' | 'lamang' | 'humadapnon' | 'labaw' | 'bernardo' | 'dagohoy' | 'urduja' | 'aliguyon' | 'nurjana' | 'taray' | 'anwar';
+export type HeroId = 'bagwis' | 'lapuLapu' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'sulayman' | 'lakandula' | 'gabriela' | 'kudarat' | 'salihah' | 'agum' | 'humabon' | 'diego' | 'lamang' | 'humadapnon' | 'labaw' | 'bernardo' | 'dagohoy' | 'urduja' | 'aliguyon' | 'nurjana' | 'taray' | 'anwar' | 'sumuroy' | 'salamat' | 'bantugan' | 'handyong' | 'tambuli' | 'naimas';
 /** What only this hero does. army, saved, might: while leading. voyage: as captain. trade, build: as long as they are with you. */
 export type SignatureKind = 'army' | 'saved' | 'might' | 'voyage' | 'trade' | 'build';
 export type HeroRarity = 'karaniwan' | 'bihira' | 'dakila' | 'alamat';
@@ -79,6 +79,13 @@ export const HERO_RULES: HeroRules = {
     nurjana: { heroClass: 'panday', rarity: 'alamat', strike: 'guard', joinsAfterStage: null, signature: { kind: 'build', value: 0.08 } }, // Bible §14 H16
     taray: { heroClass: 'panday', rarity: 'bihira', strike: 'break', joinsAfterStage: null, signature: { kind: 'build', value: 0.04 } }, // Bible §14 H18
     anwar: { heroClass: 'mandaragat', rarity: 'karaniwan', strike: 'charge', joinsAfterStage: null, signature: { kind: 'voyage', value: 0.06 } }, // Bible §14 H15
+    // Save v36
+    sumuroy: { heroClass: 'mandaragat', rarity: 'dakila', strike: 'break', joinsAfterStage: null, signature: { kind: 'voyage', value: 0.12 } },
+    salamat: { heroClass: 'pantas', rarity: 'bihira', strike: 'daze', joinsAfterStage: null, signature: { kind: 'army', value: 0.05 } },
+    bantugan: { heroClass: 'mandirigma', rarity: 'alamat', strike: 'charge', joinsAfterStage: null, signature: { kind: 'saved', value: 0.3 } },
+    handyong: { heroClass: 'panday', rarity: 'dakila', strike: 'guard', joinsAfterStage: null, signature: { kind: 'army', value: 0.07 } },
+    tambuli: { heroClass: 'mandirigma', rarity: 'dakila', strike: 'charge', joinsAfterStage: null, signature: { kind: 'might', value: 0.045 } }, // Bible §14 H07
+    naimas: { heroClass: 'pantas', rarity: 'bihira', strike: 'break', joinsAfterStage: null, signature: { kind: 'trade', value: 0.03 } }, // Bible §14 H19
   },
   firstLeader: 'bagwis',
   attributes: { // SYS §9

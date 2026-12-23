@@ -4,10 +4,10 @@ import type { TownId } from './visits';
 import type { HeroId } from '../heroes/roster';
 import type { ChestReward } from '../game/missions';
 
-export type LetterId = 'welcome' | 'gate' | 'ledger' | 'channel' | 'granary' | 'river' | 'strait' | 'dark' | 'islands' | 'star' | 'towers' | 'elders' | 'alonJoins' | 'lagudJoins' | 'salihahJoins' | 'agumJoins' | 'anwarJoins' | 'tarayJoins' | 'nurjanaJoins'
+export type LetterId = 'welcome' | 'gate' | 'ledger' | 'channel' | 'granary' | 'river' | 'strait' | 'dark' | 'islands' | 'star' | 'towers' | 'elders' | 'alonJoins' | 'lagudJoins' | 'salihahJoins' | 'agumJoins' | 'anwarJoins' | 'tarayJoins' | 'nurjanaJoins' | 'tambuliJoins' | 'naimasJoins'
   | 'hiyasFirst' | 'ligayaFirst' | 'mayumiFirst' | 'sinagFirst' | 'himigFirst' | 'sidlakFirst' | 'hiyasHome' | 'ligayaHome' | 'mayumiHome' | 'sinagHome' | 'himigHome' | 'sidlakHome';
 /** Only original characters write. The people of the record and of the epics are never given invented words. */
-export type Writer = 'masinop' | ConsortId | TownId | Extract<HeroId, 'bagwis' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'salihah' | 'agum' | 'anwar' | 'taray' | 'nurjana'>;
+export type Writer = 'masinop' | ConsortId | TownId | Extract<HeroId, 'bagwis' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'salihah' | 'agum' | 'anwar' | 'taray' | 'nurjana' | 'tambuli' | 'naimas'>;
 /** Every condition, once true, stays true. */
 export type LetterWhen = { readonly kl: number } | { readonly stage: number } | { readonly hero: HeroId } | { readonly her: ConsortId; readonly scenes: number } | { readonly wed: ConsortId };
 export interface Letter { readonly from: Writer; readonly when: LetterWhen; readonly gift: ChestReward['items'] }
@@ -37,6 +37,8 @@ export const MAIL_RULES: MailRules = {
     anwarJoins: from('anwar', { hero: 'anwar' }, { aralSmall: 2 }),
     tarayJoins: from('taray', { hero: 'taray' }, { aralSmall: 2 }),
     nurjanaJoins: from('nurjana', { hero: 'nurjana' }, { bituin: 3 }),
+    tambuliJoins: from('tambuli', { hero: 'tambuli' }, { bituin: 2 }),
+    naimasJoins: from('naimas', { hero: 'naimas' }, { aralSmall: 2 }),
     mayumiFirst: from('mayumi', { her: 'mayumi', scenes: 1 }),
     sinagFirst: from('sinag', { her: 'sinag', scenes: 1 }),
     himigFirst: from('himig', { her: 'himig', scenes: 1 }),

@@ -25,10 +25,24 @@ export const ANSWER: Partial<Record<HeroId, string>> = {
   nurjana: '“They told me that your kingdom needs brass. Everybody needs brass. Show me your fire, and then I will decide.”',
   taray: '“Who tied this knot? No, do not tell me. I would like to think well of everyone here.”',
   anwar: '“Is this the landing? Good. I hit something, but it was only small. I will fix it.”',
+  sumuroy: 'He studies the sky, then your harbor, then you. Then he puts his oar down beside the door.',
+  salamat: 'You did not see him come in. Neither did the guards. He bows, and hands you a letter that you were expecting tomorrow.',
+  bantugan: 'People on the road have started singing before he reaches the gate. He looks a little embarrassed, and very ready.',
+  handyong: 'He stops outside to repair your gate. Then he walks through it.',
+  tambuli: '“Did you hear me coming? Good. Everybody did. That is the idea.”',
+  naimas: 'She looks around the hall, says nothing for a while, and somehow you have already offered her a better room.',
 };
 
 export interface Imagined { readonly alt: string; readonly role: string; readonly about: string }
 export const IMAGINED: Partial<Record<HeroId, Imagined>> = {
+  tambuli: {
+    alt: 'Tambuli, a tattooed woman of 38 in rope and horn armor, laughing, with a great shell horn raised beside her', role: 'Horn-captain and war leader · Mandirigma · Dagat-Pulo',
+    about: 'Forty boats turn when she blows one note. Each tattoo is for a day when she brought everyone home, and she can tell you all their names. She has never learned to speak quietly.',
+  },
+  naimas: {
+    alt: 'Naimas, a calm woman of 47 in a checked head cloth and a red striped blanket, holding a small brass scale and a string of shells', role: 'Quiet bargain-broker · Pantas · Amihan',
+    about: 'People tell her their last price because the silence becomes too long. She has ended two feuds and one small war by asking what each side really needed. The answer was salt, both times.',
+  },
   nurjana: {
     alt: 'Nurjana, a woman of 52 in a plum head cloth and leather apron, holding a shining brass vessel and tongs beside her furnace', role: 'Master brass-caster · Panday · Tatlong Kasultanan',
     about: 'Every house around the lake owns something she made, and is a little too proud of it. She has thrown away more good work than most smiths finish, and she can hear a crack before it happens.',
@@ -70,6 +84,16 @@ export const IMAGINED: Partial<Record<HeroId, Imagined>> = {
 /** Real people: the record is kept apart from invention (Decision 24, Bible §12). */
 export interface Historical { readonly title: string; readonly alt: string; readonly record: string; readonly imagined: string }
 export const HISTORICAL: Partial<Record<HeroId, Historical>> = {
+  sumuroy: {
+    title: 'Leader of the Samar uprising', alt: 'Artist’s idea of Agustin Sumuroy, a weathered sailor of 38 with a blue head cloth, a coil of rope and a heavy steering oar on a stormy coast',
+    record: 'He was a pilot of ships from Palapag in Samar. In 1649, men of the Visayas were ordered to work in the shipyards of Cavite, far from home. Sumuroy led the people of Palapag against the order, and the uprising spread to other islands. It ended in 1650, when he was killed. Records disagree about his first name and some of the dates.',
+    imagined: 'His face, clothes, oar, strength and part in this story. No portrait from his lifetime is known.',
+  },
+  salamat: {
+    title: 'Chief of Tondo', alt: 'Artist’s idea of Magat Salamat, a man of 32 in midnight blue and gold, sheltering a small oil lamp at a river landing at night',
+    record: 'He was a chief of Tondo, and most sources call him a son of Lakandula. In 1587 and 1588 he joined other chiefs around Manila in a secret plan to end Spanish rule, and sailed out to find allies. The plan was betrayed, and he was executed.',
+    imagined: 'His face, clothes, strength and part in this story. No portrait from his lifetime is known.',
+  },
   dagohoy: {
     title: 'Leader of the Bohol uprising', alt: 'Artist’s idea of Francisco Dagohoy, a man of 42 in a plain abaca shirt and red head cloth, with a spear above the hills of Bohol',
     record: 'He was a village head in Bohol, born Francisco Sendrijas. In 1744, after a priest refused his brother a Christian burial, he led people into the hills to live free of Spanish rule. They held out until 1829, about 85 years, the longest uprising in Philippine history. The year of his death is not certain.',
@@ -120,6 +144,16 @@ export const LEGEND: Partial<Record<HeroId, Legend>> = {
     tale: 'A travel book from the 1300s, by Ibn Battuta, tells of a princess who led her own army and would marry only a man who could defeat her. Filipino tradition places her in Pangasinan. Many historians doubt that she lived, and nobody knows for certain where the land in the story was.',
     imagined: 'Her face, clothes, bow, age, strength and part in this story.',
   },
+  bantugan: {
+    title: 'Hero of the Darangen', alt: 'Artist’s idea of Prince Bantugan, a man of 30 in gold with a crimson and green malong, a kampilan and a carved shield above a highland lake',
+    tale: 'The Darangen is the great epic song of the Maranao people of Lake Lanao, 72,000 lines long and recognized by UNESCO. Bantugan is its most famous hero, a prince of Bembaran. In a well-known episode he dies far from home, and his friends bring his soul back, so that he can stand up and defend his people again.',
+    imagined: 'His face, clothes, age, strength and part in this story.',
+  },
+  handyong: {
+    title: 'Hero of the Ibalong', alt: 'Artist’s idea of Handyong, a large bearded man of 45 in green with a leather vest and a great axe on his shoulder, in a valley below a volcano',
+    tale: 'The Ibalong is an epic of Bicol, and only a part of it, 60 stanzas long, was written down. In it, Handyong clears the land of monsters and gives the people just laws. Only Oryol, the clever serpent, he could never defeat. In the end she came to admire him.',
+    imagined: 'His face, clothes, tools, strength and part in this story.',
+  },
   aliguyon: {
     title: 'Hero of the Hudhud', alt: 'Artist’s idea of Aliguyon, a grinning young man in red, black and white Ifugao weaving, with a spear and a tall shield above rice terraces',
     tale: 'The Hudhud are long chants of the Ifugao people, sung at harvest and recognized by UNESCO. In one of them, Aliguyon fights Pumbakhayon, the son of his father’s enemy. After three years neither has won. They respect each other so much that they make peace, and their families are joined.',
@@ -152,12 +186,14 @@ export const STRIKE_NAME: Record<HeroId, string> = {
   bagwis: 'First Through the Gate', lapuLapu: 'Stand in the Shallows', marikit: 'Every Debt Remembered', habagat: 'Monsoon Wind', alon: 'Off-key Rowing Song', lagud: 'Wall That Never Leans', salihah: 'The Weak Point', agum: 'Thirty Years at Sea',
   sulayman: 'Hold the River Fort', lakandula: 'The Elder Speaks', gabriela: 'Ride at Dawn', kudarat: 'Know the Ground', humabon: 'A Harbor Full of Sails', diego: 'Word to Every Town', lamang: 'Rooster and Dog', humadapnon: 'Moonlit Landing', labaw: 'Before the Storm', bernardo: 'Hold the Mountain',
   dagohoy: 'The Hills Are Ours', urduja: 'Rain of Arrows', aliguyon: 'Spear for Spear', nurjana: 'Voice of the Great Gong', taray: 'Pull the Loose Thread', anwar: 'With the Current',
+  sumuroy: 'Turn the Whole Coast', salamat: 'Lamps on the River', bantugan: 'The Song Begins', handyong: 'Clear the Land', tambuli: 'One Long Call', naimas: 'A Long Silence',
 };
 /** What only this hero does. PROVISIONAL - NOT CANON: the names. */
 export const SIGNATURE: Partial<Record<HeroId, string>> = {
   alon: 'Crew in Good Spirits', lagud: 'Straight Walls', salihah: 'Known in Every House', agum: 'A Fair Price', sulayman: 'Walls of Maynila', lakandula: 'Open Hand of Tondo', gabriela: 'The Uprising Rides On', kudarat: 'Long Resistance',
   humabon: 'Port of Sugbu', diego: 'Call of Ilocos', lamang: 'Back to Life', humadapnon: 'Golden Boat', labaw: 'Grown in a Day', bernardo: 'Holder of Mountains',
   dagohoy: 'Eighty-Five Years', urduja: 'Princess of the Fleet', aliguyon: 'Equal of Any Rival', nurjana: 'Cast Without a Crack', taray: 'Everything Is Weaving', anwar: 'Knows Every Bend',
+  sumuroy: 'Pilot of Palapag', salamat: 'Allies in the Dark', bantugan: 'Called Back', handyong: 'Laws of Ibalong', tambuli: 'Forty Boats, One Note', naimas: 'The Last Price',
 };
 export const SIGNATURE_TEXT: Record<SignatureKind, (pct: number) => string> = {
   army: (n) => `When leading, your army can be ${n}% larger.`, saved: (n) => `When leading, ${n}% more of the troops who fall are only wounded.`, might: (n) => `When leading, all your troops fight ${n}% better.`,

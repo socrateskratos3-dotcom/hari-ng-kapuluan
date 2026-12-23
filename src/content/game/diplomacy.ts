@@ -52,7 +52,7 @@ const HOUR = 3_600_000;
 export const DIPLOMACY_RULES: DiplomacyRules = { // SYS §19
   unlockKL: 3,
   specialty: { ilaya: 'ginto', dagatPulo: 'kahoy', hagdanan: 'palay', kasultanan: 'bakal', amihan: 'dangal' },
-  homes: { bagwis: 'ilaya', marikit: 'ilaya', habagat: 'dagatPulo', alon: 'dagatPulo', lagud: 'hagdanan', salihah: 'kasultanan', agum: 'amihan', anwar: 'kasultanan', nurjana: 'kasultanan', taray: 'amihan' }, // Bible §14
+  homes: { bagwis: 'ilaya', marikit: 'ilaya', habagat: 'dagatPulo', alon: 'dagatPulo', lagud: 'hagdanan', salihah: 'kasultanan', agum: 'amihan', anwar: 'kasultanan', nurjana: 'kasultanan', taray: 'amihan', tambuli: 'dagatPulo', naimas: 'amihan' }, // Bible §14
   limit: 100, dailyGain: 15,
   gift: { ginto: 50, perDay: 5, specialty: 1.5 },
   envoy: { dangal: 20, ms: 4 * HOUR, base: 4, perTalino: 20, home: 2, perKalakalan: 25 },
