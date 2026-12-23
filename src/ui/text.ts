@@ -1,3 +1,4 @@
+import { isleByBattle, isleChief } from './isle-text';
 import type { GiantId } from '../application';
 import { GIANT } from './samahan-text';
 import type { BattleReport, FactionId, Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType, StrikeKind } from '../application';
@@ -167,6 +168,9 @@ export function refusalText(r: Refusal): string {
     case 'FESTIVAL_CLOSED': return 'The harvest festival is over for now.';
     case 'SOLD_OUT': return 'You have taken all of these.';
     case 'NOT_ENOUGH_MARKS': return 'You do not have enough Ani Marks.';
+    case 'NO_BAON': return 'You have no baon left. A new one is packed soon.';
+    case 'TOO_FAR': return 'Your guide cannot get there yet.';
+    case 'GUIDE_CANNOT': return 'Your guide cannot do that. Another hero might.';
     case 'CARED_TODAY': return 'Not again today. Tomorrow is another day.';
     case 'NOT_READY': return 'That is not ready to claim.';
     case 'MAX_STAR': return 'This hero already has every star.';
@@ -256,13 +260,14 @@ export const chapterOf = (stage: number) => CHAPTER[Math.min(CHAPTER.length, Mat
 
 /** PROVISIONAL - NOT CANON: the watchtower and who waits there. */
 export const shadowOf = (name: string): string => `Shadow of ${name}`;
-export const bossOf = (r: BattleReport): { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | GiantId; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string } | undefined => {
+export const bossOf = (r: BattleReport): { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'kintab' | 'dagundong' | 'sakim' | GiantId; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string } | undefined => {
   if (r.giant) return GIANT[r.giant.id];
+  if (r.challenge?.mode === 'isle') return isleChief(r.challenge.n);
   const boss = r.border ? undefined : BOSS[r.challenge ? r.challenge.boss ?? 0 : r.result.stage];
   return boss && r.challenge?.mode === 'tower' ? { ...boss, name: shadowOf(boss.name), skill: `The shadow uses ${boss.name}’s own skill.` } : boss;
 };
 export const foeOf = (r: BattleReport): { readonly foe: string; readonly they: string; readonly meet: string } =>
-  (r.giant ? { foe: GIANT[r.giant.id].name, they: 'giant', meet: 'The whole samahan is watching from the shore.' } : r.border ? { foe: 'Border raiders', they: 'raiders', meet: 'The raiders wait behind the border stones.' } : r.challenge?.mode === 'tower' ? { foe: 'Tower guards', they: 'guards', meet: `The guards of Floor ${r.challenge.n} are waiting.` } : chapterOf(r.result.stage));
+  (r.giant ? { foe: GIANT[r.giant.id].name, they: 'giant', meet: 'The whole samahan is watching from the shore.' } : r.challenge?.mode === 'isle' ? isleByBattle(r.challenge.n) : r.border ? { foe: 'Border raiders', they: 'raiders', meet: 'The raiders wait behind the border stones.' } : r.challenge?.mode === 'tower' ? { foe: 'Tower guards', they: 'guards', meet: `The guards of Floor ${r.challenge.n} are waiting.` } : chapterOf(r.result.stage));
 
 /** Chapter 2: the king meets each of the five regions (Bible §6, §19). Chapter 3: famine, fear of an omen, and sabotage traced to the coalition. Chapter 4: the Council at Limang Ilog, its defense, and Tuklaw. PROVISIONAL - NOT CANON: the scenes and words. */
 export const STORY: Readonly<Record<number, { readonly before: string; readonly after: string }>> = {

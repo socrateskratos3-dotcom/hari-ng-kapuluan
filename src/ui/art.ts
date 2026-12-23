@@ -1,4 +1,4 @@
-import type { CompanionId } from '../application';
+import type { CompanionId, IsleId } from '../application';
 import keyArt from './assets/art/key.webp';
 import tuklaw from './assets/art/tuklaw.webp';
 import delta from './assets/art/delta.webp';
@@ -142,6 +142,13 @@ import tiyagaYoung from './assets/art/tiyaga-young.webp';
 import tilaok from './assets/art/tilaok.webp';
 import tilaokYoung from './assets/art/tilaok-young.webp';
 import mulat from './assets/art/mulat.webp';
+import isleAlitaptap from './assets/art/isle-alitaptap.webp';
+import isleKulog from './assets/art/isle-kulog.webp';
+import isleGumagalaw from './assets/art/isle-gumagalaw.webp';
+import kintab from './assets/art/kintab.webp';
+import dagundong from './assets/art/dagundong.webp';
+import sakim from './assets/art/sakim.webp';
+import islesPlace from './assets/art/p-isles.webp';
 import heir1 from './assets/art/heir1.webp';
 import heir2 from './assets/art/heir2.webp';
 import heir3 from './assets/art/heir3.webp';
@@ -150,7 +157,10 @@ import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+/** Unknown islands, seen from above. */
+export const ISLE_ART: Readonly<Record<IsleId, string>> = { alitaptap: isleAlitaptap, kulog: isleKulog, gumagalaw: isleGumagalaw };
+export const isleArt = (id: IsleId): string => ISLE_ART[id];
 /** The king's animals. Where the young one is not painted yet, the grown one is shown. */
 export const ANIMAL_ART = { tiyaga, tiyagaYoung, tilaok, tilaokYoung, mulat, mulatYoung: mulat } as const;
 export const animalPicture = (id: CompanionId, grown: boolean): string => ANIMAL_ART[grown ? id : (`${id}Young` as const)];
@@ -193,7 +203,7 @@ const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = 
 };
 /** Levels 1 to 3, 4 to 6, and 7 up. Looks only. */
 export const buildingArt = (id: GameBuildingId, level: number): string => BUILDING_ART[id][level >= 7 ? 2 : level >= 4 ? 1 : 0];
-export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace, samahan: samahanPlace, animals: animalsPlace } as const;
+export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace, samahan: samahanPlace, animals: animalsPlace, isles: islesPlace } as const;
 
 /** One face from a painted sheet of `cols` x `rows` portraits. Decorative: the name is always written beside it. */
 const face = (sheet: string, cols: number, rows: number, col: number, row: number, cls: string): string =>

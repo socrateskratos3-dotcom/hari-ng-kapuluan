@@ -11,6 +11,7 @@ import type { HeroRarity, HeroRules } from '../heroes/roster';
 import type { ConsortRules } from '../court/consorts';
 import type { FamilyRules } from '../court/family';
 import type { MailRules } from '../court/mail';
+import type { IsleRules } from './isles';
 import type { CompanionRules } from './companions';
 import type { OutfitRules } from '../heroes/outfits';
 import type { WeaponRules } from '../heroes/weapons';
@@ -52,6 +53,7 @@ export interface GameRules {
   readonly weapons: WeaponRules;
   readonly outfits: OutfitRules;
   readonly companions: CompanionRules;
+  readonly isles: IsleRules;
   readonly heirs: HeirRules;
   readonly deeds: HeirDeedRules;
   readonly marriage: MarriageRules;

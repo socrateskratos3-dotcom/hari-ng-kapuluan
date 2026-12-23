@@ -17,9 +17,10 @@ import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
+import type { IsleId } from '../content/game/isles';
 import type { CompanionId } from '../content/game/companions';
 import { settleKingdom, type SettleKingdomResult } from './commands/settle-kingdom';
 import type { Clock, SaveRepository, SeedSource } from './ports';
@@ -245,6 +246,9 @@ export class GameSession {
   meetInTown(id: ConsortId, talk: number, option: number): Refusal | { ok: true; trust: number; comes: boolean } { return this.commit((s, now) => meetInTown(this.d.rules, s, id, talk, option, now)); }
   shareMoment(id: string, option: number): Refusal | ({ ok: true; gained: Partial<Readonly<Record<ResourceId, number>>> } & Closer) { return this.commit((s, now) => shareMoment(this.d.rules, s, id, option, now)); }
   wearOutfit(id: HeroId, second: boolean): Refusal | { ok: true } { return this.commit((s) => wearOutfit(this.d.rules, s, id, second)); }
+  exploreIsle(id: IsleId, tile: number): Refusal | ({ ok: true } & Explored) { return this.commit((s, now) => explore(this.d.rules, s, id, tile, now)); }
+  isleTale(id: IsleId, tile: number, option: number): Refusal | { ok: true; granted: Granted; whole: Granted | null } { return this.commit((s) => answerTale(this.d.rules, s, id, tile, option)); }
+  sendGuide(hero: HeroId): Refusal | { ok: true } { return this.commit((s) => setGuide(this.d.rules, s, hero)); }
   welcomeAnimal(id: CompanionId): Refusal | { ok: true } { return this.commit((s) => welcomeCompanion(this.d.rules, s, id)); }
   care(id: CompanionId, what: 'fed' | 'played'): Refusal | { ok: true; level: number; rose: boolean } { return this.commit((s) => careFor(this.d.rules, s, id, what)); }
   walkBeside(id: CompanionId, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s) => walkBeside(this.d.rules, s, id, hero)); }

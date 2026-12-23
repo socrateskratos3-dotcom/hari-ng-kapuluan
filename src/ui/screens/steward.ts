@@ -1,3 +1,4 @@
+import { isleReady } from './isles';
 import { ANIMAL } from '../animal-text';
 import type { KingdomView } from '../../application';
 import { gearArt, painting, stewardArt } from '../art';
@@ -53,6 +54,7 @@ export function ideas(v: KingdomView): Task[] {
   if (v.visits.open && v.visits.left > 0) add('house', 'Walk through town', `${count(v.visits.left, 'person has', 'people have')} time for you`, 'people-out');
   const troops = sum(v.army.available) + sum(v.army.wounded);
   if (!v.army.training && troops < v.army.cap && v.buildings.some((b) => b.id === 'sanayan' && b.level > 0)) add('army', 'Train troops', `Room for ${num(v.army.cap - troops)} more`, 'army');
+  if (isleReady(v)) add('map', 'Unknown islands', v.isles.baon > 0 ? `${count(v.isles.baon, 'baon is', 'baon are')} packed for the journey` : 'Someone waits for an answer', 'isles');
   const hungry = v.companions.find((a) => a.here && (a.meal.refusal === null || a.play === null));
   if (hungry) add('flower', ANIMAL[hungry.id].name, hungry.meal.refusal === null ? 'Would like something to eat' : 'Would like to play', `animal:${hungry.id}`);
   if (inv.panawagan > 0) add('horn', 'Call heroes', `You have ${count(inv.panawagan, 'Panawagan Token')}`, 'summons');

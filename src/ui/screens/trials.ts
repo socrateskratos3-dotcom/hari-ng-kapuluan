@@ -1,10 +1,11 @@
 import type { BattleReport, ChallengeMode, ChallengeView, Condition, FactionId, FormationId, KingdomView, Prize, TroopCounts } from '../../application';
 import { troopTotal } from '../../application';
 import { gameIcon } from '../live/icons';
+import { ISLE, isleByBattle, isleChief } from '../isle-text';
 import { live } from '../live/live';
 import { painting, towerArt } from '../art';
 import { button, costRow, note, stars } from '../components/parts';
-import { BOSS, FRM, bossOf, chapterOf, foeOf, num, rewardText, shadowOf } from '../text';
+import { clock, BOSS, FRM, bossOf, chapterOf, foeOf, num, rewardText, shadowOf } from '../text';
 import { allySection, chiefSection, foeSection, lossesPanel, march, notReady, outlookNote } from './screens';
 import { showcase } from './showcase';
 
@@ -43,14 +44,14 @@ export function rematchesSheet(v: KingdomView): [string, string] {
     <section class="panel">${tries(v)}<div class="row"><span>New rematches</span><b>${c.newWeekDays === 1 ? 'Tomorrow' : `In ${c.newWeekDays} days`}</b></div><p class="sub">Nobody dies or is wounded here. A defeat costs one try, shared with the Endless Watchtower.</p></section>${list}`];
 }
 
-const TITLE: Record<ChallengeMode, (n: number) => string> = { hard: (n) => `Hard stage ${n}`, tower: (n) => `Floor ${n}`, rematch: (n) => `Rematch: ${BOSS[n]?.name ?? ''}` };
+const TITLE: Record<ChallengeMode, (n: number) => string> = { hard: (n) => `Hard stage ${n}`, tower: (n) => `Floor ${n}`, isle: (n) => `${isleByBattle(n).name}: ${isleChief(n)?.name ?? isleByBattle(n).foe}`, rematch: (n) => `Rematch: ${BOSS[n]?.name ?? ''}` };
 export function trialPrepSheet(v: KingdomView, mode: ChallengeMode, n: number, army: TroopCounts, formation: FormationId, p: ChallengeView, ally: FactionId | null): [string, string] {
   const m = march(v, army, formation, p);
   const stage = mode === 'tower' ? v.challenges.tower.ahead.find((f) => f.floor === n)?.boss ?? null : n;
-  const boss = stage ? BOSS[stage] : undefined;
+  const boss = mode === 'isle' ? isleChief(n) : stage ? BOSS[stage] : undefined;
   const who = !boss ? undefined : mode === 'tower' ? { ...boss, name: shadowOf(boss.name), role: 'Champion of this floor', before: 'The tower remembers every great fighter. Show it that you are one.' }
     : mode === 'rematch' ? { ...boss, before: 'You again. Good. I have been practicing.' } : boss;
-  const foe = mode === 'tower' ? 'Tower guards' : who ? `${who.name}’s ${chapterOf(n).they}` : chapterOf(n).foe;
+  const foe = mode === 'isle' ? isleByBattle(n).foe : mode === 'tower' ? 'Tower guards' : who ? `${who.name}’s ${chapterOf(n).they}` : chapterOf(n).foe;
   const best = mode === 'hard' ? v.challenges.hard[n - 1]?.stars ?? 0 : 0;
   const rule = p.condition ? `<section class="panel term">${gameIcon('swords', 44)}<div><b class="gold">${RULE[p.condition][0]}</b><p>${RULE[p.condition][1](p.cap, p.swiftRounds)}</p></div></section>` : '';
   const reward = `<section class="panel">${best > 0 ? `<div class="row"><span>Best result</span>${stars(best)}</div>` : ''}${p.prize ? `<b>${best > 0 ? 'Repeat win' : 'If you win'}</b>${prizeText(p.prize)}${best > 0 ? `<p class="sub">Repeat rewards: ${v.repeat.left} left.</p>` : ''}` : '<p class="sub">No repeat rewards left, but stars still count.</p>'}</section>`;
@@ -69,13 +70,16 @@ export function trialResultScreen(r: BattleReport, v: KingdomView): string {
   const again = `challenge:${mode}:${n}`;
   const t = v.challenges.tower;
   const nextHard = v.challenges.hard[n];
-  const on = mode === 'tower' ? (won ? n < t.top ? button(`Climb to Floor ${n + 1}`, `challenge:tower:${n + 1}`, { kind: 'primary', wide: true }) : '' : t.tries > 0 ? button(`Try again (${t.tries} left)`, again, { kind: 'primary', wide: true }) : note('info', 'No tries left today. Come back after the reset.'))
+  const isle = mode === 'isle' ? v.isles.list.find((i) => ISLE[i.id] === isleByBattle(n)) : undefined;
+  const on = isle ? (won ? '' : v.isles.baon > 0 ? button('Try again', again, { kind: 'primary', wide: true }) : note('info', `No baon left. One more in ${clock(v.isles.nextSeconds)}.`)) : mode === 'tower' ? (won ? n < t.top ? button(`Climb to Floor ${n + 1}`, `challenge:tower:${n + 1}`, { kind: 'primary', wide: true }) : '' : t.tries > 0 ? button(`Try again (${t.tries} left)`, again, { kind: 'primary', wide: true }) : note('info', 'No tries left today. Come back after the reset.'))
     : mode === 'rematch' ? (won ? '' : t.tries > 0 ? button(`Try again (${t.tries} left)`, again, { kind: 'primary', wide: true }) : note('info', 'No tries left today. Come back after the reset.'))
       : won && nextHard?.open ? button('Next hard stage', `challenge:hard:${n + 1}`, { kind: 'primary', wide: true }) : button(won ? 'Fight again' : 'Try again', again, { kind: won ? 'plain' : 'primary', wide: true });
-  const back = mode === 'tower' ? button('The tower', 'tower') : mode === 'rematch' ? button('All bosses', 'rematches') : button('Campaign', 'tab:campaign');
+  const back = isle ? button('Back to the island', `isle:${isle.id}`, { kind: won ? 'primary' : 'plain' }) : mode === 'tower' ? button('The tower', 'tower') : mode === 'rematch' ? button('All bosses', 'rematches') : button('Campaign', 'tab:campaign');
   return `<div class="body results ${won ? 'won' : 'lost'}">${showcase(r.leader, won ? 'dakila' : 'karaniwan')}<h2>${won ? mode === 'tower' ? `Floor ${n}!` : 'Victory' : c.slow ? 'Too slow' : 'Defeat'}</h2><p>${TITLE[mode](n)} · ${b.rounds} ${b.rounds === 1 ? 'round' : 'rounds'}${b.reason === 'round_limit' ? ' · time ran out' : ''}</p>${won ? stars(c.stars, 44) : ''}
     ${c.slow ? note('info', `You won the field, but the ${foeOf(r).they} got away. Attack harder: try Sibat formation, or more troops that beat theirs.`) : ''}
     ${c.prize ? `<div class="panel"><b class="gold">${mode === 'tower' && n % 5 === 0 ? 'Champion’s reward' : 'Rewards'}</b>${costRow(Object.fromEntries(Object.entries(c.prize.granted.resources).filter(([, n]) => n > 0)))}${Object.values(c.prize.granted.resources).includes(0) ? '<p class="sub">Your storage was full, so part of the reward was lost.</p>' : ''}<p class="sub">${[rewardText({ resources: {}, items: c.prize.granted.items }), `${num(Math.round(c.prize.heroXp))} XP for each hero`].filter(Boolean).join(', ')}</p></div>` : won ? note('info', 'No repeat rewards were left, but stars still count.') : ''}
+    ${c.whole && isle ? `<div class="panel befriend"><b>The whole island is on your map</b><p>${ISLE[isle.id].end}</p><b class="gold">${rewardText(c.whole)}</b></div>` : ''}
+    ${won && boss && mode === 'isle' ? `<section class="boss">${painting(boss.art, 'large')}<p>${boss.beaten}</p></section>` : ''}
     ${won && boss && mode === 'rematch' ? `<section class="boss">${painting(boss.art, 'large')}<p>“Next week, then,” says ${boss.name}. “I will be stronger.”</p></section>` : ''}
     ${lossesPanel(r, mode !== 'hard')}${mode === 'hard' ? '' : '<p class="sub">Everyone goes home unhurt.</p>'}
     ${on}<div class="pair">${button('Battle report', 'report')}${back}</div></div>`;

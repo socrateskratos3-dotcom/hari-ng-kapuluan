@@ -29,8 +29,8 @@ describe('hard mode', () => {
     expect(G.challenges.hard.conditions).toHaveLength(G.battle.stages.length);
     expect(challengeEnemy(G, strong(5), 'hard', 2).formation).toBe('pader');
     const few = strong(5);
-    expect(checkChallenge(G, few, order('hard', 1, 110))).toMatchObject({ code: 'OVER_ARMY_CAP', amount: Math.floor(577 * 0.7) });
-    expect(code(checkChallenge(G, strong(5, { hard: won(1, 1) }), { ...order('hard', 3), ally: 'talaandig' as never }))).toBe('NO_ALLIES_HERE');
+    expect(checkChallenge(G, few, order('hard', 1, 110), 0)).toMatchObject({ code: 'OVER_ARMY_CAP', amount: Math.floor(577 * 0.7) });
+    expect(code(checkChallenge(G, strong(5, { hard: won(1, 1) }), { ...order('hard', 3), ally: 'talaandig' as never }, 0))).toBe('NO_ALLIES_HERE');
   });
   it('pays once in full, then from the repeat allowance, and its losses are real', () => {
     const d = { ...strong(5), sweep: { ...strong(5).sweep, bank: 1 } };
@@ -56,14 +56,14 @@ describe('hard mode', () => {
 
 describe('the endless watchtower', () => {
   it('climbs one floor at a time, hurts nobody, and only defeats cost a try', () => {
-    expect(code(checkChallenge(G, strong(4), order('tower', 1)))).toBe('STAGE_LOCKED');
+    expect(code(checkChallenge(G, strong(4), order('tower', 1), 0))).toBe('STAGE_LOCKED');
     const d = strong(5);
-    expect(code(checkChallenge(G, d, order('tower', 2)))).toBe('STAGE_LOCKED');
+    expect(code(checkChallenge(G, d, order('tower', 2), 0))).toBe('STAGE_LOCKED');
     const up = must(fightChallenge(G, d, order('tower', 1), T0));
     expect([up.state.challenge.floor, up.state.challenge.tries, up.state.army]).toEqual([1, 5, d.army]);
     const down = must(fightChallenge(G, d, weak('tower', 1), T0));
     expect([down.state.challenge.floor, down.state.challenge.tries, down.state.army, down.report.challenge?.prize]).toEqual([0, 4, d.army, null]);
-    expect(code(checkChallenge(G, strong(5, { tries: 0 }), order('tower', 1)))).toBe('NO_TRIES');
+    expect(code(checkChallenge(G, strong(5, { tries: 0 }), order('tower', 1), 0))).toBe('NO_TRIES');
   });
   it('grows without end: every floor is stronger, and bosses take turns on each fifth', () => {
     const d = strong(5);
@@ -81,12 +81,12 @@ describe('the endless watchtower', () => {
 describe('rematches', () => {
   it('open with each boss, pay once a week, and return stronger', () => {
     const d = strong(5);
-    expect(code(checkChallenge(G, d, order('rematch', 10)))).toBe('STAGE_LOCKED');
-    expect(code(checkChallenge(G, d, order('rematch', 4)))).toBe('STAGE_LOCKED');
+    expect(code(checkChallenge(G, d, order('rematch', 10), 0))).toBe('STAGE_LOCKED');
+    expect(code(checkChallenge(G, d, order('rematch', 4), 0))).toBe('STAGE_LOCKED');
     const r = must(fightChallenge(G, d, order('rematch', 5, 140), T0));
     expect(r.state.challenge).toMatchObject({ power: [1, 0, 0, 0], beaten: [true, false, false, false], tries: 5 });
     expect(r.state.inventory).toMatchObject({ husay: 3, aralLarge: 1 });
-    expect(code(checkChallenge(G, r.state, order('rematch', 5)))).toBe('BEATEN_THIS_WEEK');
+    expect(code(checkChallenge(G, r.state, order('rematch', 5), 0))).toBe('BEATEN_THIS_WEEK');
     expect(challengeEnemy(G, r.state, 'rematch', 5).strength).toBeGreaterThan(challengeEnemy(G, d, 'rematch', 5).strength);
     const tomorrow = refreshDay(G, { ...r.state, challenge: { ...r.state.challenge, tries: 1 } }, T0 + DAY, 1).state;
     expect(tomorrow.challenge.tries).toBe(5);

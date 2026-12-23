@@ -7,6 +7,7 @@ import type { PetitionId } from '../content/court/petitions';
 import type { JudgmentOption } from '../content/court/types';
 import type { ConsortId, Scene } from '../content/court/consorts';
 import type { DateId, GiftId, MomentOption, Taste } from '../content/court/family';
+import type { IsleId } from '../content/game/isles';
 import type { CompanionId } from '../content/game/companions';
 import type { OutfitNeed } from '../content/heroes/outfits';
 import type { LetterId, Writer } from '../content/court/mail';
@@ -25,7 +26,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -70,6 +71,10 @@ export interface KingdomView {
   readonly population: number; readonly populationCap: number; readonly starving: boolean;
   readonly offlineHours: number;
   readonly buildings: readonly BuildingView[];
+  /** Unknown islands. A place in the mist does not say what it is. */
+  readonly isles: { readonly baon: number; readonly max: number; readonly nextSeconds: number; readonly everyMinutes: number; readonly guide: HeroId; readonly attributes: Attributes;
+    readonly list: readonly { readonly id: IsleId; readonly unlockKL: number; readonly open: boolean; readonly whole: boolean; readonly done: number; readonly places: number; readonly at: number; readonly columns: number;
+      readonly tiles: readonly { readonly place: Place | null; readonly clear: boolean; readonly done: boolean; readonly reach: boolean; readonly waiting: boolean; readonly battle: number | null; readonly tale: ReturnType<typeof taleAt> }[] }[] };
   readonly companions: readonly { readonly id: CompanionId; readonly here: boolean; readonly canCome: boolean; readonly joinsKL: number; readonly level: number; readonly max: number; readonly grown: boolean; readonly grownAt: number;
     /** Growth inside this level. */
     readonly have: number; readonly need: number; readonly attribute: keyof Attributes; readonly bonus: number; readonly nextBonus: number;
@@ -307,6 +312,31 @@ function effects(rules: GameRules, d: SaveDocument, id: GameBuildingId): [Effect
   const r = produce[id];
   if (r) rows.unshift(['perHour', (s) => productionPerHour(rules.economy, s.economy, productionBonuses(rules, s, d.lastSavedUtcMs))[r]]);
   return rows.map(([n, f]): [EffectName, number, number] => [n, f(d), f(next)]).filter(([, a, b]) => a !== b);
+}
+
+function islesView(rules: GameRules, d: SaveDocument, now: number): KingdomView['isles'] {
+  const guide = isleGuide(rules, d);
+  const { attributes } = commanderFor(rules, d, guide);
+  const round = Object.fromEntries(Object.entries(attributes).map(([k, n]) => [k, Math.round(n)])) as unknown as Attributes;
+  return {
+    baon: baonLeft(rules, d, now), max: rules.isles.baon.max, nextSeconds: Math.ceil(nextBaonIn(rules, d, now) / 1000), everyMinutes: rules.isles.baon.everyMs / 60_000, guide, attributes: round,
+    list: isleIds(rules).map((id) => {
+      const isle = rules.isles.all[id];
+      const places = placesOf(isle);
+      const { tiles, at } = isleNow(rules, d, id);
+      const open = isleOpen(rules, d, id);
+      const w = rules.isles.columns;
+      const beside = (i: number): boolean => [...tiles].some((c, k) => c === '2' && Math.abs((k % w) - (i % w)) <= 1 && Math.abs(Math.floor(k / w) - Math.floor(i / w)) <= 1);
+      return {
+        id, unlockKL: isle.unlockKL, open, whole: isleWhole(rules, d, id), at, columns: w,
+        done: places.filter((p, i) => p !== 'sea' && p !== 'landing' && tiles[i] === '2').length, places: places.filter((p) => p !== 'sea' && p !== 'landing').length,
+        tiles: places.map((p, i) => ({
+          place: tiles[i] === '0' ? null : p, clear: tiles[i] !== '0' || (p === 'sea' && beside(i)), done: tiles[i] === '2', reach: open && canReach(rules, d, id, i), waiting: tiles[i] === '1',
+          battle: tiles[i] === '1' && (p === 'battle' || p === 'chief') ? battleNumber(rules, id, i) : null, tale: taleAt(rules, d, id, i),
+        })),
+      };
+    }),
+  };
 }
 
 function animal(rules: GameRules, d: SaveDocument, id: CompanionId): KingdomView['companions'][number] {
@@ -613,6 +643,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     }),
     // A consort's own name is no longer offered; an heir who already has it keeps it.
     heirNames: rules.heirs.names.filter((n) => !d.heirs.some((h) => h.name === n) && !Object.hasOwn(rules.consorts.people, n.toLowerCase())),
+    isles: islesView(rules, d, now),
     companions: companionIds(rules).map((id) => animal(rules, d, id)),
     samahan: { foundKL: rules.samahan.foundKL, members: rules.samahan.members, helps: rules.samahan.help.max, helpEach: rules.samahan.help.each, strikes: rules.samahan.giant.strikesPerDay, rewards: rules.samahan.giant.rewards, perLevel: rules.samahan.giant.perLevel, taken: d.giants ?? [] },
     marriageBonus: rules.marriage.bonus, admires: rules.marriage.admires,
@@ -713,7 +744,7 @@ const outlookOf = (wins: number): Outlook => (wins >= OUTLOOK_SAMPLES * 0.9 ? 'l
 export function challengeView(rules: GameRules, d: SaveDocument, order: ChallengeOrder): ChallengeView {
   const { mode, stage: n } = order;
   const enemy = challengeEnemy(rules, d, mode, n);
-  const refusal = checkChallenge(rules, d, order) ?? null;
+  const refusal = checkChallenge(rules, d, order, d.lastSavedUtcMs) ?? null;
   const condition = conditionOf(rules, mode, n);
   let outlook: Outlook | null = null;
   if (!refusal) {

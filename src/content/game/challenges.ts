@@ -4,7 +4,7 @@ import type { Cost } from './types';
 
 /** few: a smaller army; alone: no lieutenants and no ally; guard and rage: how the enemy stands; swift: win in time. */
 export type Condition = 'few' | 'alone' | 'guard' | 'rage' | 'swift';
-export type ChallengeMode = 'hard' | 'tower' | 'rematch';
+export type ChallengeMode = 'hard' | 'tower' | 'rematch' | 'isle';
 export interface ChallengeRules {
   readonly fewShare: number;
   readonly swiftRounds: number;

@@ -992,6 +992,232 @@ var MAIL_RULES = {
 		islands: from("masinop", { stage: 20 }, { panawagan: 2 })
 	}
 };
+// src/content/game/isles.ts
+var r = (resources, items = {}) => ({
+	resources,
+	items
+});
+var tale = (attribute, value, bold, calm) => [{
+	need: {
+		attribute,
+		value
+	},
+	reward: bold
+}, { reward: calm }];
+/** PROVISIONAL - NOT CANON: everything here. */
+var ISLE_RULES = {
+	columns: 5,
+	baon: {
+		max: 8,
+		everyMs: 27e5
+	},
+	all: {
+		alitaptap: {
+			unlockKL: 3,
+			rows: [
+				"~fb.~",
+				".t~f.",
+				"f..x.",
+				"~.~.f",
+				"ft.t~",
+				"..x.f",
+				"~tS.~"
+			],
+			finds: [
+				r({ ginto: 300 }, { panawagan: 1 }),
+				r({ palay: 200 }),
+				r({ kahoy: 200 }),
+				r({}, { husay: 2 }),
+				r({ ginto: 150 }),
+				r({}, { aralMedium: 1 })
+			],
+			tales: [
+				"shell",
+				"lamp",
+				"bridge",
+				"net"
+			],
+			battles: [
+				{
+					stage: 7,
+					reward: r({ ginto: 200 }),
+					heroXp: 80
+				},
+				{
+					stage: 6,
+					reward: r({
+						palay: 200,
+						kahoy: 200
+					}),
+					heroXp: 80
+				},
+				{
+					stage: 10,
+					reward: r({
+						ginto: 400,
+						dangal: 30
+					}, {
+						bituin: 3,
+						panawagan: 1
+					}),
+					heroXp: 200
+				}
+			],
+			whole: r({ dangal: 50 }, {
+				panawagan: 2,
+				bituin: 3,
+				perlas: 20
+			})
+		},
+		kulog: {
+			unlockKL: 5,
+			rows: [
+				"~.f.~",
+				"t.~bf",
+				"fx..~",
+				"~.~tf",
+				"f.t..",
+				".x~.f",
+				"~tS.~"
+			],
+			finds: [
+				r({ kahoy: 400 }),
+				r({ ginto: 600 }, {
+					panawagan: 1,
+					bituin: 2
+				}),
+				r({}, { aralLarge: 1 }),
+				r({ bakal: 200 }),
+				r({}, { husay: 4 }),
+				r({ ginto: 300 })
+			],
+			tales: [
+				"marks",
+				"drums",
+				"goat",
+				"steam"
+			],
+			battles: [
+				{
+					stage: 13,
+					reward: r({ ginto: 350 }),
+					heroXp: 160
+				},
+				{
+					stage: 12,
+					reward: r({
+						bakal: 200,
+						kahoy: 300
+					}),
+					heroXp: 160
+				},
+				{
+					stage: 15,
+					reward: r({
+						ginto: 700,
+						dangal: 50
+					}, {
+						bituin: 5,
+						panawagan: 1
+					}),
+					heroXp: 400
+				}
+			],
+			whole: r({ dangal: 80 }, {
+				panawagan: 2,
+				bituin: 5,
+				perlas: 30
+			})
+		},
+		gumagalaw: {
+			unlockKL: 7,
+			rows: [
+				"~fbf~",
+				"t..~.",
+				".x~t.",
+				"f..x.",
+				"~t~.f",
+				"f..t.",
+				"~.St~"
+			],
+			finds: [
+				r({ ginto: 500 }),
+				r({ ginto: 900 }, {
+					panawagan: 1,
+					bituin: 3
+				}),
+				r({}, { aralLarge: 2 }),
+				r({
+					palay: 600,
+					kahoy: 600
+				}),
+				r({}, { husay: 6 })
+			],
+			tales: [
+				"pool",
+				"hunter",
+				"chain",
+				"ride",
+				"shore"
+			],
+			battles: [
+				{
+					stage: 18,
+					reward: r({ ginto: 600 }),
+					heroXp: 300
+				},
+				{
+					stage: 17,
+					reward: r({
+						palay: 500,
+						bakal: 300
+					}),
+					heroXp: 300
+				},
+				{
+					stage: 20,
+					reward: r({
+						ginto: 1200,
+						dangal: 80
+					}, {
+						bituin: 8,
+						panawagan: 2
+					}),
+					heroXp: 800
+				}
+			],
+			whole: r({ dangal: 120 }, {
+				panawagan: 3,
+				bituin: 8,
+				perlas: 50
+			})
+		}
+	},
+	tales: {
+		net: tale("lakas", 28, r({ palay: 250 }, { aralMedium: 1 }), r({ palay: 120 })),
+		bridge: tale("liksi", 28, r({ ginto: 250 }, { husay: 2 }), r({ kahoy: 100 })),
+		shell: tale("talino", 28, r({}, {
+			bituin: 2,
+			aralMedium: 1
+		}), r({ ginto: 100 })),
+		lamp: tale("pamumuno", 28, r({ dangal: 30 }, { panawagan: 1 }), r({ dangal: 15 })),
+		steam: tale("tatag", 40, r({ bakal: 250 }, { bituin: 2 }), r({ kahoy: 150 })),
+		goat: tale("liksi", 40, r({ ginto: 400 }, { husay: 3 }), r({ palay: 200 })),
+		marks: tale("talino", 40, r({}, {
+			aralLarge: 1,
+			bituin: 2
+		}), r({ ginto: 200 })),
+		drums: tale("pamumuno", 40, r({ dangal: 45 }, { panawagan: 1 }), r({ dangal: 20 })),
+		shore: tale("talino", 56, r({}, {
+			aralLarge: 1,
+			husay: 4
+		}), r({ ginto: 300 })),
+		chain: tale("lakas", 56, r({ bakal: 400 }, { bituin: 3 }), r({ kahoy: 300 })),
+		pool: tale("tatag", 56, r({ dangal: 60 }, { perlas: 20 }), r({ ginto: 300 })),
+		hunter: tale("pamumuno", 56, r({ dangal: 60 }, { panawagan: 1 }), r({ dangal: 25 })),
+		ride: tale("liksi", 56, r({ ginto: 700 }, { bituin: 3 }), r({ palay: 400 }))
+	}
+};
 // src/content/game/companions.ts
 /** PROVISIONAL - NOT CANON: every number. */
 var COMPANION_RULES = {
@@ -3321,6 +3547,7 @@ var GAME_RULES = {
 	weapons: WEAPON_RULES,
 	outfits: OUTFIT_RULES,
 	companions: COMPANION_RULES,
+	isles: ISLE_RULES,
 	heirs: HEIR_RULES,
 	deeds: HEIR_DEEDS,
 	marriage: MARRIAGE_RULES,
@@ -4694,6 +4921,47 @@ function strikeGiant(rules, side, army, giant, seed) {
 }
 var KEPT = 4;
 var isGiants = (rules, x) => Array.isArray(x) && x.length <= KEPT && x.every((g, i) => typeof g === "object" && g !== null && Number.isSafeInteger(g.week) && Number.isInteger(g.tiers) && g.tiers > 0 && g.tiers <= rules.samahan.giant.rewards.length && (i === 0 || x[i - 1].week < g.week));
+// src/core/game/isles.ts
+var SIGN = {
+	"~": "sea",
+	S: "landing",
+	".": "path",
+	f: "find",
+	t: "tale",
+	x: "battle",
+	b: "chief"
+};
+var placesOf = (isle) => [...isle.rows.join("")].map((c) => SIGN[c] ?? "sea");
+function neighborsOf(rules, isle, tile) {
+	const w = rules.isles.columns;
+	const x = tile % w;
+	return [
+		x > 0 ? tile - 1 : -1,
+		x < w - 1 ? tile + 1 : -1,
+		tile - w,
+		tile + w
+	].filter((t) => t >= 0 && t < w * isle.rows.length);
+}
+var isleOpen = (rules, s, id) => kingdomLevel(s) >= rules.isles.all[id].unlockKL;
+function isIsles(rules, s, x) {
+	const o = x;
+	if (typeof o !== "object" || o === null || o.fullAtUtcMs !== null && !Number.isSafeInteger(o.fullAtUtcMs) || typeof o.seen !== "object" || o.seen === null || Array.isArray(o.seen) || o.guide !== null && !(typeof o.guide === "string" && Object.hasOwn(rules.heroes.roster, o.guide) && heroJoined(rules.heroes, s, o.guide))) return false;
+	return Object.entries(o.seen).every(([id, v]) => {
+		if (!Object.hasOwn(rules.isles.all, id) || !isleOpen(rules, s, id) || typeof v?.tiles !== "string" || !/^[012]+$/.test(v.tiles)) return false;
+		const isle = rules.isles.all[id];
+		const places = placesOf(isle);
+		const { tiles } = v;
+		const reached = /* @__PURE__ */ new Set([places.indexOf("landing")]);
+		for (const t of reached) if (tiles[t] === "2") {
+			for (const k of neighborsOf(rules, isle, t)) if (tiles[k] !== "0") reached.add(k);
+		}
+		return tiles.length === places.length && tiles[places.indexOf("landing")] === "2" && Number.isInteger(v.at) && tiles[v.at] !== void 0 && tiles[v.at] !== "0" && [...tiles].every((c, i) => c === "0" || reached.has(i) && places[i] !== "sea" && (c === "2" || ![
+			"landing",
+			"path",
+			"find"
+		].includes(places[i])));
+	});
+}
 // src/core/game/challenge.ts
 /** Hard mode opens a chapter once its boss has been beaten, one stage after the other. */
 var hardOpen = (rules, s, stage) => {
@@ -4888,6 +5156,7 @@ function parseGame(raw, rules, economy, fail) {
 	if (!isRec(festival) || festival.week !== null && !Number.isSafeInteger(festival.week) || !isCount(festival.marks) || !isCount(festival.earned) || !Number.isSafeInteger(festival.day) || typeof festival.grain !== "number" || !Number.isFinite(festival.grain) || festival.grain < 0 || !flag(festival.decree) || festival.decree && festival.earned < rules.festival.decreeAt || !isRec(festival.bought) || !Object.entries(festival.bought).every(([k, n]) => Object.hasOwn(rules.festival.shop, k) && isCount(n) && n <= rules.festival.shop[k].limit) || festival.marks + Object.entries(festival.bought).reduce((n, [k, v]) => n + rules.festival.shop[k].price * v, 0) !== festival.earned) return fail("festival");
 	if (!isRec(banner) || !flag(banner.owned) || !flag(banner.hung) || banner.hung && !banner.owned) return fail("banner");
 	if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail("stageStars");
+	if (g.isles !== void 0 && !isIsles(rules, g, g.isles)) return fail("isles");
 	if (g.companions !== void 0 && !isCompanions(rules, g, g.companions)) return fail("companions");
 	if (g.giants !== void 0 && !isGiants(rules, g.giants)) return fail("giants");
 	if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail("heirs");

@@ -2,6 +2,7 @@ import type { GameBuildingId, KingdomView } from '../../application';
 import { PLACE_ART, buildingArt, letterArt, stewardArt, townArt, walkersArt } from '../art';
 import { icon } from '../components/parts';
 import { live } from '../live/live';
+import { isleReady } from './isles';
 import { animalsOpen, animalsWait } from './animals';
 import { gameIcon } from '../live/icons';
 import { BLD, clock } from '../text';
@@ -49,13 +50,14 @@ export function kingdomScene(v: KingdomView, online: boolean, hour: number, call
   const open = DOORS.filter((d) => ((d.act !== 'arena' && d.act !== 'samahan') || online) && (d.act !== 'tower' || v.challenges.tower.open));
   const doors = open.map((d) => `<button type="button" data-key="${d.act}" class="plot city-door${d.act === 'samahan' && calling ? ' can' : ''}" data-act="${d.act}" style="${at(d.spot)}"><img src="${d.art}" alt="" draggable="false"><span>${d.name}</span></button>`).join('');
   const garden = animalsOpen(v) ? `<button type="button" data-key="animals" class="plot city-door${animalsWait(v) ? ' can' : ''}" data-act="animals" style="${at([89, 63, 6.5])}"><img src="${PLACE_ART.animals}" alt="" draggable="false"><span>Animals</span></button>` : '';
+  const boat = v.isles.list.some((i) => i.open) ? `<button type="button" data-key="isles" class="plot city-door${isleReady(v) ? ' can' : ''}" data-act="isles" style="${at([90, 32, 11])}"><img src="${PLACE_ART.isles}" alt="" draggable="false"><span>Islands</span></button>` : '';
   const lamps = [...v.buildings.filter((b) => b.level > 0).map((b) => PLACE[b.id]), ...open.map((d): Spot => d.spot)]
     .map(([x, foot, w]) => `<i style="left:${x - w * 0.6}%;top:${foot - w * 1.1}%;width:${w * 1.2}%"></i>`).join('');
   // A bigger kingdom has more people on its roads.
   const folk = WALKS.slice(0, 4 + Math.min(8, v.kingdomLevel * 2)).map(([a, b, y, time, who], i) =>
     `<div class="walk" style="left:${a}%;width:${b - a}%;top:${y}%;z-index:${Math.round(y)};--t:${time * 2}s;--d:${-i * 7}s;--s:${(0.55 + y / 140).toFixed(2)}"><i style="background-image:url('${walkersArt}');background-position:${(who * 100) / 9}% 0"></i></div>`).join('');
   const calls = waiting(v).length;
-  return `<div class="city-frame" data-key="city-frame"><div class="city" data-key="city"><div class="scene" data-key="scene">${live('town', townArt, 'land')}${plots}${doors}${garden}<div data-key="people">${peopleOut(v)}</div><div class="folk-on-roads" data-key="folk" aria-hidden="true">${folk}</div><div class="sky ${light(hour)}" data-key="sky" aria-hidden="true">${light(hour) === 'day' ? '' : lamps}</div></div></div>
+  return `<div class="city-frame" data-key="city-frame"><div class="city" data-key="city"><div class="scene" data-key="scene">${live('town', townArt, 'land')}${plots}${doors}${garden}${boat}<div data-key="people">${peopleOut(v)}</div><div class="folk-on-roads" data-key="folk" aria-hidden="true">${folk}</div><div class="sky ${light(hour)}" data-key="sky" aria-hidden="true">${light(hour) === 'day' ? '' : lamps}</div></div></div>
     <div class="rail"><button type="button" data-act="steward"${calls > 0 ? ' class="calls"' : ''}><img src="${stewardArt}" alt=""><b>Steward</b>${calls > 0 ? `<em>${calls}</em>` : ''}</button><button type="button" data-act="bag">${gameIcon('chest', 46)}<b>Bag</b></button><button type="button" data-act="mail"${unread(v) > 0 ? ' class="calls"' : ''}><img src="${letterArt}" alt=""><b>Letters</b>${unread(v) > 0 ? `<em>${unread(v)}</em>` : ''}</button></div>
     ${v.visits.open ? `<button type="button" class="strolls${v.visits.left > 0 ? ' calls' : ''}" data-act="people-out">${townsperson('dayo')}<span><b>Your people</b><small>${v.visits.left > 0 ? `${v.visits.left} of ${v.visits.max} walks` : clock(v.visits.nextSeconds)}</small></span></button>` : ''}
     <button type="button" class="look left" data-act="look:-1" aria-label="Look left">${icon('i-back', 22)}</button><button type="button" class="look right" data-act="look:1" aria-label="Look right">${icon('i-back', 22)}</button>

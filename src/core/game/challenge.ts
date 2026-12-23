@@ -10,12 +10,13 @@ import { aidTroops, armyCap, checkArmy, playerSide, settleBattle, type BattleOrd
 import { bossStages } from './challenge-state';
 import { addHeroXp, heroLevel } from './hero-level';
 import { squadHeroes, squadsReady } from './leader';
+import { checkIsleBattle, eatBaon, isleBattle, isleBattleWon } from './isles';
 import { countMission } from './missions';
 import { grant, type Granted } from './reward';
 import { NO_SQUADS, addTroops, troopTotal, type GameState, type Outcome, type Refusal } from './state';
 import { countWin } from './week';
 
-/** `stage` is the campaign stage in hard mode, the floor in the watchtower, and the boss's stage in a rematch. */
+/** `stage` is the campaign stage in hard mode, the floor in the watchtower, the boss's stage in a rematch, and the number of the battle on the islands. */
 export interface ChallengeOrder extends BattleOrder { readonly mode: ChallengeMode }
 export interface Prize { readonly reward: ChestReward; readonly heroXp: number }
 export interface ChallengeResult {
@@ -25,6 +26,8 @@ export interface ChallengeResult {
   /** The campaign stage of the boss who led the enemy. */
   readonly boss: number | null;
   readonly prize: { readonly granted: Granted; readonly heroXp: number } | null;
+  /** The reward for an island that is now wholly explored. */
+  readonly whole?: Granted;
 }
 const LOCKED: Refusal = { ok: false, code: 'STAGE_LOCKED' };
 
@@ -48,6 +51,7 @@ export const challengeCap = (rules: GameRules, s: GameState, mode: ChallengeMode
 
 export function challengeEnemy(rules: GameRules, s: GameState, mode: ChallengeMode, n: number): SideSetup {
   const r = rules.challenges;
+  if (mode === 'isle') return buildStageEnemy(rules.battle, isleBattle(rules, n)?.battle.stage ?? 1);
   if (mode === 'tower') {
     const e = rules.battle.enemy;
     // The campaign's own growth (SYS §18), carried on without an end.
@@ -75,11 +79,12 @@ export function challengeEnemy(rules: GameRules, s: GameState, mode: ChallengeMo
 export const challengeSide = (rules: GameRules, s: GameState, o: ChallengeOrder, now: number): SideSetup =>
   playerSide(rules, conditionOf(rules, o.mode, o.stage) === 'alone' ? { ...s, squads: NO_SQUADS } : s, o, now);
 
-export function checkChallenge(rules: GameRules, s: GameState, o: ChallengeOrder): Refusal | undefined {
+export function checkChallenge(rules: GameRules, s: GameState, o: ChallengeOrder, now: number): Refusal | undefined {
   const n = o.stage;
   const c = s.challenge;
   const tries = (): Refusal | null => (c.tries < 1 ? { ok: false, code: 'NO_TRIES' } : null);
   if (o.mode === 'hard') { if (!hardOpen(rules, s, n)) return LOCKED; }
+  else if (o.mode === 'isle') { const no = checkIsleBattle(rules, s, n, now); if (no) return no; }
   else if (o.mode === 'tower') {
     if (!towerOpen(rules, s) || n !== c.floor + 1 || n > rules.challenges.tower.top) return LOCKED;
     const none = tries();
@@ -102,6 +107,7 @@ const times = (resources: ChestReward['resources'], by: number): ChestReward['re
 /** What a win now would give; null = nothing. */
 export function challengePrize(rules: GameRules, s: GameState, mode: ChallengeMode, n: number): Prize | null {
   const r = rules.challenges;
+  if (mode === 'isle') { const b = isleBattle(rules, n)?.battle; return b ? { reward: b.reward, heroXp: b.heroXp } : null; }
   if (mode === 'tower') {
     const items = n % 10 === 0 ? r.tower.tenthItems : isBossFloor(rules, n) ? r.tower.bossItems : {};
     return { reward: { resources: Object.fromEntries(Object.entries(r.tower.resources).map(([k, [base, per]]) => [k, base + per * n])), items }, heroXp: r.tower.heroXp[0] + r.tower.heroXp[1] * n };
@@ -118,13 +124,13 @@ export function challengePrize(rules: GameRules, s: GameState, mode: ChallengeMo
   return s.sweep.bank > 0 ? { reward: { resources: times(resources, rules.repeat.resources), items: {} }, heroXp: heroXp * rules.repeat.heroXp } : null;
 }
 
-/** One transaction: battle, losses, progress and prize. Only hard mode is war: in the watchtower and in rematches nobody is hurt, and a defeat uses one of the day's tries. */
+/** One transaction: battle, losses, progress and prize. Only hard mode is war: elsewhere nobody is hurt, and a defeat uses one of the day's tries, or one baon on the islands. */
 export function fightChallenge<G extends GameState>(rules: GameRules, s: G, o: ChallengeOrder, now: number): Outcome<G, { readonly report: BattleReport }> {
-  const refused = checkChallenge(rules, s, o);
+  const refused = checkChallenge(rules, s, o, now);
   if (refused) return refused;
   const { mode, stage: n } = o;
   const condition = conditionOf(rules, mode, n);
-  const result = skirmish(rules.battle, challengeSide(rules, s, o, now), challengeEnemy(rules, s, mode, n), mode === 'tower' ? 0 : n, s.battleSeed);
+  const result = skirmish(rules.battle, challengeSide(rules, s, o, now), challengeEnemy(rules, s, mode, n), mode === 'tower' || mode === 'isle' ? 0 : n, s.battleSeed);
   const after = settleBattle(rules, s, o, result, now, mode !== 'hard');
   const slow = condition === 'swift' && result.winner === 'player' && result.rounds > rules.challenges.swiftRounds;
   const won = result.winner === 'player' && !slow;
@@ -135,9 +141,11 @@ export function fightChallenge<G extends GameState>(rules: GameRules, s: G, o: C
   let state: G = paid ? party.reduce((g, id) => addHeroXp(g, id, prize!.heroXp), paid.state) : after.state;
   if (won) state = countWin(countMission(rules, state, 'win', 1));
   const c = s.challenge;
-  const i = bossStages(rules).indexOf(n);
+  const i = mode === 'isle' ? -1 : bossStages(rules).indexOf(n);
   const lost = { ...c, tries: c.tries - 1 };
-  const challenge = mode === 'hard' ? { ...c, hard: c.hard.map((v, k) => (k === n - 1 && won ? Math.max(v, result.stars) : v)) }
+  const isle = mode === 'isle' && won ? isleBattleWon(rules, state, n) : null;
+  if (mode === 'isle') state = isle?.state ?? eatBaon(rules, state, now);
+  const challenge = mode === 'isle' ? c : mode === 'hard' ? { ...c, hard: c.hard.map((v, k) => (k === n - 1 && won ? Math.max(v, result.stars) : v)) }
     : mode === 'tower' ? (won ? { ...c, floor: n } : lost)
       : won ? { ...c, power: c.power.map((v, k) => (k === i ? Math.min(rules.challenges.rematch.maxPower, v + 1) : v)), beaten: c.beaten.map((v, k) => v || k === i) } : lost;
   const again = mode === 'hard' && (c.hard[n - 1] ?? 0) > 0;
@@ -146,7 +154,7 @@ export function fightChallenge<G extends GameState>(rules: GameRules, s: G, o: C
     ok: true, state, report: {
       result, own: after.own, aid: after.aid, leader: s.leader, squads, reward: null, found: null, repeat: again,
       party: party.map((id) => ({ id, before: heroLevel(rules, s, id), after: heroLevel(rules, state, id) })),
-      challenge: { mode, n, stars: won ? result.stars : 0, slow, boss: mode === 'tower' ? floorBoss(rules, n) : i >= 0 ? n : null, prize: paid ? { granted: paid.granted, heroXp: prize!.heroXp } : null },
+      challenge: { mode, n, stars: won ? result.stars : 0, slow, boss: mode === 'tower' ? floorBoss(rules, n) : i >= 0 ? n : null, prize: paid ? { granted: paid.granted, heroXp: prize!.heroXp } : null, ...(isle?.whole ? { whole: isle.whole } : {}) },
     },
   };
 }

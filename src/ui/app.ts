@@ -12,7 +12,7 @@ import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, borderView, type Homecoming, type JourneyId, kingdomView, envoyChoice, tradeQuote, sailQuote, challengeView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type ArenaResult, type ArenaRival, type CompanionId, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type ArenaResult, type ArenaRival, type CompanionId, type IsleId, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -39,6 +39,8 @@ import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
 import type { LetterId, TownId } from '../application';
+import { isleGuideSheet, isleSheet, islesSheet, isleTaleSheet, type IsleNews } from './screens/isles';
+import { ISLE_TALE } from './isle-text';
 import { animalSheet, animalsSheet } from './screens/animals';
 import { ANIMAL } from './animal-text';
 import { outfitSheet } from './screens/outfit';
@@ -65,7 +67,7 @@ type Layer =
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
   | { readonly kind: 'heir' | 'journeys' | 'homecoming' | 'border'; readonly index: number } | { readonly kind: 'told'; readonly index: number; readonly home: Homecoming } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
-  | { readonly kind: 'animals' } | { readonly kind: 'animal'; readonly id: CompanionId; readonly said: string | null } | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited } | { readonly kind: 'street' | 'support'; readonly id: ConsortId } | { readonly kind: 'met'; readonly was: Met } | { readonly kind: 'samahan' | 'samahan-banner' | 'samahan-leaving' | 'giant-prep' } | { readonly kind: 'samahan-member'; readonly tag: string } | { readonly kind: 'match'; readonly index: number } | { readonly kind: 'suitor'; readonly index: number; readonly which: string } | { readonly kind: 'wedding'; readonly index: number; readonly gift: string | null }
+  | { readonly kind: 'isles' | 'isle-guide' } | { readonly kind: 'isle'; readonly id: IsleId; readonly news: IsleNews | null } | { readonly kind: 'isle-tale'; readonly id: IsleId; readonly tile: number } | { readonly kind: 'animals' } | { readonly kind: 'animal'; readonly id: CompanionId; readonly said: string | null } | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited } | { readonly kind: 'street' | 'support'; readonly id: ConsortId } | { readonly kind: 'met'; readonly was: Met } | { readonly kind: 'samahan' | 'samahan-banner' | 'samahan-leaving' | 'giant-prep' } | { readonly kind: 'samahan-member'; readonly tag: string } | { readonly kind: 'match'; readonly index: number } | { readonly kind: 'suitor'; readonly index: number; readonly which: string } | { readonly kind: 'wedding'; readonly index: number; readonly gift: string | null }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
@@ -372,6 +374,32 @@ export class App {
         if (this.did(r, r.ok ? `${gearName(r.item)} is ready` : undefined) && r.ok) this.open({ kind: 'item', item: r.item.id });
         break;
       }
+      case 'isles': this.open({ kind: 'isles' }); break;
+      case 'isle':
+        if (this.report) { this.report = null; this.tab = 'kingdom'; this.layers = [{ kind: 'isles' }]; }
+        this.open({ kind: 'isle', id: a as IsleId, news: null }); break;
+      case 'isle-step': {
+        const r = this.game.exploreIsle(a as IsleId, Number(b));
+        if (!this.did(r) || !r.ok) break;
+        this.layers[this.layers.length - 1] = { kind: 'isle', id: a as IsleId, news: r.granted || r.place === 'path' ? { step: r, nth: Number(b) } : null };
+        if (r.whole) celebrate(this.root, 'map', 'The whole island', 'On your map');
+        else if (r.place === 'tale') this.open({ kind: 'isle-tale', id: a as IsleId, tile: Number(b) });
+        else if (r.place === 'battle' || r.place === 'chief') this.meetOnIsle(a as IsleId, Number(b));
+        break;
+      }
+      case 'isle-go': if (this.view().isles.list.find((i) => i.id === a)?.tiles[Number(b)]?.battle) this.meetOnIsle(a as IsleId, Number(b)); else this.open({ kind: 'isle-tale', id: a as IsleId, tile: Number(b) }); break;
+      case 'isle-tale': {
+        const tale = this.view().isles.list.find((i) => i.id === a)?.tiles[Number(b)]?.tale?.tale;
+        const r = this.game.isleTale(a as IsleId, Number(b), Number(c));
+        if (!this.did(r) || !r.ok || !tale) break;
+        this.layers.pop();
+        this.layers[this.layers.length - 1] = { kind: 'isle', id: a as IsleId, news: { tale: ISLE_TALE[tale].says[c === '0' ? 0 : 1][1], granted: r.granted, whole: r.whole } };
+        this.syncHistory();
+        if (r.whole) celebrate(this.root, 'map', 'The whole island', 'On your map');
+        break;
+      }
+      case 'isle-guide': this.open({ kind: 'isle-guide' }); break;
+      case 'isle-send': if (this.did(this.game.sendGuide(a as HeroId), `${HERO[a as HeroId]} goes ahead`)) { this.layers.pop(); this.syncHistory(); } break;
       case 'animals': this.open({ kind: 'animals' }); break;
       case 'animal': this.open({ kind: 'animal', id: a as CompanionId, said: null }); break;
       case 'animal-come': if (this.did(this.game.welcomeAnimal(a as CompanionId))) { celebrate(this.root, 'flower', ANIMAL[a as CompanionId].name, 'A new friend'); hearts(this.root); } break;
@@ -724,6 +752,10 @@ export class App {
   }
   private trial(l: Layer & { kind: 'trial' }) {
     return challengeView(this.game.rules, this.game.document, { mode: l.mode, stage: l.n, troops: this.army, formation: this.formation, ally: this.ally });
+  }
+  private meetOnIsle(id: IsleId, tile: number): void {
+    const n = this.view().isles.list.find((i) => i.id === id)?.tiles[tile]?.battle;
+    if (n) this.prepareTrial('isle', n);
   }
   private prepareTrial(mode: ChallengeMode, n: number): void {
     const l: Layer = { kind: 'trial', mode, n };
@@ -1089,6 +1121,10 @@ export class App {
     else if (top?.kind === 'dates') sheet = datesSheet(v, top.id);
     else if (top?.kind === 'date') sheet = dateSheet(v, top.id, top.place, top.evening);
     else if (top?.kind === 'gifts') sheet = giftsSheet(v, top.id);
+    else if (top?.kind === 'isles') sheet = islesSheet(v);
+    else if (top?.kind === 'isle') sheet = isleSheet(v, top.id, top.news);
+    else if (top?.kind === 'isle-tale') sheet = isleTaleSheet(v, top.id, top.tile);
+    else if (top?.kind === 'isle-guide') sheet = isleGuideSheet(v);
     else if (top?.kind === 'animals') sheet = animalsSheet(v);
     else if (top?.kind === 'animal') sheet = animalSheet(v, top.id, top.said);
     else if (top?.kind === 'outfits') sheet = outfitSheet(v, top.id);
