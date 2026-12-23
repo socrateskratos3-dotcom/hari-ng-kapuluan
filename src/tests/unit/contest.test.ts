@@ -43,8 +43,10 @@ describe('the weekly contests', () => {
     const d = trackPower(G, withTroops(during('lakas'), army(50)));
     expect(d.contest).toMatchObject({ points: 0, base: lastingPower(G, d) });
     const won = trackPower(G, withTroops({ ...d, stageStars: d.stageStars.map((_, i) => (i === 0 ? 1 : 0)) }, army(0)));
-    expect(won.contest!.points).toBe(R.power.stage); // the soldiers it cost take nothing away
-    expect(countContest(G, won, 'train', 30).contest!.points).toBe(R.power.stage + 30);
+    const gain = lastingPower(G, won) - lastingPower(G, d);
+    expect(gain).toBeGreaterThanOrEqual(R.power.stage); // and the heroes who join after it
+    expect(won.contest!.points).toBe(gain); // the soldiers it cost take nothing away
+    expect(countContest(G, won, 'train', 30).contest!.points).toBe(gain + 30);
     const less = trackPower(G, { ...won, weapons: { ...won.weapons, bagwis: 0 }, stageStars: d.stageStars });
     expect(less.contest!.points).toBe(won.contest!.points);
     expect(trackPower(G, won)).toBe(won);
