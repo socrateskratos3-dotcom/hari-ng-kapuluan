@@ -88,6 +88,7 @@ async function goOnline(root: HTMLElement): Promise<Play> {
         war: () => server.samahan.war(), seekWar: (on) => server.samahan.seekWar(on),
         warFight: async (tag, o) => { await saves.flush(); return server.samahan.warFight(tag, o); },
       },
+      send: () => saves.flush(),
       signOut: async (evenIfUnsent) => {
         if (!(await saves.flush()) && !evenIfUnsent) return false;
         saves.close();

@@ -717,7 +717,12 @@ export class App {
       case 'onward': window.clearTimeout(this.timer); this.frame++; this.render(); this.strike(); this.schedule(); return;
       case 'skip': this.layers.pop(); this.finishBattle(); return;
       case 'report': this.open({ kind: 'report' }); break;
-      case 'save': void this.game.save().then(() => { this.say(this.game.saveStatus.state === 'saved' ? 'Game saved' : 'Saving failed. Free some storage and try again.'); this.render(); }); break;
+      case 'save': void this.game.save().then(async () => {
+        const here = this.game.saveStatus.state === 'saved';
+        const sent = !here || !this.online || await this.online.send();
+        this.say(!here ? 'Saving failed. Free some storage and try again.' : sent ? 'Game saved' : 'Saved on this device. The server gets it when your internet is back.');
+        this.render();
+      }); break;
       case 'export': void this.exportCopy(); break;
       case 'choose': this.root.querySelector<HTMLInputElement>('#file')?.click(); break;
       case 'import': void this.importCopy(el); break;

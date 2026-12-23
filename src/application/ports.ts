@@ -210,6 +210,8 @@ export interface OnlinePlay {
   readonly arena: Arena;
   readonly marriages: Marriages;
   readonly samahan: Samahan;
+  /** Sends the newest progress now. Resolves false if it could not be sent. */
+  send(): Promise<boolean>;
   /** Resolves false if the last progress could not be sent. */
   signOut(evenIfUnsent: boolean): Promise<boolean>;
   deleteAccount(): Promise<void>;
