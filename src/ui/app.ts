@@ -12,7 +12,7 @@ import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, borderView, type Homecoming, type JourneyId, kingdomView, envoyChoice, tradeQuote, sailQuote, challengeView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type ArenaResult, type ArenaRival, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type ArenaResult, type ArenaRival, type CompanionId, arenaRefusal, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -39,6 +39,8 @@ import { PACT, REQUEST } from './folk-text';
 import { folkSheet, neighborsSheet, tradeSheet } from './screens/neighbors';
 import { landingSheet, sailSheet, seaSheet } from './screens/sea';
 import type { LetterId, TownId } from '../application';
+import { animalSheet, animalsSheet } from './screens/animals';
+import { ANIMAL } from './animal-text';
 import { outfitSheet } from './screens/outfit';
 import { OUTFIT } from './outfit-text';
 import { forged } from './screens/weapon';
@@ -63,7 +65,7 @@ type Layer =
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
   | { readonly kind: 'heir' | 'journeys' | 'homecoming' | 'border'; readonly index: number } | { readonly kind: 'told'; readonly index: number; readonly home: Homecoming } | { readonly kind: 'posts' } | { readonly kind: 'post'; readonly id: GameBuildingId } | { readonly kind: 'judge' } | { readonly kind: 'verdict'; readonly heard: Heard }
-  | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited } | { readonly kind: 'street' | 'support'; readonly id: ConsortId } | { readonly kind: 'met'; readonly was: Met } | { readonly kind: 'samahan' | 'samahan-banner' | 'samahan-leaving' | 'giant-prep' } | { readonly kind: 'samahan-member'; readonly tag: string } | { readonly kind: 'match'; readonly index: number } | { readonly kind: 'suitor'; readonly index: number; readonly which: string } | { readonly kind: 'wedding'; readonly index: number; readonly gift: string | null }
+  | { readonly kind: 'animals' } | { readonly kind: 'animal'; readonly id: CompanionId; readonly said: string | null } | { readonly kind: 'outfits'; readonly id: HeroId } | { readonly kind: 'mail' } | { readonly kind: 'letter'; readonly id: LetterId | 'daily' } | { readonly kind: 'council' } | { readonly kind: 'town' } | { readonly kind: 'visit'; readonly id: TownId } | { readonly kind: 'visited'; readonly was: Visited } | { readonly kind: 'street' | 'support'; readonly id: ConsortId } | { readonly kind: 'met'; readonly was: Met } | { readonly kind: 'samahan' | 'samahan-banner' | 'samahan-leaving' | 'giant-prep' } | { readonly kind: 'samahan-member'; readonly tag: string } | { readonly kind: 'match'; readonly index: number } | { readonly kind: 'suitor'; readonly index: number; readonly which: string } | { readonly kind: 'wedding'; readonly index: number; readonly gift: string | null }
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
@@ -370,6 +372,20 @@ export class App {
         if (this.did(r, r.ok ? `${gearName(r.item)} is ready` : undefined) && r.ok) this.open({ kind: 'item', item: r.item.id });
         break;
       }
+      case 'animals': this.open({ kind: 'animals' }); break;
+      case 'animal': this.open({ kind: 'animal', id: a as CompanionId, said: null }); break;
+      case 'animal-come': if (this.did(this.game.welcomeAnimal(a as CompanionId))) { celebrate(this.root, 'flower', ANIMAL[a as CompanionId].name, 'A new friend'); hearts(this.root); } break;
+      case 'animal-care': {
+        const id = a as CompanionId;
+        const r = this.game.care(id, b === 'fed' ? 'fed' : 'played');
+        if (!this.did(r) || !r.ok) break;
+        const lines = b === 'fed' ? ANIMAL[id].ate : ANIMAL[id].played;
+        this.layers[this.layers.length - 1] = { kind: 'animal', id, said: lines[this.game.document.sweep.dayIndex % lines.length] ?? null };
+        hearts(this.root);
+        if (r.rose) celebrate(this.root, 'flower', r.level === this.game.rules.companions.grown ? `${ANIMAL[id].name} is grown up` : `Level ${r.level}`, ANIMAL[id].name);
+        break;
+      }
+      case 'animal-walk': this.did(this.game.walkBeside(a as CompanionId, b === '' ? null : b as HeroId), b === '' ? `${ANIMAL[a as CompanionId].name} stays home` : `${ANIMAL[a as CompanionId].name} walks beside ${HERO[b as HeroId]}`); break;
       case 'outfits': this.open({ kind: 'outfits', id: a as HeroId }); break;
       case 'outfit': {
         const first = this.game.document.outfits[a as HeroId] === undefined;
@@ -1001,7 +1017,7 @@ export class App {
     const screen = [...this.layers].reverse().find((l) => SCREENS.includes(l.kind))?.kind;
     const top = this.top();
     let body: string;
-    if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed);
+    if (screen === 'battle' && this.report) body = battleScreen(this.report, this.frames[this.frame]!, this.speed, this.report.border ? null : v.heroes.find((h) => h.id === this.report?.leader)?.companion ?? null);
     else if (screen === 'results' && this.report?.giant) body = giantResultScreen(this.report);
     else if (screen === 'results' && this.duel) body = arenaResultScreen(this.duel);
     else if (screen === 'results' && this.report?.border) body = borderResultScreen(this.report, v);
@@ -1073,6 +1089,8 @@ export class App {
     else if (top?.kind === 'dates') sheet = datesSheet(v, top.id);
     else if (top?.kind === 'date') sheet = dateSheet(v, top.id, top.place, top.evening);
     else if (top?.kind === 'gifts') sheet = giftsSheet(v, top.id);
+    else if (top?.kind === 'animals') sheet = animalsSheet(v);
+    else if (top?.kind === 'animal') sheet = animalSheet(v, top.id, top.said);
     else if (top?.kind === 'outfits') sheet = outfitSheet(v, top.id);
     else if (top?.kind === 'mail') sheet = mailSheet(v, this.arena);
     else if (top?.kind === 'letter') sheet = letterSheet(v, top.id);

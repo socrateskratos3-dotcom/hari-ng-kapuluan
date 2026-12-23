@@ -1,3 +1,4 @@
+import { ANIMAL } from '../animal-text';
 import type { KingdomView } from '../../application';
 import { gearArt, painting, stewardArt } from '../art';
 import { bar, button } from '../components/parts';
@@ -32,6 +33,8 @@ export function waiting(v: KingdomView): Task[] {
     if (f.envoy?.secondsLeft === 0) add('boat', FOLK[f.id].name, `${HERO[f.envoy.hero]} is back with news`, `folk:${f.id}`);
     else if (f.request && !f.request.refusal) add('sash', FOLK[f.id].name, 'They ask for your help', `folk:${f.id}`);
   }
+  const animal = v.companions.find((a) => a.canCome);
+  if (animal) add('flower', 'Someone at the gate', 'A small visitor is waiting for you', `animal:${animal.id}`);
   if (v.moment?.waitSeconds === 0) add('flower', CONSORT[v.moment.her].name, 'A family moment waits for you', 'moment');
   if (v.festival.open && v.festival.earned >= v.festival.decreeAt && !v.festival.decree) add('palay', 'Pista ng Ani', 'Your harvest decree is ready', 'pista');
   return out;
@@ -50,6 +53,8 @@ export function ideas(v: KingdomView): Task[] {
   if (v.visits.open && v.visits.left > 0) add('house', 'Walk through town', `${count(v.visits.left, 'person has', 'people have')} time for you`, 'people-out');
   const troops = sum(v.army.available) + sum(v.army.wounded);
   if (!v.army.training && troops < v.army.cap && v.buildings.some((b) => b.id === 'sanayan' && b.level > 0)) add('army', 'Train troops', `Room for ${num(v.army.cap - troops)} more`, 'army');
+  const hungry = v.companions.find((a) => a.here && (a.meal.refusal === null || a.play === null));
+  if (hungry) add('flower', ANIMAL[hungry.id].name, hungry.meal.refusal === null ? 'Would like something to eat' : 'Would like to play', `animal:${hungry.id}`);
   if (inv.panawagan > 0) add('horn', 'Call heroes', `You have ${count(inv.panawagan, 'Panawagan Token')}`, 'summons');
   const mine = v.heroes.filter((h) => h.joined);
   const star = mine.find((h) => h.starCost !== null && v.summon.fragments >= h.starCost);

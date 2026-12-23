@@ -21,6 +21,7 @@ export * from './game/visits';
 export * from './game/mail';
 export * from './game/weapon';
 export * from './game/outfit';
+export * from './game/companion';
 export * from './game/challenge';
 export * from './game/heir-deeds';
 export * from './game/heir-title';

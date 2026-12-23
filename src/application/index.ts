@@ -14,6 +14,7 @@ export type { ConsortId, Scene } from '../content/court/consorts';
 export type { ChallengeMode, Condition } from '../content/game/challenges';
 export type { AniGoodId } from '../content/game/festival';
 export type { DateId, GiftId, Taste } from '../content/court/family';
+export type { CompanionId } from '../content/game/companions';
 export type { OutfitNeed } from '../content/heroes/outfits';
 export type { LetterId, Writer } from '../content/court/mail';
 export type { TownId } from '../content/court/visits';

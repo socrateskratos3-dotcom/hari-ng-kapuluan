@@ -1,3 +1,4 @@
+import type { CompanionId } from '../application';
 import keyArt from './assets/art/key.webp';
 import tuklaw from './assets/art/tuklaw.webp';
 import delta from './assets/art/delta.webp';
@@ -106,6 +107,7 @@ import buwaya from './assets/art/buwaya.webp';
 import pugita from './assets/art/pugita.webp';
 import baboy from './assets/art/baboy.webp';
 import hallArt from './assets/art/hall.webp';
+import animalsPlace from './assets/art/p-animals.webp';
 import samahanPlace from './assets/art/p-samahan.webp';
 import guest1 from './assets/art/guest1.webp';
 import guest2 from './assets/art/guest2.webp';
@@ -135,6 +137,11 @@ import lamang from './assets/art/lamang.webp';
 import humadapnon from './assets/art/humadapnon.webp';
 import labaw from './assets/art/labaw.webp';
 import bernardo from './assets/art/bernardo.webp';
+import tiyaga from './assets/art/tiyaga.webp';
+import tiyagaYoung from './assets/art/tiyaga-young.webp';
+import tilaok from './assets/art/tilaok.webp';
+import tilaokYoung from './assets/art/tilaok-young.webp';
+import mulat from './assets/art/mulat.webp';
 import heir1 from './assets/art/heir1.webp';
 import heir2 from './assets/art/heir2.webp';
 import heir3 from './assets/art/heir3.webp';
@@ -144,6 +151,9 @@ import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
 export const ART = { bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+/** The king's animals. Where the young one is not painted yet, the grown one is shown. */
+export const ANIMAL_ART = { tiyaga, tiyagaYoung, tilaok, tilaokYoung, mulat, mulatYoung: mulat } as const;
+export const animalPicture = (id: CompanionId, grown: boolean): string => ANIMAL_ART[grown ? id : (`${id}Young` as const)];
 /** Each woman's own room in the palace. */
 export const ROOM_ART = { hiyas: roomHiyas, ligaya: roomLigaya, mayumi: roomMayumi, sinag: roomSinag, himig: roomHimig, sidlak: roomSidlak } as const;
 /** Places for an evening out. */
@@ -183,7 +193,7 @@ const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = 
 };
 /** Levels 1 to 3, 4 to 6, and 7 up. Looks only. */
 export const buildingArt = (id: GameBuildingId, level: number): string => BUILDING_ART[id][level >= 7 ? 2 : level >= 4 ? 1 : 0];
-export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace, samahan: samahanPlace } as const;
+export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace, samahan: samahanPlace, animals: animalsPlace } as const;
 
 /** One face from a painted sheet of `cols` x `rows` portraits. Decorative: the name is always written beside it. */
 const face = (sheet: string, cols: number, rows: number, col: number, row: number, cls: string): string =>

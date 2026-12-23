@@ -4,6 +4,7 @@ import type { GameRules } from '../../content/game/types';
 import type { ActiveSetup, CommandSetup, PassiveSetup, SquadSetup } from '../battle/types';
 import { TROOP_TYPES } from '../battle/troops';
 import { skillEffect } from '../battle/skills';
+import { companionAttribute } from './companion';
 import { gearBonus } from './gear';
 import { heroLevel } from './hero-level';
 import { supportFor } from './household';
@@ -26,7 +27,7 @@ export function commanderFor(rules: GameRules, s: GameState, id: HeroId): Comman
   const worn = gearBonus(rules, s, id);
   const at = (k: keyof Attributes): number => {
     const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;
-    return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1)) * (1 + supportFor(rules, s, id, k)) + (worn[k] + weaponAttribute(rules, s, id, k)) * armas;
+    return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1)) * (1 + supportFor(rules, s, id, k)) + (worn[k] + weaponAttribute(rules, s, id, k)) * armas + companionAttribute(rules, s, id, k);
   };
   const skill = r.active[heroClass];
   return {

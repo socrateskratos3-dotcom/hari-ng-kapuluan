@@ -1,4 +1,4 @@
-import type { ActiveSkillId, BattleReport, StrikeKind, TroopCounts, TroopType } from '../../application';
+import type { ActiveSkillId, BattleReport, KingdomView, StrikeKind, TroopCounts, TroopType } from '../../application';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, icon, plain, troopArt } from '../components/parts';
 import { ART, fieldArt, outfitOf, painting } from '../art';
@@ -64,7 +64,7 @@ const ACROSS = 2;
 const SQUAD = DEEP * ACROSS;
 const FALL_ORDER = Array.from({ length: SQUAD }, (_, i) => i).sort((a, b) => (b % DEEP) - (a % DEEP) || a - b);
 
-export function battleScreen(r: BattleReport, frame: Frame, speed: number): string {
+export function battleScreen(r: BattleReport, frame: Frame, speed: number, pet: KingdomView['heroes'][number]['companion'] = null): string {
   const boss = r.rival ? { name: plain(r.rival.name), role: HERO[r.rival.leader], art: r.rival.leader } : bossOf(r);
   const start = { player: r.result.player.startTroops, enemy: r.result.enemy.startTroops };
   const group = (s: Side, t: TroopType): string => {
@@ -82,7 +82,7 @@ export function battleScreen(r: BattleReport, frame: Frame, speed: number): stri
   const mood = (s: Side): string => (frame.round === 0 && !frame.winner ? ' march' : frame.winner ? (frame.winner === s ? ' cheer' : ' flee')
     : frame.hit === s ? ' hit' : frame.hit ? ' strike' : '');
   const side = (s: Side): string => `<div class="side ${s}${mood(s)}${frame.cast ? ` cast ${frame.cast} ${s === frame.by ? 'caster' : 'target'}` : ''}">${TROOP_TYPES.map((t) => group(s, t)).join('')}${frame.hit === s && frame.lost > 0 ? `<strong class="loss">−${num(frame.lost)}</strong>` : ''}</div>`;
-  if (frame.meet && boss) return `<div class="battle meet" style="--spd:${speed}">${live(`versus|${outfitOf(captainOf(r).art)}|${boss.art}`, fieldArt, 'duel', `${captainOf(r).name} faces ${boss.name}`)}
+  if (frame.meet && boss) return `<div class="battle meet" style="--spd:${speed}">${live(`versus|${outfitOf(captainOf(r).art)}|${boss.art}${pet ? `|${pet.id}${pet.grown ? '' : 'Young'}` : ''}`, fieldArt, 'duel', `${captainOf(r).name} faces ${boss.name}`)}
     <div class="foe-name"><small>${r.rival ? 'Rival ruler' : boss.role}</small><b>${boss.name}</b></div><strong class="versus" aria-hidden="true">VS</strong><div class="own-name"><b>${captainOf(r).name}</b><small>Dalisay</small></div>
     <p class="line" role="status">${frame.line}</p><div class="ctl">${button('Fight now', 'onward', { kind: 'primary' })}${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
   return `<div class="battle" style="--spd:${speed}"><div class="vs"><div><b class="lead">${painting(captainOf(r).art)}<span>Dalisay<small>${captainOf(r).name}</small></span></b>${bar(frame.hp.player, 'Your strength')}<small>${num(troopTotal(frame.troops.player))} troops</small></div>

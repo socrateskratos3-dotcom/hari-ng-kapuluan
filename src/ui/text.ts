@@ -167,6 +167,7 @@ export function refusalText(r: Refusal): string {
     case 'FESTIVAL_CLOSED': return 'The harvest festival is over for now.';
     case 'SOLD_OUT': return 'You have taken all of these.';
     case 'NOT_ENOUGH_MARKS': return 'You do not have enough Ani Marks.';
+    case 'CARED_TODAY': return 'Not again today. Tomorrow is another day.';
     case 'NOT_READY': return 'That is not ready to claim.';
     case 'MAX_STAR': return 'This hero already has every star.';
     case 'NOT_ENOUGH_FRAGMENTS': return 'You do not have enough Alaala Fragments.';

@@ -11,6 +11,7 @@ import { NEW_LOGIN, NEW_WEEK, type LoginState, type WeekState } from './week';
 import type { ItemId } from '../../content/game/missions';
 import { NEW_MAIL, type MailState } from './mail';
 import type { Outfits } from './outfit';
+import type { Companions } from './companion';
 import { noWeapons, type Weapons } from './weapon';
 import { newVisits, type VisitState } from './visits';
 import { FIRST_SKILLS } from './hero-skill';
@@ -73,6 +74,8 @@ export interface GameState {
   readonly mail: MailState;
   readonly weapons: Weapons;
   readonly outfits: Outfits;
+  /** Missing until the first animal comes. */
+  readonly companions?: Companions;
   readonly challenge: ChallengeState;
   readonly festival: FestivalState;
   readonly banner: BannerState;
@@ -175,7 +178,7 @@ export type RefusalCode =
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'
   | 'NO_PETITION' | 'NEEDS_REPUTATION' | 'HERO_ABSENT' | 'SEATS_FULL' | 'ALREADY_POSTED' | 'COMMANDER_AWAY'
-  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HEIR_AWAY' | 'HEIR_RESTS' | 'NEEDS_TITLE' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'NOT_ENOUGH_TOKENS' | 'CHOICE_LOCKED' | 'NOT_READY' | 'NO_ITEM' | 'NO_SHIP' | 'DAILY_LIMIT' | 'NO_REQUEST' | 'NEEDS_UGNAYAN' | 'TRIAL_NOT_MET' | 'NOT_ALLIED' | 'ENVOY_SENT' | 'FESTIVAL_SOON' | 'TRADE_CLOSED' | 'TRADE_LIMIT' | 'TRADERS_AWAY' | 'STORAGE_FULL' | 'SHIPYARD_BUSY' | 'HARBOR_FULL' | 'VOYAGES_FULL' | 'NEEDS_REPAIR' | 'GEAR_FULL' | 'MAX_STAR' | 'SKILL_LOCKED' | 'MAX_SKILL' | 'NOT_ENOUGH_HUSAY' | 'NOT_ENOUGH_FRAGMENTS' | 'SQUADS_FULL';
+  | 'NOT_FREE_TO_MEET' | 'STORY_LOCKED' | 'NO_HEIR' | 'TOO_YOUNG' | 'HERO_BUSY' | 'ROLE_TAKEN' | 'HEIR_AWAY' | 'HEIR_RESTS' | 'NEEDS_TITLE' | 'HERO_AT_CAP' | 'NOT_ENOUGH_ARAL' | 'SWEEP_LOCKED' | 'NO_ATTEMPTS' | 'NOT_ENOUGH_TOKENS' | 'CHOICE_LOCKED' | 'NOT_READY' | 'CARED_TODAY' | 'NO_ITEM' | 'NO_SHIP' | 'DAILY_LIMIT' | 'NO_REQUEST' | 'NEEDS_UGNAYAN' | 'TRIAL_NOT_MET' | 'NOT_ALLIED' | 'ENVOY_SENT' | 'FESTIVAL_SOON' | 'TRADE_CLOSED' | 'TRADE_LIMIT' | 'TRADERS_AWAY' | 'STORAGE_FULL' | 'SHIPYARD_BUSY' | 'HARBOR_FULL' | 'VOYAGES_FULL' | 'NEEDS_REPAIR' | 'GEAR_FULL' | 'MAX_STAR' | 'SKILL_LOCKED' | 'MAX_SKILL' | 'NOT_ENOUGH_HUSAY' | 'NOT_ENOUGH_FRAGMENTS' | 'SQUADS_FULL';
 export interface Refusal {
   readonly ok: false;
   readonly code: RefusalCode;

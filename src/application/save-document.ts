@@ -11,7 +11,7 @@ import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import { squadPlaces, weeklyProgress,
-  APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, supporterOf, isSpouse, isGiants, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
+  APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, supporterOf, isSpouse, isCompanions, isGiants, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
@@ -233,6 +233,7 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
       festival.marks + Object.entries(festival.bought).reduce((n, [k, v]) => n + rules.festival.shop[k as AniGoodId].price * (v as number), 0) !== festival.earned) return fail('festival');
   if (!isRec(banner) || !flag(banner.owned) || !flag(banner.hung) || (banner.hung && !banner.owned)) return fail('banner');
   if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail('stageStars');
+  if (g.companions !== undefined && !isCompanions(rules, g, g.companions)) return fail('companions');
   if (g.giants !== undefined && !isGiants(rules, g.giants)) return fail('giants');
   if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail('heirs');
   for (const h of heirs) {

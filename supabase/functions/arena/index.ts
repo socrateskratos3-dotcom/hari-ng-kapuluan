@@ -992,6 +992,33 @@ var MAIL_RULES = {
 		islands: from("masinop", { stage: 20 }, { panawagan: 2 })
 	}
 };
+// src/content/game/companions.ts
+/** PROVISIONAL - NOT CANON: every number. */
+var COMPANION_RULES = {
+	all: {
+		tiyaga: {
+			joinsKL: 2,
+			attribute: "tatag"
+		},
+		tilaok: {
+			joinsKL: 4,
+			attribute: "lakas"
+		},
+		mulat: {
+			joinsKL: 6,
+			attribute: "talino"
+		}
+	},
+	meal: { palay: 30 },
+	growth: {
+		meal: 2,
+		play: 1
+	},
+	step: 3,
+	max: 10,
+	grown: 5,
+	bonus: 2
+};
 // src/content/heroes/outfits.ts
 /** PROVISIONAL - NOT CANON: who has a second outfit, and how it is earned. It changes the picture only, never strength. */
 var OUTFIT_RULES = {
@@ -3293,6 +3320,7 @@ var GAME_RULES = {
 	mail: MAIL_RULES,
 	weapons: WEAPON_RULES,
 	outfits: OUTFIT_RULES,
+	companions: COMPANION_RULES,
 	heirs: HEIR_RULES,
 	deeds: HEIR_DEEDS,
 	marriage: MARRIAGE_RULES,
@@ -4080,6 +4108,27 @@ var roleWorth = (rules, h, role, now) => {
 	return Math.min(r.roleMax, Math.max(0, r.rolePerPoint * (aptitude(rules, h, r.roles[role], now) - r.roleBase)));
 };
 var roleBonus = (rules, s, role, now) => s.heirs.reduce((sum, h) => h.role === role ? sum + roleWorth(rules, h, role, now) : sum, 0);
+// src/core/game/companion.ts
+/** All growth needed to reach a level. */
+var growthAt = (rules, level) => rules.companions.step * level * (level - 1) / 2;
+var mostGrowth = (rules) => growthAt(rules, rules.companions.max);
+function companionLevel(rules, growth) {
+	let level = 1;
+	while (level < rules.companions.max && growth >= growthAt(rules, level + 1)) level += 1;
+	return level;
+}
+var companionOf = (s, hero) => Object.entries(s.companions ?? {}).find(([, c]) => c.hero === hero)?.[0] ?? null;
+/** What the animal at the hero's side adds to one attribute. */
+function companionAttribute(rules, s, hero, k) {
+	const id = companionOf(s, hero);
+	return id && rules.companions.all[id].attribute === k ? companionLevel(rules, s.companions[id].growth) * rules.companions.bonus : 0;
+}
+var day = (x) => x === null || Number.isSafeInteger(x);
+function isCompanions(rules, s, x) {
+	if (typeof x !== "object" || x === null || Array.isArray(x)) return false;
+	const heroes = Object.values(x).map((c) => c?.hero).filter((h) => h != null);
+	return new Set(heroes).size === heroes.length && Object.entries(x).every(([id, c]) => Object.hasOwn(rules.companions.all, id) && kingdomLevel(s) >= rules.companions.all[id].joinsKL && typeof c === "object" && c !== null && Number.isSafeInteger(c.growth) && c.growth >= 0 && c.growth <= mostGrowth(rules) && day(c.fed) && day(c.played) && (c.hero === null || typeof c.hero === "string" && Object.hasOwn(rules.heroes.roster, c.hero) && heroJoined(rules.heroes, s, c.hero)));
+}
 // src/core/game/week.ts
 var NEW_WEEK = {
 	wins: 0,
@@ -4156,7 +4205,7 @@ function commanderFor(rules, s, id) {
 	const worn = gearBonus(rules, s, id);
 	const at = (k) => {
 		const [base, growth] = r.primary[heroClass].includes(k) ? primary : secondary;
-		return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1)) * (1 + supportFor(rules, s, id, k)) + (worn[k] + weaponAttribute(rules, s, id, k)) * armas;
+		return (base + growth * (level - 1)) * (1 + rules.heroStars.bonus * (s.heroStars[id] - 1)) * (1 + supportFor(rules, s, id, k)) + (worn[k] + weaponAttribute(rules, s, id, k)) * armas + companionAttribute(rules, s, id, k);
 	};
 	const skill = r.active[heroClass];
 	return {
@@ -4839,6 +4888,7 @@ function parseGame(raw, rules, economy, fail) {
 	if (!isRec(festival) || festival.week !== null && !Number.isSafeInteger(festival.week) || !isCount(festival.marks) || !isCount(festival.earned) || !Number.isSafeInteger(festival.day) || typeof festival.grain !== "number" || !Number.isFinite(festival.grain) || festival.grain < 0 || !flag(festival.decree) || festival.decree && festival.earned < rules.festival.decreeAt || !isRec(festival.bought) || !Object.entries(festival.bought).every(([k, n]) => Object.hasOwn(rules.festival.shop, k) && isCount(n) && n <= rules.festival.shop[k].limit) || festival.marks + Object.entries(festival.bought).reduce((n, [k, v]) => n + rules.festival.shop[k].price * v, 0) !== festival.earned) return fail("festival");
 	if (!isRec(banner) || !flag(banner.owned) || !flag(banner.hung) || banner.hung && !banner.owned) return fail("banner");
 	if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail("stageStars");
+	if (g.companions !== void 0 && !isCompanions(rules, g, g.companions)) return fail("companions");
 	if (g.giants !== void 0 && !isGiants(rules, g.giants)) return fail("giants");
 	if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail("heirs");
 	for (const h of heirs) {

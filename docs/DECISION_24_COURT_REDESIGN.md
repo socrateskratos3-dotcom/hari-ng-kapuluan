@@ -286,6 +286,9 @@ The user asked for "more women to meet", "her skills and hero", and "rooms and t
 ### Six more outfits (no new save version)
 `PROVISIONAL — NOT CANON`. Alon (level 15), Aliguyon (5 friends in town), Tambuli (weapon level 4), Princess Urduja (campaign Stage 20), Sultan Kudarat (6 hard stages) and Prince Bantugan (3 stars) have a second painted outfit, under the same rules as the first six: earned by playing, never sold, no strength. The paintings of historical and epic figures need the same cultural review.
 
+### Animal companions (no new save version)
+`PROVISIONAL — NOT CANON` (names, tales and every number). Tiyaga the carabao (Kingdom Level 2, Tatag), Tilaok the wild rooster (Level 4, Lakas) and Mulat the tarsier (Level 6, Talino) come to the king on their own and live without cages or ropes. One meal (30 Palay x level) and one game a day; ten levels in at least 45 days; grown up from level 5. An animal walks beside one hero and adds 2 x its level to one attribute, and stands beside the leader before a boss battle. Animals never fight, are never hurt, sold or won in a draw; the rooster is never used for cockfights. The save keeps an optional `companions`, so older saves stay valid. More animals (sea turtle, pilandok, Philippine eagle), a baby tarsier picture and a garden building are planned.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).
