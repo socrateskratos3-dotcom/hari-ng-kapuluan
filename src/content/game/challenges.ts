@@ -47,7 +47,7 @@ export interface ChallengeRules {
 export const CHALLENGE_RULES: ChallengeRules = {
   fewShare: 0.7, swiftRounds: 5,
   hard: {
-    conditions: ['few', 'guard', 'alone', 'rage', 'swift', 'guard', 'few', 'rage', 'alone', 'swift', 'rage', 'alone', 'guard', 'few', 'swift', 'guard', 'alone', 'rage', 'few', 'swift'],
+    conditions: ['few', 'guard', 'alone', 'rage', 'swift', 'guard', 'few', 'rage', 'alone', 'swift', 'rage', 'alone', 'guard', 'few', 'swift', 'guard', 'alone', 'rage', 'few', 'swift', 'guard', 'few', 'alone', 'swift', 'rage'],
     strength: 1.25, troops: 1.15, resources: 2, heroXp: 2, items: { husay: 2, aralMedium: 1, panawagan: 1, bituin: 2 }, bossItems: { husay: 5, aralLarge: 1, panawagan: 5, bituin: 5 },
   },
   tower: {

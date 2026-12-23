@@ -6,7 +6,7 @@ import { live } from '../live/live';
 import { painting, towerArt } from '../art';
 import { button, costRow, note, stars } from '../components/parts';
 import { clock, BOSS, FRM, bossOf, chapterOf, foeOf, num, rewardText, shadowOf } from '../text';
-import { allySection, chiefSection, foeSection, lossesPanel, march, notReady, outlookNote } from './screens';
+import { allySection, chiefSection, foeSection, weatherPanel, lossesPanel, march, notReady, outlookNote } from './screens';
 import { showcase } from './showcase';
 
 /** PROVISIONAL - NOT CANON: names, rules and words of these battles. */
@@ -56,7 +56,7 @@ export function trialPrepSheet(v: KingdomView, mode: ChallengeMode, n: number, a
   const rule = p.condition ? `<section class="panel term">${gameIcon('swords', 44)}<div><b class="gold">${RULE[p.condition][0]}</b><p>${RULE[p.condition][1](p.cap, p.swiftRounds)}</p></div></section>` : '';
   const reward = `<section class="panel">${best > 0 ? `<div class="row"><span>Best result</span>${stars(best)}</div>` : ''}${p.prize ? `<b>${best > 0 ? 'Repeat win' : 'If you win'}</b>${prizeText(p.prize)}${best > 0 ? `<p class="sub">Repeat rewards: ${v.repeat.left} left.</p>` : ''}` : '<p class="sub">No repeat rewards left, but stars still count.</p>'}</section>`;
   const go = notReady(v, p.refusal, m.leader) ?? button('Battle!', 'challenge-go', { kind: 'primary', wide: true, off: p.refusal !== null });
-  return [TITLE[mode](n), `${rule}${who ? chiefSection(who, p.enemy.boss) : ''}${foeSection(foe, p, `<div class="row"><span>Formation</span><b>${FRM[p.formation][0]}</b></div>`)}
+  return [TITLE[mode](n), `${rule}${who ? chiefSection(who, p.enemy.boss) : ''}${foeSection(foe, p, `<div class="row"><span>Formation</span><b>${FRM[p.formation][0]}</b></div>`)}${mode === 'hard' || mode === 'rematch' ? weatherPanel(v, n) : ''}
     ${m.leaders}${p.condition === 'alone' ? '' : m.team}${m.rows}${p.condition === 'alone' ? '' : allySection(v, ally)}${m.hurt}${m.forms}${reward}
     <div class="stick">${outlookNote(p, troopTotal(v.army.available))}${go}</div>`];
 }

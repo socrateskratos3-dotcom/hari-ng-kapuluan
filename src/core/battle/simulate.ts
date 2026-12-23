@@ -1,4 +1,4 @@
-import type { BattleRules, CommandSkillDef, TroopCounts, TroopType } from '../../content/battle/types';
+import type { BattleRules, CommandSkillDef, StageDef, TroopCounts, TroopType } from '../../content/battle/types';
 import { TROOP_TYPES } from './troops';
 import { BATTLE_SCHEMA_VERSION } from './types';
 import type { BattleEvent, ResolverInput, BattleResult, EndReason, Side, SideResult, SideSetup, SideSnapshot } from './types';
@@ -90,7 +90,7 @@ const total = (n: Counts): number => n.bantay + n.talim + n.mamamana + n.sagwan;
 
 /** One side's damage against the other for the current round (before the roll). Returns raw pre-roll damage. */
 function baseDamage(
-  rules: BattleRules, atk: SideSetup, atkN: Counts, atkFx: Active, def: SideSetup, defN: Counts, defFx: Active,
+  rules: BattleRules, atk: SideSetup, atkN: Counts, atkFx: Active, def: SideSetup, defN: Counts, defFx: Active, weather: StageDef['weather'],
 ): number {
   const defTotal = total(defN);
   if (defTotal === 0) return 0;
@@ -102,7 +102,7 @@ function baseDamage(
     if (atkN[g] === 0) continue;
     const st = rules.troopStats[g];
     const mod = commanderAttack(rules, atk, g) * form * lead * (1 + passiveSum(rules, atk, g, 'atk')) * (1 + atkFx.atkBuff) * (1 + atkFx.charge[g]) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
-    const raw = atkN[g] * st.atk * (atk.quality?.[g] ?? 1) * atk.strength * mod;
+    const raw = atkN[g] * st.atk * (atk.quality?.[g] ?? 1) * atk.strength * (weather?.[g] ?? 1) * mod;
     let adv = 0;
     for (const h of TROOP_TYPES) adv += (defN[h] / defTotal) * matchup(rules, g, h);
     sum += raw * adv;
@@ -157,6 +157,7 @@ export function starsFor(rules: BattleRules, won: boolean, hpPct: number, rounds
  * and by specialized/symmetric tests). Pure and deterministic: same (rules, input, seed) → identical result and event log.
  */
 export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: number): BattleResult {
+  const weather = rules.stages.find((d) => d.stage === input.stage)?.weather;
   const prng = createPrng(seed);
   const sides: Record<Side, SideSetup> = { player: input.player, enemy: input.enemy };
   const n: Record<Side, Counts> = { player: copy(input.player.troops), enemy: copy(input.enemy.troops) };
@@ -210,8 +211,8 @@ export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: nu
       f.defDebuff = Math.min(rules.squads.strikeMax, f.defDebuff);
     }
     // atkDebuff/defDebuff stored on the inflicting side; baseDamage reads them from the defender's perspective.
-    const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy) * pRoll * opening('player', round);
-    const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player) * eRoll * opening('enemy', round);
+    const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy, weather) * pRoll * opening('player', round);
+    const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player, weather) * eRoll * opening('enemy', round);
     // simultaneous: both computed from start-of-round state
     const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP, fx.enemy.guard);
     const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE, fx.player.guard);

@@ -14,7 +14,7 @@ describe('Chapter 3', () => {
     expect(fightStage(G, at(10, 4), order, T0)).toEqual({ ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: 5 });
     expect(fightStage(G, at(10, 5), order, T0).ok).toBe(true);
     expect(fightStage(G, at(9, 5), order, T0)).toMatchObject({ code: 'STAGE_LOCKED' });
-    expect(kingdomView(G, at(10, 4)).stages[10]).toEqual({ stage: 11, chapter: 3, stars: 0, unlocked: false, needsKL: 5 });
+    expect(kingdomView(G, at(10, 4)).stages[10]).toEqual({ stage: 11, chapter: 3, weather: null, stars: 0, unlocked: false, needsKL: 5 });
     expect(firstClearReward(G, 15)).toMatchObject({ panawagan: 10, resources: { palay: 435, kahoy: 435, ginto: 530 }, aralSmall: 7 });
   });
   it('is added to older saves, not yet won, with no choice made', () => {

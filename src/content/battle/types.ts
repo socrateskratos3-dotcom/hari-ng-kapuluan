@@ -51,6 +51,8 @@ export interface StageDef {
   readonly mix: TroopCounts;
   /** A boss stage: the one Active skill its commander uses (SYS §18). */
   readonly boss?: { readonly skill: ActiveSkillId; readonly level: number; readonly rarityScale: number };
+  /** The storm on this battlefield: how hard these troops hit, on both sides, as a multiple. */
+  readonly weather?: Partial<TroopCounts>;
 }
 
 /** PROVISIONAL — NOT CANON. Implementation assumptions where the specification is incomplete. */

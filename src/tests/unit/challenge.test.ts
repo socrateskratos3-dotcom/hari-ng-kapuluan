@@ -23,7 +23,7 @@ describe('hard mode', () => {
     expect(hardOpen(G, strong(5), 2)).toBe(false);
     expect(hardOpen(G, strong(5, { hard: won(1) }), 2)).toBe(true);
     expect(hardOpen(G, strong(5, { hard: won(1, 1, 1, 1, 1) }), 6)).toBe(false);
-    expect(hardOpen(G, strong(20), 21)).toBe(false);
+    expect(hardOpen(G, strong(20), 26)).toBe(false);
   });
   it('has a rule and a stronger enemy for every stage', () => {
     expect(G.challenges.hard.conditions).toHaveLength(G.battle.stages.length);
@@ -74,7 +74,7 @@ describe('the endless watchtower', () => {
       expect(a.active !== undefined).toBe(n % 5 === 0);
     }
     const at = (n: number) => must(fightChallenge(G, strong(5, { floor: n - 1 }), weak('tower', n), T0)).report.challenge?.boss;
-    expect([5, 10, 15, 20, 25, 26].map(at)).toEqual([5, 10, 15, 20, 5, null]);
+    expect([5, 10, 15, 20, 25, 26].map(at)).toEqual([5, 10, 15, 20, 25, null]);
   });
 });
 
@@ -84,7 +84,7 @@ describe('rematches', () => {
     expect(code(checkChallenge(G, d, order('rematch', 10), 0))).toBe('STAGE_LOCKED');
     expect(code(checkChallenge(G, d, order('rematch', 4), 0))).toBe('STAGE_LOCKED');
     const r = must(fightChallenge(G, d, order('rematch', 5, 140), T0));
-    expect(r.state.challenge).toMatchObject({ power: [1, 0, 0, 0], beaten: [true, false, false, false], tries: 5 });
+    expect(r.state.challenge).toMatchObject({ power: [1, 0, 0, 0, 0], beaten: [true, false, false, false, false], tries: 5 });
     expect(r.state.inventory).toMatchObject({ husay: 3, aralLarge: 1 });
     expect(code(checkChallenge(G, r.state, order('rematch', 5), 0))).toBe('BEATEN_THIS_WEEK');
     expect(challengeEnemy(G, r.state, 'rematch', 5).strength).toBeGreaterThan(challengeEnemy(G, d, 'rematch', 5).strength);
@@ -97,7 +97,7 @@ describe('rematches', () => {
 
 it('the view shows what is open, and older saves gain everything unopened', () => {
   const v = kingdomView(G, strong(5)).challenges;
-  expect([v.hard[0]?.open, v.tower.open, v.tower.ahead.length, v.rematches.map((b) => b.open)]).toEqual([true, true, 5, [true, false, false, false]]);
+  expect([v.hard[0]?.open, v.tower.open, v.tower.ahead.length, v.rematches.map((b) => b.open)]).toEqual([true, true, 5, [true, false, false, false, false]]);
   const { challenge, festival, banner, ...old } = strong(5);
   const up = parseSaveDocument(upgrade(old, 25), G);
   expect([up.challenge, up.festival, up.banner]).toEqual([challenge, festival, banner]);
@@ -105,5 +105,5 @@ it('the view shows what is open, and older saves gain everything unopened', () =
 
 it('refuses saves that skip the rules', () => {
   const bad = (d: SaveDocument) => expect(() => parseSaveDocument(d, G)).toThrow();
-  bad(strong(4, { floor: 1 })); bad(strong(5, { tries: 6 })); bad(strong(5, { hard: won(0, 3) })); bad(strong(5, { power: [0, 1, 0, 0] })); bad(strong(5, { beaten: [true, false, false, false] })); bad(strong(5, { floor: 201 }));
+  bad(strong(4, { floor: 1 })); bad(strong(5, { tries: 6 })); bad(strong(5, { hard: won(0, 3) })); bad(strong(5, { power: [0, 1, 0, 0, 0] })); bad(strong(5, { beaten: [true, false, false, false, false] })); bad(strong(5, { floor: 201 }));
 });

@@ -1,7 +1,7 @@
 import { isleByBattle, isleChief } from './isle-text';
 import type { GiantId } from '../application';
 import { GIANT } from './samahan-text';
-import type { BattleReport, FactionId, Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopType, StrikeKind } from '../application';
+import type { BattleReport, FactionId, Granted, ItemId, ActiveSkillId, CommandSkillId, PassiveSkillId, Aptitude, Attributes, GearSlot, HeirRole, HeirStage, HeroClass, HeroId, PostBonus, Cost, EffectName, FormationId, GameBuildingId, Notice, Refusal, ResourceId, TroopCounts, TroopType, StrikeKind } from '../application';
 
 /** Bible §6: invented peoples, each inspired by a real culture group. */
 export const FOLK: Record<FactionId, { readonly name: string; readonly short: string; readonly about: string; readonly roots: string }> = {
@@ -213,7 +213,7 @@ export function noticeText(n: Notice): string {
 }
 
 /** Boss commanders by stage. Bible §19 names only the role; PROVISIONAL - NOT CANON: their names and words. */
-export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
+export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
   5: {
     art: 'baha', name: 'Baha', role: 'Flood-bandit chief',
     alt: 'Baha, a scarred man with long wet hair and a red headcloth, leaning on a carved paddle before his fort in the rain',
@@ -242,6 +242,13 @@ export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'l
     skill: 'Tuklaw calls in every debt at once. His crews strike all together.',
     beaten: 'Tuklaw unties the ring of harbor keys from his belt and weighs it in his hand, out of habit. “I kept them open once,” he says. “It never paid.” He puts the keys in your hand. Behind him, crew after crew takes down the black sails, and there is only cloth, and people who want to go home.',
   },
+  25: {
+    art: 'unos', name: 'Unos', role: 'Queen of the nineteen islands',
+    alt: 'Unos, a tall weathered woman with long gray-streaked hair and a crown of shells, in a heavy sea-green cloak, holding a steering oar on her great ship in the storm',
+    before: 'I ruled nineteen islands. I know the name of every one, and now only the fish do. Your Council drew a map of the whole sea, and there was no place on it for us. So I came with the storm, to draw my own.',
+    skill: 'Unos raises her oar, and the sea stands up with it. Your guard is swept back.',
+    beaten: 'Unos takes off her crown and looks for somewhere dry to put it down. There is nowhere, so you hold it for her. “Nineteen,” she says. “Say that you will remember that it was nineteen.” The rain stops. On the rafts behind her, thousands of people stand up to see where they are.',
+  },
 };
 /** The same skills when a boss uses them. */
 export const BOSS_SKILL: Record<ActiveSkillId, (pct: number) => string> = {
@@ -255,17 +262,24 @@ export const CHAPTER = [
   { title: 'Limang Tubig', gloss: 'the five waters', foe: 'Black-sail raiders', they: 'raiders', meet: 'The armies meet on the shore.', safe: 'the strait is open' },
   { title: 'Ang Dilim', gloss: 'the eclipse year', foe: 'Coalition crews', they: 'crews', meet: 'The armies meet under a dark sun.', safe: 'there is rice in the harbors again' },
   { title: 'Hari ng Kapuluan', gloss: 'the ruler of the islands', foe: 'Black-sail crews', they: 'crews', meet: 'The armies meet at the five rivers.', safe: 'the sea belongs to everyone again' },
+  { title: 'Ang Unos', gloss: 'the great storm', foe: 'The people without a shore', they: 'storm crews', meet: 'The armies meet in the rain.', safe: 'every people has a place on the map' },
 ] as const;
 export const chapterOf = (stage: number) => CHAPTER[Math.min(CHAPTER.length, Math.ceil(stage / 5)) - 1]!;
 
+/** The weather of Chapter 5, by stage. PROVISIONAL - NOT CANON. */
+export const WEATHER: Readonly<Record<number, string>> = { 21: 'Strong wind', 22: 'High waves', 23: 'Heavy rain', 24: 'The eye of the storm', 25: 'The great storm' };
+export const weatherText = (stage: number, w: Partial<TroopCounts>): string =>
+  `${(Object.entries(w) as [TroopType, number][]).map(([t, n]) => `${TRP[t][0]} hit ${Math.round(Math.abs(n - 1) * 100)}% ${n < 1 ? 'less hard' : 'harder'}`).join(', and ')}. It is the same for both sides.`;
 /** PROVISIONAL - NOT CANON: the watchtower and who waits there. */
 export const shadowOf = (name: string): string => `Shadow of ${name}`;
-export const bossOf = (r: BattleReport): { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'kintab' | 'dagundong' | 'sakim' | GiantId; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string } | undefined => {
+export const bossOf = (r: BattleReport): { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos' | 'kintab' | 'dagundong' | 'sakim' | GiantId; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string } | undefined => {
   if (r.giant) return GIANT[r.giant.id];
   if (r.challenge?.mode === 'isle') return isleChief(r.challenge.n);
   const boss = r.border ? undefined : BOSS[r.challenge ? r.challenge.boss ?? 0 : r.result.stage];
   return boss && r.challenge?.mode === 'tower' ? { ...boss, name: shadowOf(boss.name), skill: `The shadow uses ${boss.name}’s own skill.` } : boss;
 };
+/** Rain and lightning over the battles of Chapter 5. */
+export const isStorm = (r: BattleReport): boolean => !r.giant && !r.rival && !r.border && r.challenge?.mode !== 'isle' && (r.challenge?.mode === 'tower' ? r.challenge.boss === 25 : r.result.stage in WEATHER);
 export const foeOf = (r: BattleReport): { readonly foe: string; readonly they: string; readonly meet: string } =>
   (r.giant ? { foe: GIANT[r.giant.id].name, they: 'giant', meet: 'The whole samahan is watching from the shore.' } : r.challenge?.mode === 'isle' ? isleByBattle(r.challenge.n) : r.border ? { foe: 'Border raiders', they: 'raiders', meet: 'The raiders wait behind the border stones.' } : r.challenge?.mode === 'tower' ? { foe: 'Tower guards', they: 'guards', meet: `The guards of Floor ${r.challenge.n} are waiting.` } : chapterOf(r.result.stage));
 
@@ -330,6 +344,26 @@ export const STORY: Readonly<Record<number, { readonly before: string; readonly 
   20: {
     before: 'His fortress has no land under it, only ships tied to ships. “Everything I have was bought,” Tuklaw likes to say. This morning, some of it is untying itself.',
     after: 'The black sails are down. At Limang Ilog, the mats are laid out in a circle, and the peoples are waiting for you.',
+  },
+  21: {
+    before: 'The black sails are gone, and the sea should be quiet. But at noon all the birds fly inland. Behind them comes a storm, months too early. In front of the storm there are boats, more than anyone can count.',
+    after: 'They fought like people with nothing behind them. On the beach you find what they had carried up first, before any rice: clay pots of earth, each with a small tree in it.',
+  },
+  22: {
+    before: 'The wharf stands knee-deep in water, and the strangers row over it as if it were a road. An old sailor listens to their song. “The Walang-Pampang,” he says. “The people without a shore. My grandmother sang that they were coming.”',
+    after: 'You give water to a wounded rower, and she laughs. “You have wells,” she says. “Of course you have wells.” Her island had wells too, until the sea came up through them.',
+  },
+  23: {
+    before: 'Behind the reef lies a whole town of rafts, tied together, and the wind is pulling it apart. Their queen has put her best crews in front of it. She thinks that you have come for the rafts.',
+    after: 'On the rafts are grandparents, weavers, goats and a school. The ropes are giving way, one by one. Nobody there asks who won.',
+  },
+  24: {
+    before: 'At midnight the wind stops. There are stars straight above you, and a wall of cloud all around. The old sailor does not like it. “This is the eye,” he says. “We have as long as it takes to cook rice. So do they.”',
+    after: 'The last captain lays down his oar. “She promised us a shore,” he says. “She has not slept since.” Then the wind comes back, from the other side.',
+  },
+  25: {
+    before: 'In the middle of the storm is a ship, the Huling Pampang, the Last Shore. It was built from the houses of nineteen islands, and it still has their doors and windows. Somebody has left a lamp in one of them.',
+    after: 'In the morning the sea is flat and very bright. The map of the Council lies on a wet table. Everyone looks at the empty places on it, and then at you.',
   },
 };
 

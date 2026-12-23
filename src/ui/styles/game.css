@@ -356,3 +356,13 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 .unions .flag { width: 30px; }
 @media (prefers-reduced-motion: reduce) { .war-clash .flag, .token.can .paint, .war-stars.big i.on { animation: none; } }
 @media (max-width: 359px) { .pages.four { gap: 4px; } .pages.four button { font-size: 12.5px; } }
+/* Chapter 5: rain and lightning */
+.storm { --rain: repeating-linear-gradient(101deg, #0000 0 11px, #cfe4ff24 11px 12px, #0000 12px 29px), repeating-linear-gradient(98deg, #0000 0 23px, #cfe4ff30 23px 24px, #0000 24px 47px); }
+.field.storm, .battle.meet.storm, .map.storm { overflow: hidden; } .field.storm { isolation: isolate; }
+.storm::before, .storm::after { content: ''; position: absolute; inset: 0; pointer-events: none; } .map.storm::before, .map.storm::after { z-index: 1; } .field.storm::before, .field.storm::after, .meet.storm::before { z-index: 4; } .map.storm > :is(.chapter, .stage) { z-index: 2; }
+.storm::before { inset: -45% -20%; background: var(--rain), #0b1f4540; background-size: 100% 200px, 100% 260px, auto; animation: storm-rain 0.55s linear infinite; }
+.storm::after { background: linear-gradient(#dbe9ff, #9fc3ff55 60%, #0000); opacity: 0; mix-blend-mode: screen; animation: storm-flash 9s linear infinite; }
+@keyframes storm-rain { from { transform: translate(5%, -20%); } to { transform: translate(-1%, 20%); } }
+@keyframes storm-flash { 0%, 61% { opacity: 0; } 62% { opacity: 0.5; } 63.5% { opacity: 0.08; } 64.5% { opacity: 0.34; } 68%, 100% { opacity: 0; } }
+.panel.weather { border-color: #6fb4d8; background: linear-gradient(120deg, #17415c, #0f1f3f); } .panel.weather p { margin: 2px 0 0; }
+@media (prefers-reduced-motion: reduce) { .storm::before { animation: none; } .storm::after { display: none; } }

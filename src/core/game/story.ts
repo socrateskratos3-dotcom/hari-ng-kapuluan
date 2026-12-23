@@ -7,7 +7,7 @@ import { earn, type GameState, type Outcome } from './state';
 
 /** The option chosen; null = not decided. */
 export type Choices = Readonly<Record<ChoiceId, number | null>>;
-export const NO_CHOICES: Choices = { rations: null, aid: null };
+export const NO_CHOICES: Choices = { rations: null, aid: null, rafts: null, shore: null };
 
 export const choiceOpen = (rules: GameRules, s: GameState, id: ChoiceId): boolean =>
   s.choices[id] === null && (s.stageStars[rules.story[id].afterStage - 1] ?? 0) > 0;

@@ -85,6 +85,12 @@ export const BATTLE_RULES: BattleRules = {
     { stage: 18, chapter: 4, kingdomLevel: 7, enemyTroops: 758, strength: 1.85, mix: { bantay: 20, talim: 30, mamamana: 20, sagwan: 30 } },
     { stage: 19, chapter: 4, kingdomLevel: 7, enemyTroops: 834, strength: 1.9, mix: { bantay: 20, talim: 30, mamamana: 20, sagwan: 30 } },
     { stage: 20, chapter: 4, kingdomLevel: 7, enemyTroops: 917, strength: 1.95, mix: { bantay: 20, talim: 30, mamamana: 20, sagwan: 30 }, boss: { skill: 'sugod', level: 1, rarityScale: 1 } },
+    // PROVISIONAL - NOT CANON: Chapter 5. From Stage 20 on, troops grow by 4% and strength by 0.02 for each stage, less than the formula of SYS §18: no army without the best equipment could win by that one.
+    { stage: 21, chapter: 5, kingdomLevel: 9, enemyTroops: 954, strength: 1.97, mix: { bantay: 15, talim: 25, mamamana: 25, sagwan: 35 }, weather: { mamamana: 0.7 } },
+    { stage: 22, chapter: 5, kingdomLevel: 9, enemyTroops: 992, strength: 1.99, mix: { bantay: 15, talim: 25, mamamana: 25, sagwan: 35 }, weather: { sagwan: 1.25, bantay: 0.8 } },
+    { stage: 23, chapter: 5, kingdomLevel: 9, enemyTroops: 1032, strength: 2.01, mix: { bantay: 15, talim: 25, mamamana: 25, sagwan: 35 }, weather: { talim: 0.75 } },
+    { stage: 24, chapter: 5, kingdomLevel: 9, enemyTroops: 1073, strength: 2.03, mix: { bantay: 15, talim: 25, mamamana: 25, sagwan: 35 }, weather: { mamamana: 1.25 } },
+    { stage: 25, chapter: 5, kingdomLevel: 9, enemyTroops: 1116, strength: 2.05, mix: { bantay: 15, talim: 25, mamamana: 25, sagwan: 35 }, weather: { mamamana: 0.6, talim: 0.8 }, boss: { skill: 'daluyong', level: 1, rarityScale: 1 } },
   ],
   provisional: { // PROVISIONAL — NOT CANON
     prng: 'mulberry32',

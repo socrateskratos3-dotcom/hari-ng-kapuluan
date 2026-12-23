@@ -454,6 +454,87 @@ var BATTLE_RULES = {
 				level: 1,
 				rarityScale: 1
 			}
+		},
+		{
+			stage: 21,
+			chapter: 5,
+			kingdomLevel: 9,
+			enemyTroops: 954,
+			strength: 1.97,
+			mix: {
+				bantay: 15,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 35
+			},
+			weather: { mamamana: .7 }
+		},
+		{
+			stage: 22,
+			chapter: 5,
+			kingdomLevel: 9,
+			enemyTroops: 992,
+			strength: 1.99,
+			mix: {
+				bantay: 15,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 35
+			},
+			weather: {
+				sagwan: 1.25,
+				bantay: .8
+			}
+		},
+		{
+			stage: 23,
+			chapter: 5,
+			kingdomLevel: 9,
+			enemyTroops: 1032,
+			strength: 2.01,
+			mix: {
+				bantay: 15,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 35
+			},
+			weather: { talim: .75 }
+		},
+		{
+			stage: 24,
+			chapter: 5,
+			kingdomLevel: 9,
+			enemyTroops: 1073,
+			strength: 2.03,
+			mix: {
+				bantay: 15,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 35
+			},
+			weather: { mamamana: 1.25 }
+		},
+		{
+			stage: 25,
+			chapter: 5,
+			kingdomLevel: 9,
+			enemyTroops: 1116,
+			strength: 2.05,
+			mix: {
+				bantay: 15,
+				talim: 25,
+				mamamana: 25,
+				sagwan: 35
+			},
+			weather: {
+				mamamana: .6,
+				talim: .8
+			},
+			boss: {
+				skill: "daluyong",
+				level: 1,
+				rarityScale: 1
+			}
 		}
 	],
 	provisional: { prng: "mulberry32" }
@@ -2904,7 +2985,12 @@ var CHALLENGE_RULES = {
 			"alone",
 			"rage",
 			"few",
-			"swift"
+			"swift",
+			"guard",
+			"few",
+			"alone",
+			"swift",
+			"rage"
 		],
 		strength: 1.25,
 		troops: 1.15,
@@ -3336,6 +3422,44 @@ var STORY_CHOICES = {
 					palay: 500,
 					ginto: 100
 				}
+			}
+		]
+	},
+	rafts: {
+		afterStage: 23,
+		options: [
+			{
+				habag: 5,
+				ugnayan: 3,
+				cost: { palay: 800 },
+				gain: { dangal: 40 }
+			},
+			{
+				habag: 0,
+				gain: { dangal: 15 }
+			},
+			{
+				habag: -5,
+				ugnayan: -3,
+				gain: { kahoy: 600 }
+			}
+		]
+	},
+	shore: {
+		afterStage: 25,
+		options: [
+			{
+				habag: 5,
+				gain: { dangal: 100 }
+			},
+			{
+				habag: 0,
+				ugnayan: 8
+			},
+			{
+				habag: 0,
+				ugnayan: 3,
+				gain: { ginto: 800 }
 			}
 		]
 	}
@@ -4041,7 +4165,7 @@ function pctPool(rules, s, n) {
 }
 var total = (n) => n.bantay + n.talim + n.mamamana + n.sagwan;
 /** One side's damage against the other for the current round (before the roll). Returns raw pre-roll damage. */
-function baseDamage(rules, atk, atkN, atkFx, def, defN, defFx) {
+function baseDamage(rules, atk, atkN, atkFx, def, defN, defFx, weather) {
 	const defTotal = total(defN);
 	if (defTotal === 0) return 0;
 	const form = formation(rules, atk, "atk");
@@ -4052,7 +4176,7 @@ function baseDamage(rules, atk, atkN, atkFx, def, defN, defFx) {
 		if (atkN[g] === 0) continue;
 		const st = rules.troopStats[g];
 		const mod = commanderAttack(rules, atk, g) * form * lead * (1 + passiveSum(rules, atk, g, "atk")) * (1 + atkFx.atkBuff) * (1 + atkFx.charge[g]) * (1 + (atk.attackBonus ?? 0)) * (1 - defFx.atkDebuff) * mor;
-		const raw = atkN[g] * st.atk * (atk.quality?.[g] ?? 1) * atk.strength * mod;
+		const raw = atkN[g] * st.atk * (atk.quality?.[g] ?? 1) * atk.strength * (weather?.[g] ?? 1) * mod;
 		let adv = 0;
 		for (const h of TROOP_TYPES) adv += defN[h] / defTotal * matchup(rules, g, h);
 		sum += raw * adv;
@@ -4103,6 +4227,7 @@ function starsFor(rules, won, hpPct, rounds) {
 * and by specialized/symmetric tests). Pure and deterministic: same (rules, input, seed) → identical result and event log.
 */
 function resolveBattle(rules, input, seed) {
+	const weather = rules.stages.find((d) => d.stage === input.stage)?.weather;
 	const prng = createPrng(seed);
 	const sides = {
 		player: input.player,
@@ -4198,8 +4323,8 @@ function resolveBattle(rules, input, seed) {
 			f.atkDebuff = Math.min(rules.squads.strikeMax, f.atkDebuff);
 			f.defDebuff = Math.min(rules.squads.strikeMax, f.defDebuff);
 		}
-		const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy) * pRoll * opening("player", round);
-		const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player) * eRoll * opening("enemy", round);
+		const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy, weather) * pRoll * opening("player", round);
+		const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player, weather) * eRoll * opening("enemy", round);
 		const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP, fx.enemy.guard);
 		const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE, fx.player.guard);
 		events.push({
@@ -4746,7 +4871,9 @@ function createInitialGameState(rules, economy, battleSeed) {
 		stageStars: rules.battle.stages.map(() => 0),
 		choices: {
 			rations: null,
-			aid: null
+			aid: null,
+			rafts: null,
+			shore: null
 		},
 		ending: null,
 		flags: {
@@ -5025,7 +5152,9 @@ var starSpent = (rules, star) => rules.heroStars.cost.slice(0, star - 1).reduce(
 // src/core/game/story.ts
 var NO_CHOICES = {
 	rations: null,
-	aid: null
+	aid: null,
+	rafts: null,
+	shore: null
 };
 // src/core/game/finale.ts
 var endingFor = (rules, allies) => allies >= rules.finale.allies.consensus ? "consensus" : allies >= rules.finale.allies.arms ? "arms" : "council";
@@ -5061,7 +5190,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 36) fail("unexpected schemaVersion");
+	if (schemaVersion !== 37) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -5754,6 +5883,30 @@ var migrateV35ToV36 = (rules) => (raw) => {
 		}
 	};
 };
+// src/infrastructure/migrations/v36-to-v37.ts
+/** v37 adds Chapter 5 (Stages 21-25) with its boss and its two choices, all still to come. */
+var migrateV36ToV37 = (rules) => (raw) => {
+	const d = raw;
+	const pad = (v, length, none) => Array.isArray(v) ? Array.from({ length: Math.max(length, v.length) }, (_, i) => i < v.length ? v[i] : none) : v;
+	const stages = rules.battle.stages.length;
+	const bosses = bossStages(rules).length;
+	const c = d.challenge;
+	return {
+		...d,
+		schemaVersion: 37,
+		stageStars: pad(d.stageStars, stages, 0),
+		choices: {
+			...NO_CHOICES,
+			...d.choices
+		},
+		challenge: c && {
+			...c,
+			hard: pad(c.hard, stages, 0),
+			power: pad(c.power, bosses, 0),
+			beaten: pad(c.beaten, bosses, false)
+		}
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -5790,7 +5943,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	32: migrateV32ToV33,
 	33: migrateV33ToV34(rules),
 	34: migrateV34ToV35,
-	35: migrateV35ToV36(rules)
+	35: migrateV35ToV36(rules),
+	36: migrateV36ToV37(rules)
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -5967,7 +6121,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 36,
+		currentSchemaVersion: 37,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

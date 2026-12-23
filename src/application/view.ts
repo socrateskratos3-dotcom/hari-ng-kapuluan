@@ -279,6 +279,8 @@ export interface KingdomView {
   readonly choices: readonly { readonly id: ChoiceId; readonly afterStage: number; readonly chosen: number | null; readonly options: readonly (StoryOption & { readonly refusal: Refusal | null })[] }[];
   readonly stages: readonly {
     readonly stage: number; readonly chapter: number; readonly stars: number; readonly unlocked: boolean;
+    /** The storm there: how hard these troops hit, on both sides, as a multiple. */
+    readonly weather: Partial<TroopCounts> | null;
     /** Kingdom Level the chapter still needs; null = high enough. */
     readonly needsKL: number | null;
   }[];
@@ -662,7 +664,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     finale: councilOpen(rules, d) ? { allies: alliesOf(rules, d), needed: rules.finale.allies.consensus, next: endingFor(rules, alliesOf(rules, d).length), ending: d.ending } : null,
     choices: (Object.keys(rules.story) as ChoiceId[]).filter((id) => d.choices[id] !== null || choiceOpen(rules, d, id))
       .map((id) => ({ id, afterStage: rules.story[id].afterStage, chosen: d.choices[id], options: rules.story[id].options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })) })),
-    stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL }) => ({ stage, chapter, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
+    stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL, weather }) => ({ stage, chapter, weather: weather ?? null, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
     bakalReserve: kl === 1 && d.economy.buildings.minahan === 0 && d.builder?.building !== 'bahayHari'
       ? upgradeCost(rules, 'bahayHari', 2).bakal ?? 0 : 0,
   };
@@ -753,7 +755,7 @@ export function challengeView(rules: GameRules, d: SaveDocument, order: Challeng
     const player = challengeSide(rules, d, order, d.lastSavedUtcMs);
     let wins = 0;
     for (let i = 1; i <= OUTLOOK_SAMPLES; i++) {
-      const r = skirmish(rules.battle, player, enemy, 0, i);
+      const r = skirmish(rules.battle, player, enemy, mode === 'hard' || mode === 'rematch' ? n : 0, i);
       if (r.winner === 'player' && (condition !== 'swift' || r.rounds <= rules.challenges.swiftRounds)) wins++;
     }
     outlook = outlookOf(wins);
