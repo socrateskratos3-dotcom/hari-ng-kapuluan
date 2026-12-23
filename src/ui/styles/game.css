@@ -366,3 +366,17 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 @keyframes storm-flash { 0%, 61% { opacity: 0; } 62% { opacity: 0.5; } 63.5% { opacity: 0.08; } 64.5% { opacity: 0.34; } 68%, 100% { opacity: 0; } }
 .panel.weather { border-color: #6fb4d8; background: linear-gradient(120deg, #17415c, #0f1f3f); } .panel.weather p { margin: 2px 0 0; }
 @media (prefers-reduced-motion: reduce) { .storm::before { animation: none; } .storm::after { display: none; } }
+/* The weekly contest */
+.contest-call { position: relative; width: 82px; margin-left: -6px; display: grid; justify-items: center; padding: 0; border: 0; background: none; text-align: center; }
+.contest-call b { font: 800 12px/1.1 var(--serif); color: #fff3cf; padding: 2px 6px; border-radius: 9px; background: #0a1428d9; } .throne .contest-call small { font-size: 12px; font-weight: 700; padding: 1px 6px; margin-top: 2px; color: #ffe2b0; }
+.contest-call em { position: absolute; right: 8px; top: -2px; min-width: 22px; padding: 2px 6px; border-radius: 11px; background: #c3261d; color: #fff; font: 800 13px var(--serif); }
+.court.trio .contest-call { margin-left: 92px; }
+.stakes { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } .stakes button { width: 100%; min-height: 72px; display: grid; justify-items: center; align-content: center; padding: 4px 0; border: 1.5px solid #4a5f92; border-radius: 12px; background: #0a1428b3; color: inherit; font: inherit; }
+.stakes .gi { filter: grayscale(.8) brightness(.7); } .stakes .ready button { border-color: #ffd76a; background: radial-gradient(circle, #8a5a12, #3b1d12); animation: stake-glow 1.4s ease-in-out infinite alternate; } .stakes .ready .gi { filter: none; } .stakes .open { opacity: .55; } .stakes .open b::after { content: ' ✓'; color: #8fe08a; }
+@keyframes stake-glow { from { box-shadow: 0 0 3px #ffd76a66; } to { box-shadow: 0 0 14px #ffd76acc; } }
+.mid { text-align: center; } .won-week { border-color: #ffd76a; background: linear-gradient(120deg, #6b1a20, #241038); }
+.upcoming, .place-prizes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; } .upcoming li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; } .upcoming span { display: grid; } .place-prizes li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 8px; }
+.medal { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #241503; text-shadow: none; } .medal.gold { background: radial-gradient(circle at 35% 30%, #fff1b8, #d99a1e); } .medal.silver { background: radial-gradient(circle at 35% 30%, #fff, #98a6bd); } .medal.bronze { background: radial-gradient(circle at 35% 30%, #ffd3a8, #b06a34); }
+.ranking .flag { width: 22px; height: 27px; } .ranking span:has(.flag) { grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .stakes .ready button { animation: none; } }
+@media (max-height: 700px) { .contest-call .gi { width: 36px !important; height: 36px !important; } .throne .contest-call small { display: none; } }

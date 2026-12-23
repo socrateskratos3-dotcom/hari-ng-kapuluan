@@ -10,7 +10,7 @@ import type { HeroId } from '../content/heroes/roster';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
-import { squadPlaces, weeklyProgress,
+import { isContest, squadPlaces, weeklyProgress,
   APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, supporterOf, isSpouse, isCompanions, isIsles, isGiants, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
@@ -236,6 +236,7 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (g.isles !== undefined && !isIsles(rules, g, g.isles)) return fail('isles');
   if (g.companions !== undefined && !isCompanions(rules, g, g.companions)) return fail('companions');
   if (g.lastWar !== undefined && (!isCount(g.lastWar) || g.lastWar < 1)) return fail('last war');
+  if (g.contest !== undefined && !isContest(rules, g.contest)) return fail('contest');
   if (g.giants !== undefined && !isGiants(rules, g.giants)) return fail('giants');
   if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail('heirs');
   for (const h of heirs) {

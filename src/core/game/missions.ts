@@ -8,6 +8,7 @@ import { refreshSweep } from './sweep';
 import { refreshWeek, weekOf } from './week';
 import { refreshChallenge } from './challenge-state';
 import { closeFestival } from './festival';
+import { closeContest, countContest } from './contest';
 
 export type { Granted } from './reward';
 
@@ -23,8 +24,9 @@ export const newMissions = (battleSeed: number): MissionsState => ({ list: [], c
 const done = (rules: GameRules, m: MissionsState['list'][number]): boolean => m.progress >= rules.missions.pool[m.id].target;
 export const missionPoints = (rules: GameRules, s: GameState): number => s.missions.list.filter((m) => m.claimed).length * rules.missions.pointsEach;
 
-/** Counts something the player did, up to the target. */
-export function countMission<S extends GameState>(rules: GameRules, s: S, id: MissionId, amount: number): S {
+/** Counts something the player did, up to the target, and for the weekly contest. */
+export function countMission<S extends GameState>(rules: GameRules, before: S, id: MissionId, amount: number): S {
+  const s = countContest(rules, before, id, amount);
   const m = s.missions.list.find((x) => x.id === id);
   if (!m || amount <= 0 || done(rules, m)) return s;
   const progress = Math.min(rules.missions.pool[id].target, m.progress + amount);
@@ -77,7 +79,8 @@ export function refreshDay<S extends GameState>(rules: GameRules, s: S, nowUtcMs
   const daily = r.ok && r.chests > 0 ? r.granted : null;
   const w = refreshWeek(rules, r.ok ? r.state : next, s.sweep.dayIndex);
   const f = closeFestival(rules, w.state);
-  const state = { ...f.state, challenge: refreshChallenge(rules, f.state.challenge, weekOf(f.state.sweep.dayIndex) !== weekOf(s.sweep.dayIndex)) };
-  const owed = [w.owed, f.owed].reduce<Granted | null>((a, b) => (b ? addGranted(a, b) : a), daily);
+  const k = closeContest(rules, f.state);
+  const state = { ...k.state, challenge: refreshChallenge(rules, f.state.challenge, weekOf(f.state.sweep.dayIndex) !== weekOf(s.sweep.dayIndex)) };
+  const owed = [w.owed, f.owed, k.owed].reduce<Granted | null>((a, b) => (b ? addGranted(a, b) : a), daily);
   return { state: refreshTies(rules, draw(rules, state), s.sweep.dayIndex), owed };
 }

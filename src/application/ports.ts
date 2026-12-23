@@ -203,10 +203,27 @@ export interface Notes { get(key: string): string | null; set(key: string, value
 
 export type SyncState = 'synced' | 'pending' | 'offline';
 /** What the screens may know and do about the account. */
+/** One line of a ranking of points. */
+export interface ContestPlace { readonly place: number; readonly name: string; readonly points: number; readonly me: boolean }
+type OwnPlace = { readonly place: number; readonly points: number } | null;
+/** The weekly contest as the server sees it. Its weeks end on Monday at 04:00, Philippine time. */
+export interface ContestView {
+  readonly week: number; readonly seconds: number;
+  /** False until the player is in the ranking. */
+  readonly ranked: boolean;
+  readonly top: readonly ContestPlace[];
+  readonly mine: OwnPlace;
+  /** Samahan by the points of all their members. */
+  readonly unions: readonly (ContestPlace & { readonly color: number; readonly sign: number })[];
+  /** How the week before ended. */
+  readonly last: { readonly week: number; readonly top: readonly ContestPlace[]; readonly mine: OwnPlace };
+}
 export interface OnlinePlay {
   readonly email: string;
   sync(): SyncState;
   readonly ranking: Ranking;
+  /** May throw an OnlineError. */
+  contest(): Promise<ContestView>;
   readonly arena: Arena;
   readonly marriages: Marriages;
   readonly samahan: Samahan;

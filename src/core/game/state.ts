@@ -20,6 +20,7 @@ import { newSummon, type SummonState } from './summon';
 import type { TroopCounts, TroopType } from '../../content/battle/types';
 import type { Cost, GameBuildingId, GameRules } from '../../content/game/types';
 import { newChallenge, type ChallengeState } from './challenge-state';
+import type { ContestState } from './contest';
 import { NEW_FESTIVAL, NO_BANNER, type BannerState, type FestivalState } from './festival';
 import type { ConsortId } from '../../content/court/consorts';
 import type { GiftId } from '../../content/court/family';
@@ -69,6 +70,8 @@ export interface GameState {
   readonly giants?: readonly GiantClaim[];
   /** The number of the last samahan war whose reward was taken. Missing until the first. */
   readonly lastWar?: number;
+  /** The weekly contest. Missing until the first points. */
+  readonly contest?: ContestState;
   readonly court: CourtState;
   readonly posts: PostsState;
   readonly consorts: Readonly<Record<ConsortId, Bond>>;

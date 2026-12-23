@@ -26,13 +26,14 @@ import type { Cost, GameBuildingId, GameRules } from '../content/game/types';
 import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyProgress,
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
-  bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
+  contestChestReady, contestIn, contestNow, contestOpen, kingdomPower, bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
   APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
 import type { Condition } from '../content/game/challenges';
 import type { AniGoodId } from '../content/game/festival';
+import type { ContestId, ContestSource } from '../content/game/contest';
 import type { SaveDocument } from './save-document';
 
 // Read models for the UI. No rules live here: every value comes from core.
@@ -219,6 +220,14 @@ export interface KingdomView {
     readonly open: boolean; readonly weeks: number; readonly daysLeft: number; readonly marks: number; readonly earned: number; readonly decree: boolean; readonly decreeAt: number; readonly decreeBonus: number;
     readonly fromPalay: number; readonly perDay: number; readonly palayEach: number; readonly hatol: number; readonly gift: number;
     readonly shop: readonly { readonly id: AniGoodId; readonly price: number; readonly left: number; readonly affordable: boolean }[];
+  };
+  readonly power: number;
+  readonly contest: {
+    readonly open: boolean; readonly unlockKL: number; readonly week: number; readonly id: ContestId; readonly points: number; readonly daysLeft: number;
+    readonly each: Readonly<Partial<Record<ContestSource, number>>>;
+    readonly chests: readonly { readonly at: number; readonly reward: ChestReward; readonly state: 'open' | 'ready' | 'locked' }[]; readonly ready: number;
+    readonly next: readonly ContestId[];
+    readonly prizes: GameRules['contest']['prizes']; readonly prized: number;
   };
   readonly banner: BannerState;
   /** Letters in the order they usually come; today's note from a friend is first. */
@@ -521,6 +530,17 @@ function festivalView(rules: GameRules, d: SaveDocument): KingdomView['festival'
   };
 }
 
+function contestView(rules: GameRules, d: SaveDocument): KingdomView['contest'] {
+  const r = rules.contest;
+  const c = contestNow(d);
+  const def = r.all[contestIn(rules, c.week)];
+  const chests = def.goals.map((at, i) => ({ at, reward: r.chests[i]!, state: c.opened.includes(i) ? 'open' as const : contestChestReady(rules, c, i) ? 'ready' as const : 'locked' as const }));
+  return {
+    open: contestOpen(rules, d), unlockKL: r.unlockKL, week: c.week, id: contestIn(rules, c.week), points: c.points, daysLeft: daysToNewWeek(d.sweep.dayIndex) + 1, each: def.points,
+    chests, ready: chests.filter((x) => x.state === 'ready').length, next: r.order.slice(1).map((_, i) => contestIn(rules, c.week + i + 1)), prizes: r.prizes, prized: c.prized,
+  };
+}
+
 function mailOf(rules: GameRules, d: SaveDocument): KingdomView['mail'] {
   const friend = writerToday(rules, d);
   return [...(friend ? [{ id: 'daily' as const, from: friend, gift: rules.mail.daily, read: noteRead(d) }] : []),
@@ -619,7 +639,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         support: { amount: supportOf(rules, d, id), attributes: fam.support.skills[id], hero: b.hero },
       }];
     })) as unknown as KingdomView['consorts'],
-    challenges: challengesView(rules, d), festival: festivalView(rules, d), banner: d.banner,
+    challenges: challengesView(rules, d), festival: festivalView(rules, d), power: kingdomPower(rules, d), contest: contestView(rules, d), banner: d.banner,
     mail: mailOf(rules, d),
     visits: {
       open: kl >= rules.visits.unlockKL, unlockKL: rules.visits.unlockKL, left: walksLeft(rules, d, now), max: rules.visits.max, everyHours: rules.visits.everyMs / 3_600_000, nextSeconds: Math.ceil(nextWalkIn(rules, d, now) / 1000),

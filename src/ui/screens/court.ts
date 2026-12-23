@@ -1,4 +1,5 @@
 import { missionsReady } from './missions';
+import { CONTEST } from '../contest-text';
 import { ENDING } from '../finale-text';
 import type { ChoiceId } from '../../application';
 import { DECISION } from '../story-text';
@@ -44,10 +45,12 @@ export function courtScreen(v: KingdomView, online = false): string {
   const asker = c.petition ? `<button type="button" class="asker-call" data-act="judge"><span>${petitionerFace(c.petition.id, 'big')}</span><b>Someone asks for justice</b></button>` : '';
   const f = v.festival;
   const pista = f.open ? `<button type="button" class="pista" data-act="pista">${bannerPicture()}<b>Pista ng Ani</b><small>${f.earned >= f.decreeAt && !f.decree ? 'Your decree is ready' : `${num(f.marks)} marks`}</small></button>` : v.banner.hung ? `<button type="button" class="pista quiet" data-act="pista" aria-label="Harvest banner">${bannerPicture()}</button>` : '';
+  const k = v.contest;
+  const contest = k.open ? `<button type="button" class="contest-call${k.ready > 0 ? ' calls' : ''}" data-act="contest">${gameIcon(CONTEST[k.id].icon, 46)}<b>${CONTEST[k.id].title}</b>${k.ready > 0 ? '' : `<small>${num(k.points)} points</small>`}${k.ready > 0 ? `<em>${k.ready}</em>` : ''}</button>` : '';
   const person = (id: PersonId, name: string, about: string, side: string, bubble = ''): string =>
     `<button type="button" class="stand ${side}" data-act="person:${id}">${cutout(isConsort(id) ? looks(v, id) : outfitOf(id))}${bubble ? `<span class="bubble">${bubble}</span>` : ''}<span class="plate"><b>${name}</b><small>${about}</small></span></button>`;
   return `<div class="court${g ? ' led' : ''}${next >= 0 && h.arrived ? ' trio' : ''}">${live(h.arrived ? `court|${outfitOf(lead)}|${looks(v, her)}${next >= 0 ? `|${heirPerson(next)}` : ''}` : `court|${outfitOf(lead)}`, ART.throneRoom, 'hall')}
-    <div class="throne"><h2 class="sr">Throne room</h2>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}${pista}${asker}</div>
+    <div class="throne"><h2 class="sr">Throne room</h2>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}${pista}${contest}${asker}</div>
     ${next >= 0 && h.arrived ? `<button type="button" class="next-ruler" data-act="heir:${next}"><b>${v.heirs[next]!.name}</b><small>Your successor</small></button>` : ''}
     <div class="stands${h.arrived ? '' : ' one'}">${person(lead, HERO[lead], 'Leads your army', 'left')}${h.arrived ? person(her, CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : trustWord(h), 'right', speaks ? 'May I speak with you?' : v.moment?.waitSeconds === 0 && v.moment.her === her ? 'Come home a while. You must see this.' : '') : ''}</div>
     <div class="altar">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}

@@ -1,5 +1,6 @@
 import type { HeroId } from '../../content/heroes/roster';
 import type { GameRules } from '../../content/game/types';
+import { countContest } from './contest';
 import { countMission } from './missions';
 import { heroJoined } from './posts';
 import { kingdomLevel, type GameState, type Outcome } from './state';
@@ -38,6 +39,7 @@ export function useAral<S extends GameState>(rules: GameRules, s: S, id: HeroId,
   const cap = heroLevelCap(rules, s);
   if (count > aralFor(rules, s, id, cap, size)) return { ok: false, code: 'HERO_AT_CAP', amount: cap };
   if (count > s.inventory[item]) return { ok: false, code: 'NOT_ENOUGH_ARAL' };
-  const state = addHeroXp(countMission(rules, { ...s, inventory: { ...s.inventory, [item]: s.inventory[item] - count } }, 'aral', 1), id, count * rules.heroXp[item]);
+  const xp = count * rules.heroXp[item];
+  const state = addHeroXp(countContest(rules, countMission(rules, { ...s, inventory: { ...s.inventory, [item]: s.inventory[item] - count } }, 'aral', 1), 'xp', xp), id, xp);
   return { ok: true, state, level: heroLevel(rules, state, id) };
 }

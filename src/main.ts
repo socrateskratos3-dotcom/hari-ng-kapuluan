@@ -65,6 +65,7 @@ async function goOnline(root: HTMLElement): Promise<Play> {
         join: async (n) => { await saves.flush(); await server.join(n); },
         leave: () => server.leave(),
       },
+      contest: async () => { await saves.flush(); return server.contest(); },
       // Battles use the kingdom the server has, so send the newest first.
       arena: {
         view: () => server.arena.view(),

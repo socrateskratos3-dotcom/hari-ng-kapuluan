@@ -1,5 +1,6 @@
 import type { AniGoodId } from '../../content/game/festival';
 import type { GameRules } from '../../content/game/types';
+import { countContest } from './contest';
 import { grant, type Granted } from './reward';
 import type { GameState, Outcome, Refusal } from './state';
 import { weekOf } from './week';
@@ -31,7 +32,11 @@ export const decreeOn = (rules: GameRules, s: GameState): boolean => festivalOpe
 
 const add = <S extends GameState>(s: S, f: FestivalState, n: number): S => ({ ...s, festival: { ...f, marks: f.marks + n, earned: f.earned + n } });
 export const countHatol = <S extends GameState>(rules: GameRules, s: S): S => (festivalOpen(rules, s) ? add(s, festivalNow(s), rules.festival.marks.hatol) : s);
-export const countGift = <S extends GameState>(rules: GameRules, s: S): S => (festivalOpen(rules, s) ? add(s, festivalNow(s), rules.festival.marks.gift) : s);
+/** A gift to family or to a people: for the festival, and for the weekly contest. */
+export function countGift<S extends GameState>(rules: GameRules, before: S): S {
+  const s = countContest(rules, before, 'bond', 1);
+  return festivalOpen(rules, s) ? add(s, festivalNow(s), rules.festival.marks.gift) : s;
+}
 export const grainMarks = (rules: GameRules, grain: number): number => Math.min(rules.festival.marks.palayPerDay, Math.floor(grain / rules.festival.marks.palayEach));
 export function countGrain<S extends GameState>(rules: GameRules, s: S, palay: number): S {
   if (!festivalOpen(rules, s) || palay <= 0) return s;

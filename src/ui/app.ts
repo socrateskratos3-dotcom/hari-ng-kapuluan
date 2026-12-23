@@ -18,6 +18,7 @@ import {
 import sprite from './assets/sprite.svg?raw';
 import { dressUp, preloadBattle } from './art';
 import { missionsSheet, type MissionTab } from './screens/missions';
+import { contestSheet, type ContestState, type ContestTab } from './screens/contest';
 import { calledSheet, summonSheet } from './screens/summon';
 import { plain, button, icon, note } from './components/parts';
 import { morph } from './components/morph';
@@ -74,7 +75,7 @@ type Layer =
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
   | { readonly kind: 'sea' | 'steward' | 'bag' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
-  | { readonly kind: 'missions'; readonly tab: MissionTab } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
+  | { readonly kind: 'contest'; readonly tab: ContestTab } | { readonly kind: 'missions'; readonly tab: MissionTab } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' }
   | { readonly kind: 'arena' } | { readonly kind: 'war-prep'; readonly tag: string } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking'; readonly tower: boolean } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
@@ -107,6 +108,7 @@ export class App {
   private flag: Flag = { color: 0, sign: 0, open: true };
   private matches: MarriageState = { view: null, busy: false, problem: null };
   private matchesAt = 0;
+  private contest: ContestState = { view: null, busy: false, problem: null };
   private ranking: RankingState = { view: null, busy: false, problem: null, naming: false };
   private opener: HTMLElement | null = null;
 
@@ -177,6 +179,7 @@ export class App {
     if (t?.kind === 'battle') { this.finishBattle(); return; } // leaving a battle shows its result
     this.syncHistory();
     if (t?.kind === 'ranking' && this.top()?.kind === 'arena') void this.askArena();
+    if (t?.kind === 'ranking' && this.top()?.kind === 'contest') void this.askContest();
     if (t?.kind === 'ranking' && this.top()?.kind === 'samahan') void this.askSamahan(null);
     this.render();
     if (!this.sheetOpen()) this.opener?.focus();
@@ -496,6 +499,14 @@ export class App {
       case 'ranking-name': this.ranking = { ...this.ranking, naming: true, problem: null }; break;
       case 'ranking-join': { const n = this.typedName(); void this.askRanking((r) => r.join(n)); break; }
       case 'ranking-leave': void this.askRanking((r) => r.leave()); break;
+      case 'contest': this.open({ kind: 'contest', tab: 'goals' }); void this.askContest(); break;
+      case 'contest-tab':
+        if (this.top()?.kind === 'contest') this.layers[this.layers.length - 1] = { kind: 'contest', tab: a as ContestTab };
+        if (a !== 'goals') void this.askContest();
+        break;
+      case 'contest-load': void this.askContest(); break;
+      case 'contest-chest': { const r = this.game.openContestChest(Number(a)); if (this.did(r) && r.ok) celebrate(this.root, 'chest', 'Contest chest', rewardText(r.granted) || 'Your storage is full'); break; }
+      case 'contest-prize': { const r = this.game.takeContestPrize(Number(a), Number(b)); if (this.did(r) && r.ok) celebrate(this.root, 'chest', `Place ${b}`, rewardText(r.granted) || 'Your storage is full'); break; }
       case 'missions': this.open({ kind: 'missions', tab: kingdomView(this.game.rules, this.game.document).missions.list.length === 0 ? 'login' : 'daily' }); break;
       case 'missions-tab': {
         const l: Layer = { kind: 'missions', tab: a as MissionTab };
@@ -1075,6 +1086,15 @@ export class App {
     if (v.heirs.some((h) => h.stage === 'adult' && h.name !== null && (!h.spouse || !this.matches.view))) void this.askMatches(null);
   }
   private typedName(): string { return this.root.querySelector<HTMLInputElement>('#ruler')?.value ?? ''; }
+  private async askContest(): Promise<void> {
+    if (!this.online || this.contest.busy) return;
+    this.contest = { ...this.contest, busy: true, problem: null };
+    this.render();
+    try { this.contest = { view: await this.online.contest(), busy: false, problem: null }; } catch (e) {
+      this.contest = { ...this.contest, busy: false, problem: e instanceof OnlineError ? e.problem : 'refused' };
+    }
+    this.render();
+  }
   /** Does something in the ranking, if anything, then asks for the newest list. */
   private async askRanking(todo: ((r: OnlinePlay['ranking']) => Promise<void>) | null): Promise<void> {
     if (!this.online || this.ranking.busy) return;
@@ -1157,6 +1177,7 @@ export class App {
       sheet = arenaPrepSheet(v, top.rival, this.army, this.formation, marchView(game.rules, d), arenaRefusal(game.rules, d, { troops: this.army, formation: this.formation }), this.arena);
     }
     else if (top?.kind === 'ranking') sheet = rankingSheet(this.ranking, this.typedName(), top.tower);
+    else if (top?.kind === 'contest') sheet = contestSheet(v, this.contest, top.tab, this.online !== null);
     else if (top?.kind === 'missions') sheet = missionsSheet(v, top.tab);
     else if (top?.kind === 'summon') sheet = summonSheet(v);
     else if (top?.kind === 'called') sheet = calledSheet(v, top.called);

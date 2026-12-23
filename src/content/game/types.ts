@@ -19,6 +19,7 @@ import type { VisitRules } from '../court/visits';
 import type { HeirRules } from '../court/heirs';
 import type { SamahanRules } from './samahan';
 import type { WarRules } from './war';
+import type { ContestRules } from './contest';
 import type { MarriageRules } from '../court/marriage';
 import type { HeirDeedRules } from '../court/heir-deeds';
 import type { CourtRules } from '../court/types';
@@ -60,6 +61,7 @@ export interface GameRules {
   readonly marriage: MarriageRules;
   readonly samahan: SamahanRules;
   readonly war: WarRules;
+  readonly contest: ContestRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;
   readonly maxBuildingLevel: number;
   readonly buildCostFactorL1: number;

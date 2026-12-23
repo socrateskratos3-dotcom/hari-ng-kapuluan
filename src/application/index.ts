@@ -3,7 +3,7 @@ export type { TroopRank } from '../content/game/types';
 // The application's public surface: the UI imports only from here.
 export * from './game-session';
 export * from './view';
-export { OnlineError, type Account, type ArenaResult, type ArenaRival, type ArenaView, type Clock, type OnlinePlay, type OnlineProblem, type MarriageView, type SamahanView, warOutcome, type WarView, type WarFighter, type ChiefDeed, type Match, type Player, type RankingView, type SyncState } from './ports';
+export { OnlineError, type Account, type ArenaResult, type ArenaRival, type ArenaView, type ContestPlace, type ContestView, type Clock, type OnlinePlay, type OnlineProblem, type MarriageView, type SamahanView, warOutcome, type WarView, type WarFighter, type ChiefDeed, type Match, type Player, type RankingView, type SyncState } from './ports';
 export type { SaveDocument } from './save-document';
 export type { Attributes, FormationId, StrikeKind, TroopCounts, TroopType } from '../content/battle/types';
 export type { ResourceId } from '../content/economy/types';
@@ -13,6 +13,7 @@ export type { PetitionId } from '../content/court/petitions';
 export type { ConsortId, Scene } from '../content/court/consorts';
 export type { ChallengeMode, Condition } from '../content/game/challenges';
 export type { AniGoodId } from '../content/game/festival';
+export type { ContestId, ContestSource } from '../content/game/contest';
 export type { DateId, GiftId, Taste } from '../content/court/family';
 export type { IsleId, IsleTaleId } from '../content/game/isles';
 export type { Explored } from '../core/index';

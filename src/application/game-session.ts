@@ -18,7 +18,7 @@ import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import type { IsleId } from '../content/game/isles';
@@ -112,7 +112,7 @@ export class GameSession {
     const before = this.document;
     const r = settleKingdom(before, now, this.d.rules, productionBonuses(this.d.rules, before, before.lastSavedUtcMs));
     const day = refreshDay(this.d.rules, r.document, r.document.lastSavedUtcMs, offline ? 1 : Infinity);
-    this.doc = day.state;
+    this.doc = trackPower(this.d.rules, day.state);
     if (r.clockWentBackwards) this.clockWarning = true;
     const family = [...this.familyNews(before, r.document), ...this.travelNews(r.document, before.lastSavedUtcMs)];
     if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
@@ -188,7 +188,7 @@ export class GameSession {
     const now = this.advance();
     const r = run(this.document, now);
     if (r.ok) {
-      this.doc = r.state;
+      this.doc = trackPower(this.d.rules, r.state);
       void this.save();
     }
     return r;
@@ -240,6 +240,8 @@ export class GameSession {
   dress(id: ConsortId, festival: boolean): Refusal | { ok: true } { return this.commit((s) => wear(this.d.rules, s, id, festival)); }
   helpBuild(key: number, helps: number): Refusal | { ok: true; savedMs: number } { return this.commit((s, now) => helpBuild(this.d.rules, s, key, helps, now)); }
   takeGiant(week: number, level: number, tiers: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => takeGiant(this.d.rules, s, week, level, tiers)); }
+  openContestChest(i: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => openContestChest(this.d.rules, s, i)); }
+  takeContestPrize(week: number, place: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => takeContestPrize(this.d.rules, s, week, place)); }
   takeWar(war: number, outcome: WarOutcome, stars: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => takeWar(this.d.rules, s, war, outcome, stars)); }
   wed(key: number, spouse: Spouse): Refusal | { ok: true; heir: number; gained: Partial<Readonly<Record<ResourceId, number>>> } { return this.commit((s, now) => wed(this.d.rules, s, key, spouse, now)); }
   makeRoom(id: ConsortId): Refusal | { ok: true } { return this.commit((s) => makeRoom(this.d.rules, s, id)); }

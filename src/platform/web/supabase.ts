@@ -1,6 +1,6 @@
 import type { BattleReport } from '../../core/index';
 import type { ArenaOrder } from '../../core/index';
-import { OnlineError, type Account, type ArenaResult, type ArenaView, type KingdomServer, type MarriageView, type SamahanView, type WarView, type ChiefDeed, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
+import { OnlineError, type Account, type ArenaResult, type ArenaView, type ContestView, type KingdomServer, type MarriageView, type SamahanView, type WarView, type ChiefDeed, type Notes, type OnlineKingdom, type OnlineProblem, type Player, type Ranking, type RankingView } from '../../application/ports';
 
 interface Session { readonly access: string; readonly refresh: string; readonly expiresMs: number; readonly player: Player }
 interface Answer { readonly status: number; readonly body: Record<string, unknown> }
@@ -110,6 +110,11 @@ export class Supabase implements Account, KingdomServer, Ranking {
     const b = await this.call('view_ranking', {});
     if (!Array.isArray(b.top)) throw new OnlineError('refused');
     return b as unknown as RankingView;
+  }
+  async contest(): Promise<ContestView> {
+    const b = await this.call('view_contest', {});
+    if (!Array.isArray(b.top) || !Array.isArray(b.unions)) throw new OnlineError('refused');
+    return b as unknown as ContestView;
   }
   async join(name: string): Promise<void> {
     const b = await this.call('join_ranking', { p_name: name });
