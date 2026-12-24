@@ -144,6 +144,7 @@ import labaw from './assets/art/labaw.webp';
 import bernardo from './assets/art/bernardo.webp';
 import tiyaga from './assets/art/tiyaga.webp';
 import tiyagaYoung from './assets/art/tiyaga-young.webp';
+import mulatYoung from './assets/art/mulat-young.webp';
 import tilaok from './assets/art/tilaok.webp';
 import tilaokYoung from './assets/art/tilaok-young.webp';
 import mulat from './assets/art/mulat.webp';
@@ -167,7 +168,7 @@ export const ART = { unos, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, ur
 export const ISLE_ART: Readonly<Record<IsleId, string>> = { alitaptap: isleAlitaptap, kulog: isleKulog, gumagalaw: isleGumagalaw };
 export const isleArt = (id: IsleId): string => ISLE_ART[id];
 /** The king's animals. Where the young one is not painted yet, the grown one is shown. */
-export const ANIMAL_ART = { tiyaga, tiyagaYoung, tilaok, tilaokYoung, mulat, mulatYoung: mulat } as const;
+export const ANIMAL_ART = { tiyaga, tiyagaYoung, tilaok, tilaokYoung, mulat, mulatYoung } as const;
 export const animalPicture = (id: CompanionId, grown: boolean): string => ANIMAL_ART[grown ? id : (`${id}Young` as const)];
 /** Each woman's own room in the palace. */
 export const ROOM_ART = { hiyas: roomHiyas, ligaya: roomLigaya, mayumi: roomMayumi, sinag: roomSinag, himig: roomHimig, sidlak: roomSidlak } as const;

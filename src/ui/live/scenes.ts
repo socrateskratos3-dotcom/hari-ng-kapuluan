@@ -80,6 +80,7 @@ import aliguyonAlt from '../assets/live/aliguyon-alt.webp';
 import alonAlt from '../assets/live/alon-alt.webp';
 import tiyagaCut from '../assets/live/tiyaga.webp';
 import tiyagaYoungCut from '../assets/live/tiyaga-young.webp';
+import mulatYoungCut from '../assets/live/mulat-young.webp';
 import tilaokCut from '../assets/live/tilaok.webp';
 import tilaokYoungCut from '../assets/live/tilaok-young.webp';
 import mulatCut from '../assets/live/mulat.webp';
@@ -127,7 +128,7 @@ const ROOM: Readonly<Record<string, BackSpec>> = {
   sidlak: { pic: ROOM_ART.sidlak, map: dSidlakRoom, relief: 0.07, rays: 0.8, fire: 0.6 },
 };
 type Animal = keyof typeof ANIMAL_ART;
-const PETS: Readonly<Record<Animal, string>> = { tiyaga: tiyagaCut, tiyagaYoung: tiyagaYoungCut, tilaok: tilaokCut, tilaokYoung: tilaokYoungCut, mulat: mulatCut, mulatYoung: mulatCut };
+const PETS: Readonly<Record<Animal, string>> = { tiyaga: tiyagaCut, tiyagaYoung: tiyagaYoungCut, tilaok: tilaokCut, tilaokYoung: tilaokYoungCut, mulat: mulatCut, mulatYoung: mulatYoungCut };
 const isAnimal = (x: string | undefined): x is Animal => x !== undefined && Object.hasOwn(PETS, x);
 const pet = (id: Animal, f: Omit<FigureSpec, 'pic' | 'map'>): FigureSpec => ({ pic: ANIMAL_ART[id], map: PETS[id], ...f });
 const GLOW = { common: [0.16, 0.3, 0.55], rare: [0.42, 0.2, 0.75], epic: [0.95, 0.55, 0.14], love: [0.85, 0.28, 0.42] } as const;
