@@ -15,8 +15,8 @@ import { isContest, squadPlaces, weeklyProgress,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. v26: hard mode, the watchtower, rematches and the harvest festival. v27: six more heroes. v28: journeys, border battles and the successor. v29: a hero in front of each kind of troops. v35: Himig and Sidlak, talks in the streets, rooms, titles, and the hero each woman stands behind. v37: Chapter 5 and its choices. */
-export const SAVE_SCHEMA_VERSION = 37;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. v26: hard mode, the watchtower, rematches and the harvest festival. v27: six more heroes. v28: journeys, border battles and the successor. v29: a hero in front of each kind of troops. v35: Himig and Sidlak, talks in the streets, rooms, titles, and the hero each woman stands behind. v37: Chapter 5 and its choices. v38: Chapter 6 and its choices. */
+export const SAVE_SCHEMA_VERSION = 38;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;

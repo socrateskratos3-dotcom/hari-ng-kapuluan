@@ -380,3 +380,10 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 .ranking .flag { width: 22px; height: 27px; } .ranking span:has(.flag) { grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 8px; }
 @media (prefers-reduced-motion: reduce) { .stakes .ready button { animation: none; } }
 @media (max-height: 700px) { .contest-call .gi { width: 36px !important; height: 36px !important; } .throne .contest-call small { display: none; } }
+/* Chapter 6: ash and embers */
+.field.ash, .battle.meet.ash, .map.ash { overflow: hidden; } .field.ash { isolation: isolate; }
+.ash::before { content: ''; position: absolute; inset: -30% 0 0; pointer-events: none; background: radial-gradient(circle at 20% 30%, #ffb15ecc 0 1.5px, #0000 2.5px), radial-gradient(circle at 70% 60%, #d9d2ccaa 0 2px, #0000 3px), radial-gradient(circle at 45% 85%, #ff7a2ecc 0 1.5px, #0000 2.5px), radial-gradient(circle at 88% 15%, #bdb4ad99 0 2.5px, #0000 3.5px); background-size: 130px 170px, 190px 230px, 160px 210px, 240px 190px; animation: ash-fall 9s linear infinite; }
+.field.ash::before, .meet.ash::before { z-index: 4; } .map.ash::before { z-index: 1; } .map.ash > :is(.chapter, .stage) { z-index: 2; }
+@keyframes ash-fall { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: 130px 510px, -190px 460px, 160px 630px, -240px 380px; } }
+.banner.mountain .paint { object-position: 50% 0; }
+@media (prefers-reduced-motion: reduce) { .ash::before { animation: none; } }

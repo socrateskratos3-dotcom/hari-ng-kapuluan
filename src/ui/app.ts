@@ -865,6 +865,7 @@ export class App {
     const f = this.frames[this.frame];
     if (f?.meet) sound('rival');
     if (f?.cast) cast(this.root.querySelector('.field'), f.cast, f.by, this.speed);
+    if (f?.burned) for (const by of ['player', 'enemy'] as const) cast(this.root.querySelector('.field'), 'sugod', by, this.speed);
     const kind = !f || f.meet ? null : f.round === 0 && !f.winner ? 'march' as const : f.winner ? 'end' as const : f.skill ? 'skill' as const : f.hit ? 'strike' as const : null;
     if (f && kind) clash(this.root.querySelector('.field'), kind, f.hit === 'player' || (f.skill && f.by === 'enemy') ? 'enemy' : 'player', this.speed);
   }

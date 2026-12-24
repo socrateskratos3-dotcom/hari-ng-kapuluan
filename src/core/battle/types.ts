@@ -56,6 +56,8 @@ export type BattleEvent =
       readonly targetRemaining: TroopCounts;
       readonly targetHpPct: number;
     }
+  /** Burning stones from the mountain fall on both armies. */
+  | { readonly type: 'fire'; readonly round: number; readonly losses: Readonly<Record<Side, TroopCounts>>; readonly player: SideSnapshot; readonly enemy: SideSnapshot }
   | { readonly type: 'round_end'; readonly round: number; readonly player: SideSnapshot; readonly enemy: SideSnapshot }
   | { readonly type: 'battle_end'; readonly winner: Side; readonly reason: EndReason; readonly rounds: number; readonly stars: 0 | 1 | 2 | 3 };
 

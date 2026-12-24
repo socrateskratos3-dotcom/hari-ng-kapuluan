@@ -213,7 +213,7 @@ export function noticeText(n: Notice): string {
 }
 
 /** Boss commanders by stage. Bible §19 names only the role; PROVISIONAL - NOT CANON: their names and words. */
-export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
+export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos' | 'alipato'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
   5: {
     art: 'baha', name: 'Baha', role: 'Flood-bandit chief',
     alt: 'Baha, a scarred man with long wet hair and a red headcloth, leaning on a carved paddle before his fort in the rain',
@@ -248,6 +248,12 @@ export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'l
     before: 'I ruled nineteen islands. I know the name of every one, and now only the fish do. Your Council drew a map of the whole sea, and there was no place on it for us. So I came with the storm, to draw my own.',
     skill: 'Unos raises her oar, and the sea stands up with it. Your guard is swept back.',
     beaten: 'Unos takes off her crown and looks for somewhere dry to put it down. There is nowhere, so you hold it for her. “Nineteen,” she says. “Say that you will remember that it was nineteen.” The rain stops. On the rafts behind her, thousands of people stand up to see where they are.',
+  },  30: {
+    art: 'alipato', name: 'Alipato', role: 'Master of the forge',
+    alt: 'Alipato, a huge grey-bearded smith with burn scars on his arms, in a dark tunic, a leather apron and a bronze shoulder plate, leaning on a great hammer that glows',
+    before: 'They call me a thief. Yes, I took your anchors. A boat can wait. When my mountain opens its eyes, nothing on this sea will wait. One strike, the greatest ever heard, and it sleeps for another hundred years. So stand aside, king. Or hold the hammer.',
+    skill: 'Alipato’s smiths close up like a door of iron. Your blows ring, and slide off.',
+    beaten: 'Alipato strikes the gong all the same. The sound goes out over the whole sea, and the mountain does not even blink. He sits down. Then a lamp is lit on the horizon, and another, and then hundreds. “They heard it,” you say. “They are coming, with boats.” He looks at his hammer for a long time. “So that is what it is for,” he says.',
   },
 };
 /** The same skills when a boss uses them. */
@@ -263,23 +269,30 @@ export const CHAPTER = [
   { title: 'Ang Dilim', gloss: 'the eclipse year', foe: 'Coalition crews', they: 'crews', meet: 'The armies meet under a dark sun.', safe: 'there is rice in the harbors again' },
   { title: 'Hari ng Kapuluan', gloss: 'the ruler of the islands', foe: 'Black-sail crews', they: 'crews', meet: 'The armies meet at the five rivers.', safe: 'the sea belongs to everyone again' },
   { title: 'Ang Unos', gloss: 'the great storm', foe: 'The people without a shore', they: 'storm crews', meet: 'The armies meet in the rain.', safe: 'every people has a place on the map' },
+  { title: 'Bundok Alab', gloss: 'the mountain of flame', foe: 'The smiths of the mountain', they: 'smiths', meet: 'The armies meet in falling ash.', safe: 'nobody was left under the mountain' },
 ] as const;
 export const chapterOf = (stage: number) => CHAPTER[Math.min(CHAPTER.length, Math.ceil(stage / 5)) - 1]!;
 
-/** The weather of Chapter 5, by stage. PROVISIONAL - NOT CANON. */
-export const WEATHER: Readonly<Record<number, string>> = { 21: 'Strong wind', 22: 'High waves', 23: 'Heavy rain', 24: 'The eye of the storm', 25: 'The great storm' };
+/** The weather of Chapters 5 and 6, by stage. PROVISIONAL - NOT CANON. */
+export const WEATHER: Readonly<Record<number, string>> = { 21: 'Strong wind', 22: 'High waves', 23: 'Heavy rain', 24: 'The eye of the storm', 25: 'The great storm', 26: 'Falling ash', 27: 'The black steps', 28: 'Fire from the mountain', 29: 'Black smoke', 30: 'The mountain wakes' };
 export const weatherText = (stage: number, w: Partial<TroopCounts>): string =>
   `${(Object.entries(w) as [TroopType, number][]).map(([t, n]) => `${TRP[t][0]} hit ${Math.round(Math.abs(n - 1) * 100)}% ${n < 1 ? 'less hard' : 'harder'}`).join(', and ')}. It is the same for both sides.`;
+export const fireText = (f: { readonly rounds: readonly number[]; readonly loss: number }): string =>
+  `Burning stones fall at the end of rounds ${f.rounds.slice(0, -1).join(', ')} and ${f.rounds.at(-1)}. Each time, both armies lose ${Math.round(f.loss * 100)}% of their troops. A shield wall (Pader) loses only half as many.`;
 /** PROVISIONAL - NOT CANON: the watchtower and who waits there. */
 export const shadowOf = (name: string): string => `Shadow of ${name}`;
-export const bossOf = (r: BattleReport): { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos' | 'kintab' | 'dagundong' | 'sakim' | GiantId; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string } | undefined => {
+export const bossOf = (r: BattleReport): { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos' | 'alipato' | 'kintab' | 'dagundong' | 'sakim' | GiantId; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string } | undefined => {
   if (r.giant) return GIANT[r.giant.id];
   if (r.challenge?.mode === 'isle') return isleChief(r.challenge.n);
   const boss = r.border ? undefined : BOSS[r.challenge ? r.challenge.boss ?? 0 : r.result.stage];
   return boss && r.challenge?.mode === 'tower' ? { ...boss, name: shadowOf(boss.name), skill: `The shadow uses ${boss.name}’s own skill.` } : boss;
 };
-/** Rain and lightning over the battles of Chapter 5. */
-export const isStorm = (r: BattleReport): boolean => !r.giant && !r.rival && !r.border && r.challenge?.mode !== 'isle' && (r.challenge?.mode === 'tower' ? r.challenge.boss === 25 : r.result.stage in WEATHER);
+/** What falls from the sky in a battle: rain in Chapter 5, ash and fire in Chapter 6. */
+export const skyOf = (r: BattleReport): 'storm' | 'fire' | null => {
+  if (r.giant || r.rival || r.border || r.challenge?.mode === 'isle') return null;
+  const stage = r.challenge?.mode === 'tower' ? r.challenge.boss ?? 0 : r.result.stage;
+  return stage in WEATHER && (r.challenge?.mode !== 'tower' || stage % 5 === 0) ? stage > 25 ? 'fire' : 'storm' : null;
+};
 export const foeOf = (r: BattleReport): { readonly foe: string; readonly they: string; readonly meet: string } =>
   (r.giant ? { foe: GIANT[r.giant.id].name, they: 'giant', meet: 'The whole samahan is watching from the shore.' } : r.challenge?.mode === 'isle' ? isleByBattle(r.challenge.n) : r.border ? { foe: 'Border raiders', they: 'raiders', meet: 'The raiders wait behind the border stones.' } : r.challenge?.mode === 'tower' ? { foe: 'Tower guards', they: 'guards', meet: `The guards of Floor ${r.challenge.n} are waiting.` } : chapterOf(r.result.stage));
 
@@ -364,6 +377,26 @@ export const STORY: Readonly<Record<number, { readonly before: string; readonly 
   25: {
     before: 'In the middle of the storm is a ship, the Huling Pampang, the Last Shore. It was built from the houses of nineteen islands, and it still has their doors and windows. Somebody has left a lamp in one of them.',
     after: 'In the morning the sea is flat and very bright. The map of the Council lies on a wet table. Everyone looks at the empty places on it, and then at you.',
+  },
+  26: {
+    before: 'This morning, eleven boats in your harbor have no anchors. The kitchen has no pots. On the beach you find footprints, all of them black with ash.',
+    after: 'In their boats lie anchors, plows, hinges and one very old spoon. On each piece hangs a strip of palm leaf with the name of its owner. They mean to bring everything back.',
+  },
+  27: {
+    before: 'The island has no beach, only black steps that go down into the sea, and guards on every step. Between two waves you can hear it: hammers, hundreds of them, and all in time.',
+    after: 'One of the guards sits down next to your cook and asks for water. “We strike in turns, day and night,” she says. “My grandmother did it too. As long as the mountain hears us, it sleeps. This year, it turned over.”',
+  },
+  28: {
+    before: 'Stones as big as bread ovens fall out of a clear sky. The guards at the second gate do not even look up. They only take one step to the left.',
+    after: 'Behind the gate lies the forge town. The oldest smiths sit on the steps and count the strokes, so that nobody misses one. Nobody here has slept through a night since the rains. Nobody has packed, either.',
+  },
+  29: {
+    before: 'Above the town hangs the gong. It is wider than your throne room, and everything that was ever stolen went into it, or into the fires under it. In front of it stand the last guards. They are very tired.',
+    after: 'The guards let you touch it. It is the most beautiful thing that anyone has ever made out of cooking pots, and it will not put anything to sleep. Up at the crater, the smoke has stopped drifting. It stands straight up now, like a tree.',
+  },
+  30: {
+    before: 'The ground hums under your feet. Alipato stands alone in front of the gong, with a hammer that no two of your soldiers could lift, and he has already started to raise it.',
+    after: 'By midnight there are more boats at the black steps than there are waves. Five peoples, nineteen villages and your own harbor pass children, goats and grandmothers from hand to hand. Alipato is the last to leave. He counts everyone twice.',
   },
 };
 

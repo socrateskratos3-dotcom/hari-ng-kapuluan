@@ -32,12 +32,12 @@ export const won = (...stars: number[]): number[] => G.battle.stages.map((_, i) 
 /** Upgrades a raw document written by an older version. */
 export function upgrade(raw: object, from: number): unknown {
   const { stageStars } = raw as { stageStars?: readonly number[] };
-  // Stage 5 came with v12, Stages 6-10 with v13, Stages 11-15 with v21, Stages 16-20 with v23, Stages 21-25 with v37.
+  // Stage 5 came with v12, Stages 6-10 with v13, Stages 11-15 with v21, Stages 16-20 with v23, Stages 21-25 with v37, Stages 26-30 with v38.
   const { choices, challenge } = raw as Partial<SaveDocument>;
-  const old = from < 37 && stageStars ? {
-    ...raw, stageStars: stageStars.slice(0, from < 12 ? 4 : from < 13 ? 5 : from < 21 ? 10 : from < 23 ? 15 : 20),
-    ...(choices ? { choices: { rations: choices.rations, aid: choices.aid } } : {}),
-    ...(challenge ? { challenge: { ...challenge, hard: challenge.hard.slice(0, 20), power: challenge.power.slice(0, 4), beaten: challenge.beaten.slice(0, 4) } } : {}),
+  const old = from < 38 && stageStars ? {
+    ...raw, stageStars: stageStars.slice(0, from < 12 ? 4 : from < 13 ? 5 : from < 21 ? 10 : from < 23 ? 15 : from < 37 ? 20 : 25),
+    ...(choices ? { choices: { rations: choices.rations, aid: choices.aid, ...(from < 37 ? {} : { rafts: choices.rafts, shore: choices.shore }) } } : {}),
+    ...(challenge ? { challenge: { ...challenge, hard: challenge.hard.slice(0, from < 37 ? 20 : 25), power: challenge.power.slice(0, from < 37 ? 4 : 5), beaten: challenge.beaten.slice(0, from < 37 ? 4 : 5) } } : {}),
   } : raw;
   return migrateDocument({ ...old, schemaVersion: from }, from, SAVE_SCHEMA_VERSION, migrationsFor(G, TZ));
 }

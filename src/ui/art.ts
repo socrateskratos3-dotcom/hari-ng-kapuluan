@@ -6,6 +6,11 @@ import unosMap from './assets/art/unos-map.webp';
 import stormField from './assets/art/battlefield-storm.webp';
 import shoreArt from './assets/art/shore.webp';
 import raftsArt from './assets/art/rafts.webp';
+import alipato from './assets/art/alipato.webp';
+import alabMap from './assets/art/alab-map.webp';
+import fireField from './assets/art/battlefield-fire.webp';
+import forgeArt from './assets/art/forge.webp';
+import gongArt from './assets/art/gong.webp';
 import delta from './assets/art/delta.webp';
 import consensus from './assets/art/end-consensus.webp';
 import arms from './assets/art/end-arms.webp';
@@ -187,7 +192,7 @@ import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { alipato, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Unknown islands, seen from above. */
 export const ISLE_ART: Readonly<Record<IsleId, string>> = { alitaptap: isleAlitaptap, kulog: isleKulog, gumagalaw: isleGumagalaw };
 export const isleArt = (id: IsleId): string => ISLE_ART[id];
@@ -213,11 +218,11 @@ export const outfitOf = <T extends Picture>(id: T): T | `${Dressed}Alt` => (ward
 export const painting = (id: Picture, cls = '', alt = '', theirs = false): string => `<img class="paint ${cls}" src="${ART[theirs ? id : outfitOf(id)]}" alt="${alt}" decoding="async">`;
 
 /** Fetches the battle pictures (used by the stylesheet) before the first battle starts. */
-export const preloadBattle = (): void => { for (const src of [battlefield, stormField, fighters]) new Image().src = src; };
+export const preloadBattle = (): void => { for (const src of [battlefield, stormField, fireField, fighters]) new Image().src = src; };
 
 /** The painted map of each chapter. */
-export const MAPS = [riverArt, strait, dilim, delta, unosMap] as const;
-export { seaSheetArt as seaPicture, towerArt, bannerArt, battlefield as fieldArt, stormField, shoreArt, raftsArt, keyArt, townArt, walkersArt, stewardArt, townsfolkArt, letterArt };
+export const MAPS = [riverArt, strait, dilim, delta, unosMap, alabMap] as const;
+export { seaSheetArt as seaPicture, towerArt, bannerArt, battlefield as fieldArt, stormField, shoreArt, raftsArt, alabMap, fireField, forgeArt, gongArt, keyArt, townArt, walkersArt, stewardArt, townsfolkArt, letterArt };
 /** Each building as it looks when small, when prosperous and when grand. */
 const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = {
   bahayHari: [bahayHari, bahayHari2, bahayHari3],

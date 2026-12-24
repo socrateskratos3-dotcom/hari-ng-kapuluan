@@ -38,4 +38,22 @@ export const DECISION: Record<ChoiceId, { readonly title: string; readonly ask: 
       ['The open sea', 'They never settle. They carry your letters, your salt and your songs from shore to shore, and every harbor keeps a place for them. On the Council’s map there is now a small boat, drawn in the middle of the sea. It has no name under it, because it keeps moving.'],
     ],
   },
+  forge: {
+    title: 'The forge town',
+    ask: 'You can feel the heat of the ground through your sandals. Four thousand people live under this mountain, and they will not go, because they believe that it wakes when the hammers stop. Habagat puts his hand into the well, and takes it out again quickly. “Tonight, or next month,” he says. “I would not stay to find out.”',
+    options: [
+      ['Take their place at the anvils', 'Your soldiers strike, so that the families can pack. They have no feeling for it at all. By midnight, four thousand people are sitting in the boats and laughing at them. The mountain does not wake. Perhaps it was listening too.'],
+      ['Build boats, and wait with them', 'Your shipwrights put forty boats on the black steps, and nobody says a word. The next morning, someone has left a pillow in one of them. By evening there are three hundred.'],
+      ['Take back the iron, and march on', 'You load what was yours and go on up the mountain. Behind you the hammers strike a little faster than before. After a while you notice that your whole army is walking in time with them.'],
+    ],
+  },
+  gong: {
+    title: 'The great gong',
+    ask: 'The mountain burned for nine days. When the last boat had counted its people, nobody was missing. Now there is land where the sea was: black, warm, and larger than before. Four thousand smiths stand on your beach and look at it. The great gong stands there too. It was the last thing that they carried, and it took six ships. “It is yours,” says Alipato. “A good part of it is your pots.”',
+    options: [
+      ['It goes home with them', 'Nothing grows on the new land yet, except for one fern. They build around the fern. Every house has its door on the side of the boats. The gong hangs at the landing, and they strike it once each evening, so that everyone knows they are still there. And each evening, somebody on your shore answers with a pot.'],
+      ['A gong for every coast', 'Alipato melts it down. It takes him a year, and he sings the whole time, badly. Now there is a gong on every coast, and when one is struck, all the others answer, and the boats go out. The first to ring is your own. Your cook has burned the rice.'],
+      ['In Dalisay, in front of the palace', 'People cross the sea to strike it, and they pay for it, until your neighbors ask you for some peace before breakfast. Alipato has a forge behind your kitchen now. At night he still lies down with one ear on the ground. It is quiet. And at last, so is he.'],
+    ],
+  },
 };

@@ -23,16 +23,18 @@ describe('Chapter 5', () => {
     expect(fightStage(G, at(20, 8), order, T0)).toMatchObject({ code: 'NEEDS_KINGDOM_LEVEL', amount: 9 });
     expect(fightStage(G, at(19), order, T0)).toMatchObject({ code: 'STAGE_LOCKED' });
     expect(fightStage(G, at(20), order, T0).ok).toBe(true);
-    expect(bossStages(G)).toEqual([5, 10, 15, 20, 25]);
+    expect(bossStages(G).slice(0, 5)).toEqual([5, 10, 15, 20, 25]);
   });
   it('is added to older saves, not yet won', () => {
     const d = at(20);
-    const old = upgrade({ ...d, challenge: { ...d.challenge, floor: 3, power: [2, 0, 0, 1, 0], beaten: [true, false, false, true, false] } }, 36);
+    const old = upgrade({ ...d, challenge: { ...d.challenge, floor: 3, power: [2, 0, 0, 1, 0, 0], beaten: [true, false, false, true, false, false] } }, 36);
     const back = parseSaveDocument(old, G);
     expect(back.stageStars).toEqual(d.stageStars);
     expect(back.choices).toEqual(d.choices);
-    expect(back.challenge).toMatchObject({ floor: 3, power: [2, 0, 0, 1, 0], beaten: [true, false, false, true, false] });
-    expect(back.challenge.hard).toHaveLength(25);
+    expect(back.challenge.floor).toBe(3);
+    expect(back.challenge.power.slice(0, 5)).toEqual([2, 0, 0, 1, 0]);
+    expect(back.challenge.beaten.slice(0, 5)).toEqual([true, false, false, true, false]);
+    expect(back.challenge.hard).toHaveLength(G.battle.stages.length);
   });
   it('has weather that changes both sides alike, and only there', () => {
     const a = { lakas: 40, tatag: 40, liksi: 40, talino: 40, pamumuno: 40 };
@@ -44,7 +46,7 @@ describe('Chapter 5', () => {
     const [mine, theirs] = first(true); const [mineDry, theirsDry] = first(false);
     expect(mine! / mineDry!).toBeCloseTo(0.7, 6); // only archers
     expect(theirs! / theirsDry!).toBeGreaterThan(0.7); expect(theirs! / theirsDry!).toBeLessThan(1); // some archers
-    expect(G.battle.stages.filter((d) => d.weather).map((d) => d.stage)).toEqual([21, 22, 23, 24, 25]);
+    expect(G.battle.stages.filter((d) => d.weather && d.chapter === 5).map((d) => d.stage)).toEqual([21, 22, 23, 24, 25]);
     expect(kingdomView(G, at(20)).stages.map((s) => s.weather !== null).indexOf(true)).toBe(20);
     expect(weatherText(22, { sagwan: 1.25 })).toContain('25% harder');
   });
@@ -61,7 +63,7 @@ describe('Chapter 5', () => {
   it('has words for every stage, boss, weather and choice', () => {
     for (const d of stages) { expect(STORY[d.stage]).toBeDefined(); expect(WEATHER[d.stage]).toBeTruthy(); }
     for (const n of bossStages(G)) expect(BOSS[n]).toBeDefined();
-    expect(CHAPTER).toHaveLength(5);
+    expect(CHAPTER).toHaveLength(6);
     for (const [id, c] of Object.entries(G.story)) expect(DECISION[id as keyof typeof DECISION].options).toHaveLength(c.options.length);
   });
 });

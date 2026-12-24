@@ -290,6 +290,8 @@ export interface KingdomView {
     readonly stage: number; readonly chapter: number; readonly stars: number; readonly unlocked: boolean;
     /** The storm there: how hard these troops hit, on both sides, as a multiple. */
     readonly weather: Partial<TroopCounts> | null;
+    /** Burning stones: at the end of these rounds, each army loses this share. */
+    readonly fire: { readonly rounds: readonly number[]; readonly loss: number } | null;
     /** Kingdom Level the chapter still needs; null = high enough. */
     readonly needsKL: number | null;
   }[];
@@ -684,7 +686,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     finale: councilOpen(rules, d) ? { allies: alliesOf(rules, d), needed: rules.finale.allies.consensus, next: endingFor(rules, alliesOf(rules, d).length), ending: d.ending } : null,
     choices: (Object.keys(rules.story) as ChoiceId[]).filter((id) => d.choices[id] !== null || choiceOpen(rules, d, id))
       .map((id) => ({ id, afterStage: rules.story[id].afterStage, chosen: d.choices[id], options: rules.story[id].options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })) })),
-    stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL, weather }) => ({ stage, chapter, weather: weather ?? null, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
+    stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL, weather, fire }) => ({ stage, chapter, weather: weather ?? null, fire: fire ?? null, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
     bakalReserve: kl === 1 && d.economy.buildings.minahan === 0 && d.builder?.building !== 'bahayHari'
       ? upgradeCost(rules, 'bahayHari', 2).bakal ?? 0 : 0,
   };

@@ -1,10 +1,10 @@
 import type { ActiveSkillId, BattleReport, KingdomView, StrikeKind, TroopCounts, TroopType } from '../../application';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, icon, plain, troopArt } from '../components/parts';
-import { ART, fieldArt, stormField, outfitOf, painting } from '../art';
+import { ART, fieldArt, stormField, fireField, alabMap, outfitOf, painting } from '../art';
 import { live } from '../live/live';
 import { maskOf } from '../live/scenes';
-import { HERO, captainOf, bossOf, isStorm, foeOf, SKILL, STRIKE, TRP, heroAt, num } from '../text';
+import { HERO, captainOf, bossOf, skyOf, foeOf, SKILL, STRIKE, TRP, heroAt, num } from '../text';
 import { STRIKE_NAME } from '../hero-text';
 
 type Side = 'player' | 'enemy';
@@ -13,6 +13,8 @@ interface Frame {
   readonly line: string; readonly skill: string | null; readonly cast: ActiveSkillId | null; readonly by: Side; /** The troops whose own hero acts now. */ readonly troop: TroopType | null; readonly hit: Side | null; readonly winner: Side | null; readonly lost: number; readonly ms: number;
   /** The two commanders face each other before the armies move. */
   readonly meet: boolean;
+  /** Burning stones fall: what each army loses. */
+  readonly burned: Readonly<Record<Side, number>> | null;
 }
 
 /** Which battle effect shows each special skill. */
@@ -28,14 +30,14 @@ export function battleFrames(r: BattleReport): Frame[] {
   const giantHp = (): number => Math.max(0, 1 - done / r.giant!.hp);
   const push = (n: Partial<Frame> & { ms: number }): void => {
     if (!f) return;
-    f = { ...f, skill: null, cast: null, troop: null, hit: null, lost: 0, meet: false, ...n };
+    f = { ...f, skill: null, cast: null, troop: null, hit: null, lost: 0, meet: false, burned: null, ...n };
     frames.push(f);
   };
   for (const e of r.result.events) {
     if (e.type === 'battle_start') {
       f = {
         round: 0, troops: { player: e.player.troops, enemy: e.enemy.troops }, hp: { player: e.player.hpPct, enemy: r.giant ? giantHp() : e.enemy.hpPct },
-        line: foe.meet, skill: null, cast: null, by: 'player', troop: null, hit: null, winner: null, lost: 0, ms: 1500, meet: false,
+        line: foe.meet, skill: null, cast: null, by: 'player', troop: null, hit: null, winner: null, lost: 0, ms: 1500, meet: false, burned: null,
       };
       if (r.rival || bossOf(r)) frames.push({ ...f, meet: true, ms: 3200 });
       frames.push(f);
@@ -44,6 +46,9 @@ export function battleFrames(r: BattleReport): Frame[] {
     else if (e.type === 'strike') {
       const who = heroAt(r, e.side, e.troop);
       push({ cast: LOOK[e.kind], troop: e.troop, by: e.side, skill: `${who ? STRIKE_NAME[who] : STRIKE[e.kind][0]}!`, line: e.side === 'player' ? `${who ? `${HERO[who]}: ` : ''}${e.kind === 'break' || e.kind === 'daze' ? '' : 'Your '}${STRIKE[e.kind][2](TRP[e.troop][0])}` : `${who ? HERO[who] : 'The enemy'}: ${e.kind === 'break' ? 'Your guard opens.' : e.kind === 'daze' ? 'Your troops hesitate.' : `Enemy ${STRIKE[e.kind][2](TRP[e.troop][0])}`}`, ms: 1500 });
+    } else if (e.type === 'fire') {
+      const burned = { player: troopTotal(e.losses.player), enemy: troopTotal(e.losses.enemy) };
+      push({ burned, skill: 'Fire from the mountain!', by: 'enemy', troops: { player: e.player.troops, enemy: e.enemy.troops }, hp: { player: e.player.hpPct, enemy: e.enemy.hpPct }, line: `Burning stones fall on both armies. ${burned.player} of yours and ${burned.enemy} of theirs fall.`, ms: 1900 });
     } else if (e.type === 'attack' && f) {
       const hit: Side = e.side === 'player' ? 'enemy' : 'player';
       const big = r.giant !== undefined && hit === 'enemy';
@@ -66,7 +71,8 @@ const FALL_ORDER = Array.from({ length: SQUAD }, (_, i) => i).sort((a, b) => (b 
 
 export function battleScreen(r: BattleReport, frame: Frame, speed: number, pet: KingdomView['heroes'][number]['companion'] = null): string {
   const boss = r.rival ? { name: plain(r.rival.name), role: HERO[r.rival.leader], art: r.rival.leader } : bossOf(r);
-  const storm = isStorm(r);
+  const sky = skyOf(r);
+  const under = sky ? ` ${sky === 'fire' ? 'ash' : sky}` : '';
   const start = { player: r.result.player.startTroops, enemy: r.result.enemy.startTroops };
   const group = (s: Side, t: TroopType): string => {
     if (r.giant && s === 'enemy') return t === 'bantay' ? `<div class="squad colossus"><i style="background-image:url('${ART[r.giant.id]}');--cut:url('${maskOf(r.giant.id)}')"></i></div>` : '';
@@ -82,12 +88,12 @@ export function battleScreen(r: BattleReport, frame: Frame, speed: number, pet: 
   };
   const mood = (s: Side): string => (frame.round === 0 && !frame.winner ? ' march' : frame.winner ? (frame.winner === s ? ' cheer' : ' flee')
     : frame.hit === s ? ' hit' : frame.hit ? ' strike' : '');
-  const side = (s: Side): string => `<div class="side ${s}${mood(s)}${frame.cast ? ` cast ${frame.cast} ${s === frame.by ? 'caster' : 'target'}` : ''}">${TROOP_TYPES.map((t) => group(s, t)).join('')}${frame.hit === s && frame.lost > 0 ? `<strong class="loss">−${num(frame.lost)}</strong>` : ''}</div>`;
-  if (frame.meet && boss) return `<div class="battle meet${storm ? ' storm' : ''}" style="--spd:${speed}">${live(`versus|${outfitOf(captainOf(r).art)}|${boss.art}${pet ? `|${pet.id}${pet.grown ? '' : 'Young'}` : ''}`, fieldArt, 'duel', `${captainOf(r).name} faces ${boss.name}`)}
+  const side = (s: Side): string => `<div class="side ${s}${mood(s)}${frame.cast ? ` cast ${frame.cast} ${s === frame.by ? 'caster' : 'target'}` : ''}">${TROOP_TYPES.map((t) => group(s, t)).join('')}${(frame.hit === s && frame.lost > 0) || frame.burned?.[s] ? `<strong class="loss">−${num(frame.burned?.[s] ?? frame.lost)}</strong>` : ''}</div>`;
+  if (frame.meet && boss) return `<div class="battle meet${under}" style="--spd:${speed}">${live(`versus|${outfitOf(captainOf(r).art)}|${boss.art}${pet ? `|${pet.id}${pet.grown ? '' : 'Young'}` : ''}`, fieldArt, 'duel', `${captainOf(r).name} faces ${boss.name}`)}
     <div class="foe-name"><small>${r.rival ? 'Rival ruler' : boss.role}</small><b>${boss.name}</b></div><strong class="versus" aria-hidden="true">VS</strong><div class="own-name"><b>${captainOf(r).name}</b><small>Dalisay</small></div>
     <p class="line" role="status">${frame.line}</p><div class="ctl">${button('Fight now', 'onward', { kind: 'primary' })}${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
   return `<div class="battle" style="--spd:${speed}"><div class="vs"><div><b class="lead">${painting(captainOf(r).art)}<span>Dalisay<small>${captainOf(r).name}</small></span></b>${bar(frame.hp.player, 'Your strength')}<small>${num(troopTotal(frame.troops.player))} troops</small></div>
     <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b class="lead">${boss ? `<span>${boss.name}<small>${boss.role}</small></span>${painting(boss.art, '', '', true)}` : foeOf(r).foe}</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${r.giant ? `${num(Math.round(frame.hp.enemy * r.giant.hp))} strength` : `${num(troopTotal(frame.troops.enemy))} troops`}</small></div></div>
-    <div class="field${storm ? ' storm' : ''}">${live(storm ? 'field|storm' : 'field', storm ? stormField : fieldArt, 'ground')}${side('player')}${side('enemy')}${frame.skill ? `<div class="banner ${frame.cast ?? ''}" data-key="${frame.by}${frame.troop ?? ''}">${painting((frame.troop && heroAt(r, frame.by, frame.troop)) || (frame.by === 'enemy' && boss ? boss.art : captainOf(r).art), '', '', frame.by === 'enemy')}<b>${frame.skill}</b></div>` : ''}</div>
+    <div class="field${under}">${live(sky ? `field|${sky}` : 'field', sky === 'fire' ? fireField : sky ? stormField : fieldArt, 'ground')}${side('player')}${side('enemy')}${frame.skill ? `<div class="banner ${frame.burned ? 'mountain' : frame.cast ?? ''}" data-key="${frame.by}${frame.troop ?? ''}">${frame.burned ? `<img class="paint" src="${alabMap}" alt="">` : painting((frame.troop && heroAt(r, frame.by, frame.troop)) || (frame.by === 'enemy' && boss ? boss.art : captainOf(r).art), '', '', frame.by === 'enemy')}<b>${frame.skill}</b></div>` : ''}</div>
     <p class="line" role="status">${frame.line}</p><div class="ctl"><div class="speeds" role="group" aria-label="Speed">${[1, 2, 4].map((x) => `<button type="button" data-act="speed:${x}" aria-pressed="${x === speed}">${x}×</button>`).join('')}</div>${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
 }

@@ -91,7 +91,14 @@ export const BATTLE_RULES: BattleRules = {
     { stage: 23, chapter: 5, kingdomLevel: 9, enemyTroops: 1032, strength: 2.01, mix: { bantay: 15, talim: 25, mamamana: 25, sagwan: 35 }, weather: { talim: 0.75 } },
     { stage: 24, chapter: 5, kingdomLevel: 9, enemyTroops: 1073, strength: 2.03, mix: { bantay: 15, talim: 25, mamamana: 25, sagwan: 35 }, weather: { mamamana: 1.25 } },
     { stage: 25, chapter: 5, kingdomLevel: 9, enemyTroops: 1116, strength: 2.05, mix: { bantay: 15, talim: 25, mamamana: 25, sagwan: 35 }, weather: { mamamana: 0.6, talim: 0.8 }, boss: { skill: 'daluyong', level: 1, rarityScale: 1 } },
+    // PROVISIONAL - NOT CANON: Chapter 6 grows like Chapter 5. The last battle asks for shields and a shield wall.
+    { stage: 26, chapter: 6, kingdomLevel: 10, enemyTroops: 1160, strength: 2.07, mix: { bantay: 35, talim: 35, mamamana: 15, sagwan: 15 }, weather: { mamamana: 0.7 } },
+    { stage: 27, chapter: 6, kingdomLevel: 10, enemyTroops: 1207, strength: 2.09, mix: { bantay: 35, talim: 35, mamamana: 15, sagwan: 15 }, weather: { sagwan: 0.7, bantay: 1.2 } },
+    { stage: 28, chapter: 6, kingdomLevel: 10, enemyTroops: 1255, strength: 2.11, mix: { bantay: 35, talim: 35, mamamana: 15, sagwan: 15 }, weather: { talim: 0.85 }, fire: { rounds: [3, 6, 9], loss: 0.05 } },
+    { stage: 29, chapter: 6, kingdomLevel: 10, enemyTroops: 1305, strength: 2.13, mix: { bantay: 25, talim: 45, mamamana: 15, sagwan: 15 }, weather: { mamamana: 0.6, bantay: 1.15 }, fire: { rounds: [3, 6, 9], loss: 0.1 } },
+    { stage: 30, chapter: 6, kingdomLevel: 10, enemyTroops: 1357, strength: 2.15, mix: { bantay: 20, talim: 50, mamamana: 15, sagwan: 15 }, weather: { mamamana: 0.7, bantay: 1.3 }, fire: { rounds: [2, 4, 6, 8, 10], loss: 0.18 }, boss: { skill: 'hasik', level: 1, rarityScale: 1 } },
   ],
+  fireShelter: { pader: 0.5 }, // PROVISIONAL - NOT CANON: a wall of shields catches half of the burning stones.
   provisional: { // PROVISIONAL — NOT CANON
     prng: 'mulberry32',
   },

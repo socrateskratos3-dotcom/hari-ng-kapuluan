@@ -157,7 +157,7 @@ export function starsFor(rules: BattleRules, won: boolean, hpPct: number, rounds
  * and by specialized/symmetric tests). Pure and deterministic: same (rules, input, seed) → identical result and event log.
  */
 export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: number): BattleResult {
-  const weather = rules.stages.find((d) => d.stage === input.stage)?.weather;
+  const { weather, fire } = rules.stages.find((d) => d.stage === input.stage) ?? {};
   const prng = createPrng(seed);
   const sides: Record<Side, SideSetup> = { player: input.player, enemy: input.enemy };
   const n: Record<Side, Counts> = { player: copy(input.player.troops), enemy: copy(input.enemy.troops) };
@@ -218,6 +218,14 @@ export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: nu
     const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE, fx.player.guard);
     events.push({ type: 'attack', round, side: 'player', damage: dmgP, losses: lossE, targetRemaining: copy(n.enemy), targetHpPct: hp('enemy') });
     events.push({ type: 'attack', round, side: 'enemy', damage: dmgE, losses: lossP, targetRemaining: copy(n.player), targetHpPct: hp('player') });
+    if (fire?.rounds.includes(round)) {
+      const burn = (s: Side): Counts => {
+        const lost = zero();
+        for (const t of TROOP_TYPES) { lost[t] = Math.floor(n[s][t] * fire.loss * (rules.fireShelter[sides[s].formation] ?? 1)); n[s][t] -= lost[t]; }
+        return lost;
+      };
+      events.push({ type: 'fire', round, losses: { player: burn('player'), enemy: burn('enemy') }, player: snap(rules, sides.player, n.player, startPool.player), enemy: snap(rules, sides.enemy, n.enemy, startPool.enemy) });
+    }
     events.push({ type: 'round_end', round, player: snap(rules, sides.player, n.player, startPool.player), enemy: snap(rules, sides.enemy, n.enemy, startPool.enemy) });
     if (total(n.player) === 0 || total(n.enemy) === 0) { reason = 'elimination'; break; }
   }

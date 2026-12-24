@@ -8,7 +8,7 @@ import { animalBadge } from './animals';
 import { outfitBadge } from './outfit';
 import { gearPlaces } from './gear';
 import { weaponBadge, weaponPanel } from './weapon';
-import { heirPerson, ART, outfitOf, painting, petitionerFace, raftsArt, shoreArt } from '../art';
+import { heirPerson, ART, outfitOf, painting, petitionerFace, raftsArt, shoreArt, forgeArt, gongArt } from '../art';
 import { gameIcon, type GameIcon } from '../live/icons';
 import { live } from '../live/live';
 import { cutout } from '../live/scenes';
@@ -177,7 +177,9 @@ export function verdictSheet(v: KingdomView, h: Heard): [string, string] {
 
 /** The painted scene of a choice, if it has one. */
 const sceneArt = (id: ChoiceId): string => (id === 'rafts' ? `<img class="ending" src="${raftsArt}" alt="A town of rafts tied together in the storm, with lamps in its windows">`
-  : id === 'shore' ? `<img class="ending" src="${shoreArt}" alt="The morning after the storm: leaders around a wet map on a table, and thousands of rafts on a bright sea">` : '');
+  : id === 'shore' ? `<img class="ending" src="${shoreArt}" alt="The morning after the storm: leaders around a wet map on a table, and thousands of rafts on a bright sea">`
+  : id === 'forge' ? `<img class="ending" src="${forgeArt}" alt="Smiths strike their anvils in a long row at night, under a smoking mountain, while boats wait at the black steps">`
+  : id === 'gong' ? `<img class="ending" src="${gongArt}" alt="A great gong on a beach in the morning, with Alipato, many people and their boats, and a new black island across the sea">` : '');
 /** One of the story's moral choices, and what came of it. */
 export function decisionSheet(v: KingdomView, id: ChoiceId, choice: number | null, verdict: Verdict | null): [string, string] {
   const c = v.choices.find((x) => x.id === id);

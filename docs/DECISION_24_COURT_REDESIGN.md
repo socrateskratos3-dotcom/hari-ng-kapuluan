@@ -304,6 +304,9 @@ Two samahan fight for 24 hours, up to twice a week (Monday 04:00, Philippine tim
 ### Outfits for the last 18 heroes (no new save version)
 `PROVISIONAL — NOT CANON`. All thirty heroes now have a second painted outfit, under the same rules as the first twelve: earned by playing, never sold, no strength. Names, conditions and paintings are invented for this game. Bernardo Carpio without his chains follows the legend that he will come free one day. The paintings of historical and epic figures need the same cultural review.
 
+### Chapter 6, Bundok Alab (save schema 38)
+`PROVISIONAL — NOT CANON` (story, people, names, weather, fire and every number; all are made up). Stages 26–30 open at Kingdom Level 10 after Stage 25. Alipato and the smiths of the mountain take the iron of every coast for one great gong, because they believe that its sound keeps their volcano asleep. The gong is a tool and not a sacred object, there is no spirit in the mountain, and the smiths are not meant as any real people; this needs cultural review. Troops and strength grow as in Chapter 5. New rule: from Stage 28 on, burning stones take a share of both armies at the end of given rounds (5%, 10%, 18%), and a side in Pader loses half of that. Stage 28: rounds 3, 6 and 9; Stage 29 the same; Stage 30: every second round. Stage 30 is built so that shields in a shield wall win where the same number of swords loses. Two choices: `forge` after Stage 28 and `gong` after Stage 30, each with a way that costs nothing.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).
