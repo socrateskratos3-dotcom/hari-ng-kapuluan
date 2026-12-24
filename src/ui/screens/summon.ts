@@ -14,7 +14,7 @@ export function summonSheet(v: KingdomView): [string, string] {
   const left = v.heroes.filter((h) => !h.joined && h.joinsAfterStage === null);
   const choice = s.choice.used ? '' : s.choice.left > 0 ? `<p class="sub">After ${s.choice.after} calls you can choose one hero you do not have. ${s.choice.left} to go.</p>`
     : left.length === 0 ? '' : `<section class="panel"><b class="gold">Choose one hero to join you</b><div class="names">${left.map((h) => button(HERO[h.id], `choose-hero:${h.id}`)).join('')}</div></section>`;
-  return ['Call heroes', `<div class="heralds" aria-hidden="true">${['sumuroy', 'bantugan', 'tambuli'].map((id) => painting(id as HeroId)).join('')}</div><div class="row"><span>Panawagan Tokens</span><b>${have}</b></div>
+  return ['Call heroes', `<div class="heralds" aria-hidden="true">${['palaris', 'tuwaang', 'kalangitan'].map((id) => painting(id as HeroId)).join('')}</div><div class="row"><span>Panawagan Tokens</span><b>${have}</b></div>
     ${left.length === 0 ? note('good', 'Every hero who can be called has joined you. More calls give Alaala Fragments only.') : ''}
     <div class="pair">${button('Call 1', 'summon:1', { kind: 'primary', off: have < 1 })}${button(`Call ${s.maxAtOnce}`, `summon:${s.maxAtOnce}`, { off: have < s.maxAtOnce })}</div>
     <p class="sub">One token calls one hero. Tokens come from campaign stages and daily missions. They cannot be bought.</p>

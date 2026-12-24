@@ -31,6 +31,12 @@ export const ANSWER: Partial<Record<HeroId, string>> = {
   handyong: 'He stops outside to repair your gate. Then he walks through it.',
   tambuli: '“Did you hear me coming? Good. Everybody did. That is the idea.”',
   naimas: 'She looks around the hall, says nothing for a while, and somehow you have already offered her a better room.',
+  sikatuna: 'He brings his own cup, and a second one, which is for you.',
+  kalangitan: 'The harbor bells ring twice. She walks through the hall without hurry, and the hall makes room.',
+  palaris: 'He has walked for six days with a letter that hundreds of people have signed. He would like you to read all of it.',
+  tuwaang: 'There is one flash, and no thunder. Then there is somebody at the door, and the dogs already like him.',
+  agyu: 'He asks how many people live here, and how many roofs there are. Then he asks for a hammer.',
+  kuyag: '“You have two roads and one narrow path. I will take the path. The view is better, and people have to stand in line.”',
 };
 
 export interface Imagined { readonly alt: string; readonly role: string; readonly about: string }
@@ -38,6 +44,10 @@ export const IMAGINED: Partial<Record<HeroId, Imagined>> = {
   tambuli: {
     alt: 'Tambuli, a tattooed woman of 38 in rope and horn armor, laughing, with a great shell horn raised beside her', role: 'Horn-captain and war leader · Mandirigma · Dagat-Pulo',
     about: 'Forty boats turn when she blows one note. Each tattoo is for a day when she brought everyone home, and she can tell you all their names. She has never learned to speak quietly.',
+  },
+  kuyag: {
+    alt: 'Kuyag, a sturdy woman of 34 with a striped headband and rattan armor, a spear with her lunch tied to it over her shoulder and a tall shield beside her', role: 'Ridge defender · Mandirigma · Hagdanan',
+    about: 'She has held one narrow path for twelve years, and most of it was waiting. She knows every goat by name, and shares her food with anyone who comes up politely.',
   },
   naimas: {
     alt: 'Naimas, a calm woman of 47 in a checked head cloth and a red striped blanket, holding a small brass scale and a string of shells', role: 'Quiet bargain-broker · Pantas · Amihan',
@@ -92,6 +102,16 @@ export const HISTORICAL: Partial<Record<HeroId, Historical>> = {
   salamat: {
     title: 'Chief of Tondo', alt: 'Artist’s idea of Magat Salamat, a man of 32 in midnight blue and gold, sheltering a small oil lamp at a river landing at night',
     record: 'He was a chief of Tondo, and most sources call him a son of Lakandula. In 1587 and 1588 he joined other chiefs around Manila in a secret plan to end Spanish rule, and sailed out to find allies. The plan was betrayed, and he was executed.',
+    imagined: 'His face, clothes, strength and part in this story. No portrait from his lifetime is known.',
+  },
+  sikatuna: {
+    title: 'Datu of Bohol', alt: 'Artist’s idea of Datu Sikatuna, a tattooed Visayan chief of 50 in wine red with a gold collar, holding out a cup of coconut shell on an evening beach',
+    record: 'He was a chief of Bohol. In March 1565 he and Miguel López de Legazpi made a blood compact, the sandugo, as a sign of friendship. Sources disagree on the exact day and place. Another chief, Sigala, made a compact too, and some sources give him the higher rank. Bohol celebrates the Sandugo every July.',
+    imagined: 'His face, clothes, tattoos, strength and part in this story. No portrait from his lifetime is known.',
+  },
+  palaris: {
+    title: 'Leader of the Pangasinan uprising', alt: 'Artist’s idea of Juan de la Cruz Palaris, a lean man of 30 with a red neck cloth, a rolled petition in one hand and a broad field blade in the other, above salt beds at sunrise',
+    record: 'He came from Binalatongan, today San Carlos City in Pangasinan. In November 1762 the people there rose against the tribute and the abuses of the provincial governor, and he became their leader. The uprising spread through the province and lasted until he was captured in January 1765. He was hanged in Lingayen that year.',
     imagined: 'His face, clothes, strength and part in this story. No portrait from his lifetime is known.',
   },
   dagohoy: {
@@ -149,6 +169,21 @@ export const LEGEND: Partial<Record<HeroId, Legend>> = {
     tale: 'The Darangen is the great epic song of the Maranao people of Lake Lanao, 72,000 lines long and recognized by UNESCO. Bantugan is its most famous hero, a prince of Bembaran. In a well-known episode he dies far from home, and his friends bring his soul back, so that he can stand up and defend his people again.',
     imagined: 'His face, clothes, age, strength and part in this story.',
   },
+  kalangitan: {
+    title: 'Lady of Tondo in tradition', alt: 'Artist’s idea of Dayang Kalangitan, a tall woman of 45 with long dark hair and a gold band, in teal and plum with a short staff, above the boats of Tondo',
+    tale: 'In the traditions of the Tagalog and Kapampangan peoples, Kalangitan was a great lady who ruled on the Pasig River in the 1400s, and an ancestor of the later rulers of Tondo and Maynila. All of this was written down long after her time. No record from her own days is known, so nobody can say how much of it is history.',
+    imagined: 'Her face, clothes, age, strength and part in this story.',
+  },
+  tuwaang: {
+    title: 'Hero of the Tuwaang epic', alt: 'Artist’s idea of Tuwaang, a man of 28 with long hair and a red head cloth, in a beaded red jacket with a spear and a round shield, with wind and lightning around him',
+    tale: 'The Tuwaang is a cycle of songs of the Manuvu people, who are also called Manobo or Bagobo, in the mountains of Mindanao. In one of them the wind brings him an invitation to a wedding, and he travels there on lightning. The scholar E. Arsenio Manuel wrote down two of the songs in the 1950s.',
+    imagined: 'His face, clothes, weapons, strength and part in this story.',
+  },
+  agyu: {
+    title: 'Hero of the Ulahingan and the Olaging', alt: 'Artist’s idea of Agyu, a broad grey-haired man of 55 in blue, red and white patchwork cloth, with a great wooden mallet on his shoulder, above a village that is being built',
+    tale: 'Agyu is the great leader in the epic songs of the Manobo, Bukidnon and other peoples of Mindanao, and several of them count him as an ancestor. Other heroes look for a bride or a rival. Agyu looks for a home where all of his people can live in peace. The songs call it Nalandangan.',
+    imagined: 'His face, clothes, tools, age, strength and part in this story.',
+  },
   handyong: {
     title: 'Hero of the Ibalong', alt: 'Artist’s idea of Handyong, a large bearded man of 45 in green with a leather vest and a great axe on his shoulder, in a valley below a volcano',
     tale: 'The Ibalong is an epic of Bicol, and only a part of it, 60 stanzas long, was written down. In it, Handyong clears the land of monsters and gives the people just laws. Only Oryol, the clever serpent, he could never defeat. In the end she came to admire him.',
@@ -187,6 +222,7 @@ export const STRIKE_NAME: Record<HeroId, string> = {
   sulayman: 'Hold the River Fort', lakandula: 'The Elder Speaks', gabriela: 'Ride at Dawn', kudarat: 'Know the Ground', humabon: 'A Harbor Full of Sails', diego: 'Word to Every Town', lamang: 'Rooster and Dog', humadapnon: 'Moonlit Landing', labaw: 'Before the Storm', bernardo: 'Hold the Mountain',
   dagohoy: 'The Hills Are Ours', urduja: 'Rain of Arrows', aliguyon: 'Spear for Spear', nurjana: 'Voice of the Great Gong', taray: 'Pull the Loose Thread', anwar: 'With the Current',
   sumuroy: 'Turn the Whole Coast', salamat: 'Lamps on the River', bantugan: 'The Song Begins', handyong: 'Clear the Land', tambuli: 'One Long Call', naimas: 'A Long Silence',
+  sikatuna: 'Share the Cup', kalangitan: 'The Hall Goes Quiet', palaris: 'For All of Pangasinan', tuwaang: 'On the Lightning', agyu: 'Nobody Left Outside', kuyag: 'One at a Time, Please',
 };
 /** What only this hero does. PROVISIONAL - NOT CANON: the names. */
 export const SIGNATURE: Partial<Record<HeroId, string>> = {
@@ -194,6 +230,7 @@ export const SIGNATURE: Partial<Record<HeroId, string>> = {
   humabon: 'Port of Sugbu', diego: 'Call of Ilocos', lamang: 'Back to Life', humadapnon: 'Golden Boat', labaw: 'Grown in a Day', bernardo: 'Holder of Mountains',
   dagohoy: 'Eighty-Five Years', urduja: 'Princess of the Fleet', aliguyon: 'Equal of Any Rival', nurjana: 'Cast Without a Crack', taray: 'Everything Is Weaving', anwar: 'Knows Every Bend',
   sumuroy: 'Pilot of Palapag', salamat: 'Allies in the Dark', bantugan: 'Called Back', handyong: 'Laws of Ibalong', tambuli: 'Forty Boats, One Note', naimas: 'The Last Price',
+  sikatuna: 'Friend of Strangers', kalangitan: 'Lady of the River', palaris: 'The Province Rises', tuwaang: 'Invited by the Wind', agyu: 'Home of His People', kuyag: 'Knows Every Path',
 };
 export const SIGNATURE_TEXT: Record<SignatureKind, (pct: number) => string> = {
   army: (n) => `When leading, your army can be ${n}% larger.`, saved: (n) => `When leading, ${n}% more of the troops who fall are only wounded.`, might: (n) => `When leading, all your troops fight ${n}% better.`,

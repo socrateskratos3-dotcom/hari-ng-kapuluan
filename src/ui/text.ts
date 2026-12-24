@@ -38,7 +38,8 @@ export const HERO: Record<HeroId, string> = { bagwis: 'Bagwis', lapuLapu: 'Lapu-
   salihah: 'Salihah', agum: 'Agum', alon: 'Alon', lagud: 'Lagud', sulayman: 'Rajah Sulayman', lakandula: 'Lakandula', gabriela: 'Gabriela Silang', kudarat: 'Sultan Kudarat',
   humabon: 'Rajah Humabon', diego: 'Diego Silang', lamang: 'Lam-ang', humadapnon: 'Humadapnon', labaw: 'Labaw Donggon', bernardo: 'Bernardo Carpio',
   dagohoy: 'Francisco Dagohoy', urduja: 'Princess Urduja', aliguyon: 'Aliguyon', nurjana: 'Nurjana', taray: 'Taray', anwar: 'Anwar',
-  sumuroy: 'Agustin Sumuroy', salamat: 'Magat Salamat', bantugan: 'Prince Bantugan', handyong: 'Handyong', tambuli: 'Tambuli', naimas: 'Naimas' };
+  sumuroy: 'Agustin Sumuroy', salamat: 'Magat Salamat', bantugan: 'Prince Bantugan', handyong: 'Handyong', tambuli: 'Tambuli', naimas: 'Naimas',
+  sikatuna: 'Datu Sikatuna', kalangitan: 'Dayang Kalangitan', palaris: 'Juan Palaris', tuwaang: 'Tuwaang', agyu: 'Agyu', kuyag: 'Kuyag' };
 export const CLASS: Record<HeroClass, readonly [name: string, gloss: string]> = {
   mandirigma: ['Mandirigma', 'warrior'], mandaragat: ['Mandaragat', 'navigator'], babaylan: ['Babaylan', 'healer'],
   panday: ['Panday', 'smith'], pantas: ['Pantas', 'sage'],

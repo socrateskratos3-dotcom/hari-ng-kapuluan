@@ -20,7 +20,7 @@ describe('signatures', () => {
       expect(SIGNATURE[id], id).toBeTruthy();
       expect([HISTORICAL[id], LEGEND[id], IMAGINED[id]].filter(Boolean), id).toHaveLength(1);
     }
-    expect(CALLED).toHaveLength(26);
+    expect(CALLED).toHaveLength(32);
   });
   it('army and might work only for the leader', () => {
     const [diego, waits] = [court('diego', 'diego'), court('bagwis', 'diego')];
@@ -53,7 +53,7 @@ describe('signatures', () => {
 
 it('kingdoms of version 35 meet Sumuroy, Magat Salamat, Bantugan, Handyong, Tambuli and Naimas as strangers', () => {
   const d = fresh();
-  const NEW = ['sumuroy', 'salamat', 'bantugan', 'handyong', 'tambuli', 'naimas'];
+  const NEW = ['sumuroy', 'salamat', 'bantugan', 'handyong', 'tambuli', 'naimas', 'sikatuna', 'kalangitan', 'palaris', 'tuwaang', 'agyu', 'kuyag'];
   const less = <T extends object>(o: T): object => Object.fromEntries(Object.entries(o).filter(([k]) => !NEW.includes(k)));
   const old = { ...d, heroXp: { ...less(d.heroXp), bagwis: 100 }, heroStars: less(d.heroStars), heroSkills: less(d.heroSkills), weapons: { ...less(d.weapons), bagwis: 2 } };
   expect(parseSaveDocument(upgrade(old, 35), G)).toEqual({ ...d, heroXp: { ...d.heroXp, bagwis: 100 }, weapons: { ...d.weapons, bagwis: 2 } });
@@ -61,7 +61,7 @@ it('kingdoms of version 35 meet Sumuroy, Magat Salamat, Bantugan, Handyong, Tamb
 
 it('kingdoms of version 33 meet Dagohoy, Urduja, Aliguyon, Nurjana, Taray and Anwar as strangers', () => {
   const d = fresh();
-  const NEW = ['dagohoy', 'urduja', 'aliguyon', 'nurjana', 'taray', 'anwar', 'sumuroy', 'salamat', 'bantugan', 'handyong', 'tambuli', 'naimas'];
+  const NEW = ['dagohoy', 'urduja', 'aliguyon', 'nurjana', 'taray', 'anwar', 'sumuroy', 'salamat', 'bantugan', 'handyong', 'tambuli', 'naimas', 'sikatuna', 'kalangitan', 'palaris', 'tuwaang', 'agyu', 'kuyag'];
   const less = <T extends object>(o: T): object => Object.fromEntries(Object.entries(o).filter(([k]) => !NEW.includes(k)));
   const old = { ...d, heroXp: { ...less(d.heroXp), bagwis: 100 }, heroStars: less(d.heroStars), heroSkills: less(d.heroSkills), weapons: { ...less(d.weapons), bagwis: 2 } };
   expect(parseSaveDocument(upgrade(old, 33), G)).toEqual({ ...d, heroXp: { ...d.heroXp, bagwis: 100 }, weapons: { ...d.weapons, bagwis: 2 } });
@@ -69,7 +69,15 @@ it('kingdoms of version 33 meet Dagohoy, Urduja, Aliguyon, Nurjana, Taray and An
 
 it('older saves meet the new heroes as strangers', () => {
   const d = fresh();
-  const NEW = ['humabon', 'diego', 'lamang', 'humadapnon', 'labaw', 'bernardo', 'dagohoy', 'urduja', 'aliguyon', 'nurjana', 'taray', 'anwar', 'sumuroy', 'salamat', 'bantugan', 'handyong', 'tambuli', 'naimas'];
+  const NEW = ['humabon', 'diego', 'lamang', 'humadapnon', 'labaw', 'bernardo', 'dagohoy', 'urduja', 'aliguyon', 'nurjana', 'taray', 'anwar', 'sumuroy', 'salamat', 'bantugan', 'handyong', 'tambuli', 'naimas', 'sikatuna', 'kalangitan', 'palaris', 'tuwaang', 'agyu', 'kuyag'];
   const less = <T extends object>(o: T): object => Object.fromEntries(Object.entries(o).filter(([k]) => !NEW.includes(k)));
   expect(parseSaveDocument(upgrade({ ...d, heroXp: less(d.heroXp), heroStars: less(d.heroStars), heroSkills: less(d.heroSkills) }, 26), G)).toEqual(d);
+});
+
+it('kingdoms of version 38 meet Sikatuna, Kalangitan, Palaris, Tuwaang, Agyu and Kuyag as strangers', () => {
+  const d = fresh();
+  const NEW = ['sikatuna', 'kalangitan', 'palaris', 'tuwaang', 'agyu', 'kuyag'];
+  const less = <T extends object>(o: T): object => Object.fromEntries(Object.entries(o).filter(([k]) => !NEW.includes(k)));
+  const old = { ...d, heroXp: { ...less(d.heroXp), bagwis: 100 }, heroStars: less(d.heroStars), heroSkills: less(d.heroSkills), weapons: { ...less(d.weapons), bagwis: 2 } };
+  expect(parseSaveDocument(upgrade(old, 38), G)).toEqual({ ...d, heroXp: { ...d.heroXp, bagwis: 100 }, weapons: { ...d.weapons, bagwis: 2 } });
 });

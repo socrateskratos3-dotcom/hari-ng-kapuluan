@@ -1154,6 +1154,7 @@ var MAIL_RULES = {
 		nurjanaJoins: from("nurjana", { hero: "nurjana" }, { bituin: 3 }),
 		tambuliJoins: from("tambuli", { hero: "tambuli" }, { bituin: 2 }),
 		naimasJoins: from("naimas", { hero: "naimas" }, { aralSmall: 2 }),
+		kuyagJoins: from("kuyag", { hero: "kuyag" }, { aralSmall: 2 }),
 		mayumiFirst: from("mayumi", {
 			her: "mayumi",
 			scenes: 1
@@ -3243,6 +3244,66 @@ var HERO_RULES = {
 				kind: "trade",
 				value: .03
 			}
+		},
+		sikatuna: {
+			heroClass: "mandaragat",
+			rarity: "bihira",
+			strike: "guard",
+			joinsAfterStage: null,
+			signature: {
+				kind: "trade",
+				value: .03
+			}
+		},
+		kalangitan: {
+			heroClass: "pantas",
+			rarity: "dakila",
+			strike: "daze",
+			joinsAfterStage: null,
+			signature: {
+				kind: "trade",
+				value: .045
+			}
+		},
+		palaris: {
+			heroClass: "mandirigma",
+			rarity: "dakila",
+			strike: "charge",
+			joinsAfterStage: null,
+			signature: {
+				kind: "army",
+				value: .08
+			}
+		},
+		tuwaang: {
+			heroClass: "mandaragat",
+			rarity: "alamat",
+			strike: "break",
+			joinsAfterStage: null,
+			signature: {
+				kind: "might",
+				value: .065
+			}
+		},
+		agyu: {
+			heroClass: "panday",
+			rarity: "dakila",
+			strike: "guard",
+			joinsAfterStage: null,
+			signature: {
+				kind: "saved",
+				value: .25
+			}
+		},
+		kuyag: {
+			heroClass: "mandirigma",
+			rarity: "karaniwan",
+			strike: "guard",
+			joinsAfterStage: null,
+			signature: {
+				kind: "saved",
+				value: .1
+			}
 		}
 	},
 	firstLeader: "bagwis",
@@ -3925,7 +3986,8 @@ var DIPLOMACY_RULES = {
 		nurjana: "kasultanan",
 		taray: "amihan",
 		tambuli: "dagatPulo",
-		naimas: "amihan"
+		naimas: "amihan",
+		kuyag: "hagdanan"
 	},
 	limit: 100,
 	dailyGain: 15,
@@ -5663,7 +5725,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 38) fail("unexpected schemaVersion");
+	if (schemaVersion !== 39) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -6331,14 +6393,14 @@ var migrateV34ToV35 = (raw) => {
 		}]))
 	};
 };
-// src/infrastructure/migrations/v35-to-v36.ts
-/** v36 adds six more heroes nobody has met yet. */
-var migrateV35ToV36 = (rules) => (raw) => {
+// src/infrastructure/migrations/more-heroes.ts
+/** New heroes whom nobody has met yet. */
+var addHeroes = (rules, schemaVersion) => (raw) => {
 	const d = raw;
 	const all = (v) => Object.fromEntries(Object.keys(rules.heroes.roster).map((id) => [id, v]));
 	return {
 		...d,
-		schemaVersion: 36,
+		schemaVersion,
 		heroXp: {
 			...all(0),
 			...d.heroXp
@@ -6357,6 +6419,9 @@ var migrateV35ToV36 = (rules) => (raw) => {
 		}
 	};
 };
+// src/infrastructure/migrations/v35-to-v36.ts
+/** v36 adds six more heroes nobody has met yet. */
+var migrateV35ToV36 = (rules) => addHeroes(rules, 36);
 // src/infrastructure/migrations/more-stages.ts
 /** A new chapter: its stages, its boss and its choices are all still to come. */
 var addStages = (rules, schemaVersion) => (raw) => {
@@ -6387,6 +6452,9 @@ var migrateV36ToV37 = (rules) => addStages(rules, 37);
 // src/infrastructure/migrations/v37-to-v38.ts
 /** v38 adds Chapter 6 (Stages 26-30) with its boss and its two choices. */
 var migrateV37ToV38 = (rules) => addStages(rules, 38);
+// src/infrastructure/migrations/v38-to-v39.ts
+/** v39 adds Sikatuna, Kalangitan, Palaris, Tuwaang, Agyu and Kuyag, whom nobody has met yet. */
+var migrateV38ToV39 = (rules) => addHeroes(rules, 39);
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -6425,7 +6493,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	34: migrateV34ToV35,
 	35: migrateV35ToV36(rules),
 	36: migrateV36ToV37(rules),
-	37: migrateV37ToV38(rules)
+	37: migrateV37ToV38(rules),
+	38: migrateV38ToV39(rules)
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -6602,7 +6671,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 38,
+		currentSchemaVersion: 39,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

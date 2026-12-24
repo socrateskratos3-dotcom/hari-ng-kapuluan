@@ -32,4 +32,10 @@ export const WEAPON: Record<HeroId, readonly [name: string, gloss: string, about
   handyong: ['Unang Hawan', 'First Clearing', 'It has cut down more trees than enemies, and he is prouder of the trees.'],
   tambuli: ['Hininga ng Dagat', 'Breath of the Sea', 'One long call means row. Two mean faster. Nobody has ever waited to hear what three mean.'],
   naimas: ['Tapat na Timbangan', 'Honest Scale', 'It has ended more wars than any sword in this armory. It is also heavier than it looks.'],
+  sikatuna: ['Sandugo', 'One Blood', 'It has hardly ever been used against anyone. It has made more friends than any blade in the islands.'],
+  kalangitan: ['Tungkod ng Ilog', 'Staff of the River', 'She taps it once on the floor when somebody has talked for too long. It saves a great deal of time.'],
+  palaris: ['Tubig at Asin', 'Water and Salt', 'A field blade from the salt towns of Pangasinan. It has never let the rust win.'],
+  tuwaang: ['Daan ng Kidlat', 'Road of Lightning', 'The bells ring a moment before the spear arrives. Sometimes that is not enough of a warning.'],
+  agyu: ['Haligi ng Bayan', 'Pillar of the Town', 'Every house on the hill was built with it, and one door was closed with it, very firmly.'],
+  kuyag: ['Pinto ng Tagaytay', 'Door of the Ridge', 'A shield as wide as the path. That is not an accident.'],
 };
