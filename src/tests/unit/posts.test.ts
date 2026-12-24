@@ -3,7 +3,7 @@ import { settleKingdom } from '../../application/commands/settle-kingdom';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView, trainQuote } from '../../application/view';
 import { advisorBonus, appoint, checkBattle, postBonuses, recall, tutorSubject, type Outcome } from '../../core/index';
-import { G, T0, army, fresh, harness, levels, rich, withTroops, upgrade, won } from '../fixtures/game';
+import { G, T0, army, fresh, harness, levels, rich, withTroops, upgrade, won, NEW_RULER_BONUS } from '../fixtures/game';
 
 const H = 3_600_000;
 const R = G.heroes;
@@ -24,7 +24,7 @@ describe('advisor bonus (SYS §13)', () => {
     const low = { ...wood, economy: { ...wood.economy, resources: { ...wood.economy.resources, kahoy: 0 } } };
     const after = settleKingdom(low, T0 + H, G, postBonuses(G, low).production).document.economy.resources.kahoy;
     expect(after).toBeCloseTo(70 * 1.02525, 6);
-    expect(kingdomView(G, low).resources.find((r) => r.id === 'kahoy')?.perHour).toBeCloseTo(after, 6);
+    expect(kingdomView(G, low).resources.find((r) => r.id === 'kahoy')?.perHour).toBeCloseTo(after + 70 * NEW_RULER_BONUS, 6);
     const drill = ok(appoint(G, kl(2), 'sanayan', 'lapuLapu', T0));
     expect(trainQuote(G, drill, 'talim', 10).timeMs).toBe(Math.round(80_000 * (1 - 0.07575)));
   });

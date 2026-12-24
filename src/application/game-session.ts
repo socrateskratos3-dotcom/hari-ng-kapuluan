@@ -18,7 +18,7 @@ import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  takeRulerGifts, rulerLevel, openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import type { IsleId } from '../content/game/isles';
@@ -49,7 +49,7 @@ export type SaveStatus =
 export type StartStatus =
   | { readonly status: 'ready' } | { readonly status: 'recovery_required' } | { readonly status: 'unsupported_version' };
 export type Notice = { readonly type: 'envoyHome'; readonly hero: HeroId } | { readonly type: 'shipReady' } | { readonly type: 'shipHome'; readonly captain: HeroId } | { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
-  | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
+  | { readonly type: 'ruler'; readonly level: number } | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
   | { readonly type: 'chests'; readonly granted: Granted } | { readonly type: 'petition' } | { readonly type: 'heirBorn' }
   | { readonly type: 'heirHome'; readonly name: string | null }
   | { readonly type: 'heirGrown'; readonly name: string | null; readonly stage: HeirStage };
@@ -115,6 +115,7 @@ export class GameSession {
     this.doc = trackPower(this.d.rules, day.state);
     if (r.clockWentBackwards) this.clockWarning = true;
     const family = [...this.familyNews(before, r.document), ...this.travelNews(r.document, before.lastSavedUtcMs)];
+    this.rose(before);
     if (offline && r.elapsedMs >= WELCOME_BACK_MS) {
       const change = Object.fromEntries((Object.keys(before.economy.resources) as ResourceId[])
         .map((k) => [k, r.document.economy.resources[k] - before.economy.resources[k]])) as Record<ResourceId, number>;
@@ -124,12 +125,18 @@ export class GameSession {
       };
       return;
     }
-    if (r.built) this.notices.push({ type: 'built', ...r.built });
+    for (const b of r.built) this.notices.push({ type: 'built', ...b });
     if (r.trained) this.notices.push({ type: 'trained', count: troopTotal(r.trained) });
     this.notices.push(...family);
     if (day.owed) this.notices.push({ type: 'chests', granted: day.owed });
     if (r.petitions > 0) this.notices.push({ type: 'petition' });
     if (troopTotal(r.healed) > 0) this.notices.push({ type: 'healed', count: troopTotal(r.healed) });
+  }
+
+  /** Tells the player about a new Ruler Level. */
+  private rose(before: SaveDocument): void {
+    const level = rulerLevel(this.d.rules, this.document);
+    if (level > rulerLevel(this.d.rules, before)) this.notices.push({ type: 'ruler', level });
   }
 
   /** Ships finished or home, and envoys home, since `from`. */
@@ -169,10 +176,10 @@ export class GameSession {
 
   /** Call about once a second while visible. */
   tick(): void {
-    const { builder, training, army, court, heirs, sweep } = this.document;
+    const { builder, builder2, training, army, court, heirs, sweep } = this.document;
     this.advance();
     const d = this.document;
-    const completed = builder !== d.builder || training !== d.training || army !== d.army || court !== d.court || heirs !== d.heirs || sweep !== d.sweep;
+    const completed = builder !== d.builder || builder2 !== d.builder2 || training !== d.training || army !== d.army || court !== d.court || heirs !== d.heirs || sweep !== d.sweep;
     if (completed || this.d.clock.monotonicMs() - this.lastSaveMono >= AUTOSAVE_MS) void this.save();
   }
   /** Call when the app becomes visible again. */
@@ -186,15 +193,19 @@ export class GameSession {
 
   private commit<X>(run: (doc: SaveDocument, now: number) => Outcome<SaveDocument, X>): Outcome<SaveDocument, X> {
     const now = this.advance();
-    const r = run(this.document, now);
+    const before = this.document;
+    const r = run(before, now);
     if (r.ok) {
       this.doc = trackPower(this.d.rules, r.state);
+      this.rose(before);
       void this.save();
     }
     return r;
   }
   upgrade(id: GameBuildingId): Refusal | { ok: true } { return this.commit((s, now) => startUpgrade(this.d.rules, s, id, now)); }
-  cancelUpgrade(): Refusal | { ok: true } { return this.commit((s) => cancelUpgrade(this.d.rules, s)); }
+  cancelUpgrade(id?: GameBuildingId): Refusal | { ok: true } { return this.commit((s) => cancelUpgrade(this.d.rules, s, id)); }
+  /** The gifts of every new Ruler Level. */
+  takeRulerGifts(): Refusal | { ok: true; granted: Granted } { return this.commit((s) => takeRulerGifts(this.d.rules, s)); }
   train(order: TroopCounts | 'firstMuster', rank: TroopRank = 1, from: 0 | TroopRank = 0): Refusal | { ok: true } {
     return this.commit((s, now) => startTraining(this.d.rules, s, order, now, rank, from));
   }

@@ -387,3 +387,18 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 @keyframes ash-fall { from { background-position: 0 0, 0 0, 0 0, 0 0; } to { background-position: 130px 510px, -190px 460px, 160px 630px, -240px 380px; } }
 .banner.mountain .paint { object-position: 50% 0; }
 @media (prefers-reduced-motion: reduce) { .ash::before { animation: none; } }
+
+/* The ruler's level: a ring that fills, and a frame for each title */
+.f0 { --f: #c98a52; } .f1 { --f: #d6dde8; } .f2 { --f: #f0c65a; } .f3 { --f: #46d3c2; } .f4 { --f: #6ea2ff; } .f5 { --f: #c886ff; } .f6 { --f: #ff6a54; }
+.avatar::before, .medal::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--f) var(--p), #0b1430 0); box-shadow: 0 0 10px var(--f); }
+.medal::before { inset: -9px; } .avatar .gift { position: absolute; right: -4px; top: -2px; z-index: 2; width: 15px; height: 15px; border-radius: 50%; border: 2px solid #fff0bd; background: #e0402e; }
+.ruler-head { display: flex; align-items: center; gap: 14px; } .ruler-head > div:last-child { display: grid; } .ruler-head b.gold { font: 800 21px/1.15 var(--serif); } .ruler-head small { color: var(--muted); }
+.medal { position: relative; flex: none; width: 88px; height: 88px; display: grid; place-items: center; }
+.medal::after { content: ''; position: absolute; inset: -5px; background: url('../assets/live/ring.webp') center / contain no-repeat; }
+.medal b { position: relative; z-index: 1; width: 66px; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #2b4a94, #0c1737); color: #fff3cf; font: 800 32px/66px var(--serif); text-align: center; }
+.perk { gap: 10px; } .perk > span:nth-child(2) { flex: 1; min-width: 0; display: grid; } .perk.later > :is(.gi, span) { opacity: .65; }
+.titles { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .titles li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #a9863b55; border-radius: 10px; opacity: .7; }
+.titles li.had { opacity: .9; } .titles li.now { opacity: 1; border-color: var(--gold); background: #24427f; } .titles span { flex: 1; min-width: 0; display: grid; }
+.frame { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 4px solid var(--f); background: #0c1737; box-shadow: 0 0 8px var(--f), inset 0 0 4px #000; }
+.works { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .works .card { min-width: 0; gap: 8px; padding-inline: 10px; font-size: 14px; }
+@media (max-height: 600px) { .card.guide ~ .card.idle { display: none; } }

@@ -21,6 +21,7 @@ import { countMission } from './missions';
 import { countWin } from './week';
 import type { ChallengeResult } from './challenge';
 import { postBonuses } from './posts';
+import { addRulerXp, firstWinXp } from './ruler';
 import {
   NO_TROOPS, addTroops, buildingLevel, earn, kingdomLevel, shortfall, troopTotal,
   type GameState, type Outcome, type Refusal, type Squads,
@@ -251,6 +252,7 @@ export function fightStage<G extends GameState>(
       inventory: { ...s.inventory, panawagan: s.inventory.panawagan + panawagan, aralSmall: s.inventory.aralSmall + r.aralSmall },
     };
   }
+  if (r) state = addRulerXp(state, best > 0 ? rules.ruler.xp.repeatWin : firstWinXp(rules, o.stage));
   const drop = r && best === 0 ? dropGear(rules, state) : null;
   if (drop) state = drop.state;
   state = {

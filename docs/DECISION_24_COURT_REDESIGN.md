@@ -310,6 +310,14 @@ Two samahan fight for 24 hours, up to twice a week (Monday 04:00, Philippine tim
 ### Thirty-six heroes (save version 39)
 `PROVISIONAL — NOT CANON` (classes, rarities, traits, ages, looks, words and weapon names). Datu Sikatuna (Mandaragat, Bihira), Juan de la Cruz Palaris (Mandirigma, Dakila), Dayang Kalangitan (Pantas, Dakila), Tuwaang (Mandaragat, Alamat) and Agyu (Panday, Dakila) join beside Kuyag of Bible §14 (H11, Mandirigma, Karaniwan), who is a woman here. The SYS §8 rates are unchanged, so each single hero of a rarity comes less often. Kuyag can also come as a Guest Hero of Hagdanan. The page of Kalangitan says that no record from her own time is known. The Tuwaang and Agyu songs belong to living traditions of the Manuvu, Manobo, Bukidnon and other peoples: text and paintings need review by their culture bearers before a public release. Agyu is an ancestor to several of them, so his part in the game needs their consent. Their second outfits came one update later, under the same rules as all the others (earned by playing, never sold, no strength); names, conditions and paintings are invented, and need the same review.
 
+### Ruler Level (save version 40)
+The user asked for it ("Build Ruler Level"). Values follow SYS §1: levels 1 to 30, `80 × RL^1.5` XP rounded to the nearest whole number, +0.5% to all production for each level (level 1 included, as in the example of SYS §6), and a second builder at level 10. XP: finished building 10 × new level, first win 40 + 10 × stage, rewarded repeat win or Sweep 10 (none once the daily rewards are used, SYS §17), claimed daily mission 30, successful voyage 20 / 40 / 60, summon 5.
+- PROVISIONAL: a gift for each new level (100 Ginto, 3 Small Aral) and a larger one at every fifth (500 Ginto, 3 Panawagan Tokens, 5 Husay). SYS §1 allows no other lasting perk, so gifts are given once. Seven titles and frames, which change nothing but the look.
+- PROVISIONAL: older kingdoms get XP for what their save shows: building levels, stages won and summons. Missions, repeat wins and voyages were not recorded. Their gifts wait for them.
+- PROVISIONAL: the two builders never work on the same building. A samahan helps the older of the two works.
+- The ranking check on the server halves the least building time from level 10. It believes the XP in the save, as it does the rest of what it cannot know.
+- Not built: achievements (100 XP each, SYS §1). Hard mode, the watchtower, the Arena, isles and border battles give no Ruler XP, because SYS §1 does not list them.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).

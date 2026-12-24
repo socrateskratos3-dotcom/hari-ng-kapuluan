@@ -18,6 +18,7 @@ import type { WeaponRules } from '../heroes/weapons';
 import type { VisitRules } from '../court/visits';
 import type { HeirRules } from '../court/heirs';
 import type { SamahanRules } from './samahan';
+import type { RulerRules } from './ruler';
 import type { WarRules } from './war';
 import type { ContestRules } from './contest';
 import type { MarriageRules } from '../court/marriage';
@@ -62,6 +63,7 @@ export interface GameRules {
   readonly samahan: SamahanRules;
   readonly war: WarRules;
   readonly contest: ContestRules;
+  readonly ruler: RulerRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;
   readonly maxBuildingLevel: number;
   readonly buildCostFactorL1: number;

@@ -1,5 +1,46 @@
 // @ts-nocheck
 // Made by `npm run build:arena` from entry.ts. Do not edit. Paste all of it into the Supabase function named "arena".
+// src/content/game/ruler.ts
+/** SYS §1. PROVISIONAL - NOT CANON: the gifts and the titles. SYS §1 allows no other lasting perks, so the gifts are given once. */
+var RULER_RULES = {
+	curve: [80, 1.5],
+	maxLevel: 30,
+	perLevel: .005,
+	secondBuilder: 10,
+	xp: {
+		build: 10,
+		firstWin: [40, 10],
+		repeatWin: 10,
+		mission: 30,
+		summon: 5,
+		voyage: {
+			coast: 20,
+			strait: 40,
+			openSea: 60
+		}
+	},
+	gift: {
+		resources: { ginto: 100 },
+		items: { aralSmall: 3 }
+	},
+	greatGift: {
+		resources: { ginto: 500 },
+		items: {
+			panawagan: 3,
+			husay: 5
+		}
+	},
+	greatEvery: 5,
+	titles: [
+		1,
+		5,
+		10,
+		15,
+		20,
+		25,
+		30
+	]
+};
 // src/content/game/finale.ts
 /** SYS §19: the number of allied peoples decides the ending: 3 or more, 1 or 2, none. Story only; it changes no numbers. */
 var FINALE = {
@@ -4403,6 +4444,7 @@ var GAME_RULES = {
 		bonus: .1
 	},
 	missions: MISSION_RULES,
+	ruler: RULER_RULES,
 	challenges: CHALLENGE_RULES,
 	festival: FESTIVAL_RULES,
 	gear: GEAR_RULES,
@@ -5115,6 +5157,20 @@ var isSpouse = (rules, x) => {
 	const p = x;
 	return typeof p === "object" && p !== null && rules.heirs.names.includes(p.name) && Number.isInteger(p.heir) && p.heir >= 0 && p.heir < rules.heirs.birthKL.length && typeof p.best === "string" && Object.hasOwn(rules.marriage.bonus, p.best) && Number.isSafeInteger(p.atUtcMs) && p.atUtcMs >= 0;
 };
+// src/core/game/ruler.ts
+var NEW_RULER = {
+	xp: 0,
+	gifts: 1
+};
+/** SYS §1: XP to go from `level` to the next one. */
+var rulerXpToNext = (rules, level) => Math.round(rules.ruler.curve[0] * level ** rules.ruler.curve[1]);
+function rulerLevelAt(rules, xp) {
+	let level = 1;
+	for (let left = xp; level < rules.ruler.maxLevel && left >= rulerXpToNext(rules, level); level++) left -= rulerXpToNext(rules, level);
+	return level;
+}
+var buildXp = (rules, toLevel) => rules.ruler.xp.build * toLevel;
+var firstWinXp = (rules, stage) => rules.ruler.xp.firstWin[0] + rules.ruler.xp.firstWin[1] * stage;
 // src/core/game/consorts.ts
 /** Whether she has come to court. */
 function arrived(rules, s, id) {
@@ -5408,6 +5464,8 @@ function createInitialGameState(rules, economy, battleSeed) {
 			pandayan: 0
 		},
 		builder: null,
+		builder2: null,
+		ruler: NEW_RULER,
 		training: null,
 		army: {
 			available: NO_TROOPS,
@@ -5749,7 +5807,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 39) fail("unexpected schemaVersion");
+	if (schemaVersion !== 40) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -5772,18 +5830,21 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, weapons, outfits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, builder2, ruler, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, weapons, outfits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
 	if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail("facilities");
-	if (builder !== null) {
-		if (!isRec(builder) || typeof builder.building !== "string" || !Object.hasOwn(rules.buildings, builder.building) || !isLevel(builder.toLevel) || !isTime(builder.startUtcMs) || !isTime(builder.endUtcMs) || !isRec(builder.paid)) return fail("builder");
-		const b = builder.building;
+	if (!isRec(ruler) || !isCount(ruler.xp) || !isCount(ruler.gifts) || ruler.gifts < 1 || ruler.gifts > rulerLevelAt(rules, ruler.xp)) return fail("ruler");
+	if (builder2 !== null && (!isRec(builder) || !isRec(builder2) || builder2.building === builder.building || rulerLevelAt(rules, ruler.xp) < rules.ruler.secondBuilder)) return fail("second builder");
+	for (const o of [builder, builder2]) {
+		if (o === null) continue;
+		if (!isRec(o) || typeof o.building !== "string" || !Object.hasOwn(rules.buildings, o.building) || !isLevel(o.toLevel) || !isTime(o.startUtcMs) || !isTime(o.endUtcMs) || !isRec(o.paid)) return fail("builder");
+		const b = o.building;
 		const level = b === "sanayan" || b === "pandayan" ? facilities[b] : economy.buildings[b];
-		if (builder.toLevel !== level + 1) return fail("builder level");
-		if (builder.helped !== void 0 && (!isCount(builder.helped) || builder.helped < 1 || builder.helped > rules.samahan.help.max)) return fail("builder help");
-		for (const [k, v] of Object.entries(builder.paid)) if (!RES.includes(k) || !isCount(v)) return fail("builder cost");
+		if (o.toLevel !== level + 1) return fail("builder level");
+		if (o.helped !== void 0 && (!isCount(o.helped) || o.helped < 1 || o.helped > rules.samahan.help.max)) return fail("builder help");
+		for (const [k, v] of Object.entries(o.paid)) if (!RES.includes(k) || !isCount(v)) return fail("builder cost");
 	}
 	if (training !== null && (!isRec(training) || !isTroops(training.troops) || ![
 		1,
@@ -6479,6 +6540,32 @@ var migrateV37ToV38 = (rules) => addStages(rules, 38);
 // src/infrastructure/migrations/v38-to-v39.ts
 /** v39 adds Sikatuna, Kalangitan, Palaris, Tuwaang, Agyu and Kuyag, whom nobody has met yet. */
 var migrateV38ToV39 = (rules) => addHeroes(rules, 39);
+// src/infrastructure/migrations/v39-to-v40.ts
+/**
+* v40 adds the Ruler Level and room for a second builder. An older kingdom gets the XP for what its save still shows: the levels
+* of its buildings, the stages it won and its summons. Missions, repeat wins and voyages were not written down.
+*/
+var migrateV39ToV40 = (rules) => (raw) => {
+	const s = raw;
+	const start = { ...rules.economy.start.buildings };
+	const built = Object.entries({
+		...s.economy.buildings,
+		...s.facilities
+	}).reduce((sum, [id, level]) => {
+		for (let l = (start[id] ?? 0) + 1; l <= level; l++) sum += buildXp(rules, l);
+		return sum;
+	}, 0);
+	const won = s.stageStars.reduce((sum, stars, i) => sum + (stars > 0 ? firstWinXp(rules, i + 1) : 0), 0);
+	return {
+		...s,
+		schemaVersion: 40,
+		builder2: null,
+		ruler: {
+			xp: built + won + s.summon.total * rules.ruler.xp.summon,
+			gifts: 1
+		}
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -6518,7 +6605,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	35: migrateV35ToV36(rules),
 	36: migrateV36ToV37(rules),
 	37: migrateV37ToV38(rules),
-	38: migrateV38ToV39(rules)
+	38: migrateV38ToV39(rules),
+	39: migrateV39ToV40(rules)
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -6695,7 +6783,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 39,
+		currentSchemaVersion: 40,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

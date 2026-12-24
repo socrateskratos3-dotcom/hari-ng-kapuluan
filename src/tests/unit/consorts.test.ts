@@ -4,7 +4,7 @@ import { kingdomView } from '../../application/view';
 import type { Scene } from '../../content/court/consorts';
 import { STRANGER, meet, productionBonuses, shareMeal, type Bond, type Outcome } from '../../core/index';
 import { CONSORT } from '../../ui/consort-text';
-import { G, T0, fresh, harness, rich, upgrade, won } from '../fixtures/game';
+import { G, T0, fresh, harness, rich, upgrade, won, NEW_RULER_BONUS } from '../fixtures/game';
 
 const H = 3_600_000;
 const HIYAS = G.consorts.people.hiyas;
@@ -60,14 +60,14 @@ describe('the proposal', () => {
     const r = ask(50, 0);
     expect(r.state.consorts.hiyas).toMatchObject({ status: 'consort', scenes: TIDE + 1 });
     const ginto = (d: SaveDocument): number => kingdomView(G, d).resources.find((x) => x.id === 'ginto')?.perHour ?? 0;
-    expect(ginto(r.state)).toBeCloseTo(ginto(at({})) * 1.05, 10);
-    expect(productionBonuses(G, r.state, T0)).toMatchObject({ ginto: 0.05, tahananTax: 0.05, palay: 0 });
+    expect(ginto(r.state)).toBeCloseTo((ginto(at({})) * (1.05 + NEW_RULER_BONUS)) / (1 + NEW_RULER_BONUS), 10);
+    expect(productionBonuses(G, r.state, T0)).toMatchObject({ ginto: 0.05 + NEW_RULER_BONUS, tahananTax: 0.05 + NEW_RULER_BONUS, palay: NEW_RULER_BONUS });
     expect(parseSaveDocument(r.state, G)).toEqual(r.state);
   });
   it('friendship and letting her go keep the question open and add no bonus', () => {
     expect(ask(60, 1).state.consorts.hiyas).toMatchObject({ status: 'friend', scenes: TIDE });
     expect(ask(60, 2).state.consorts.hiyas).toMatchObject({ status: 'guest', scenes: TIDE });
-    expect(productionBonuses(G, ask(60, 1).state, T0).ginto).toBe(0);
+    expect(productionBonuses(G, ask(60, 1).state, T0).ginto).toBe(NEW_RULER_BONUS);
   });
 });
 
@@ -133,7 +133,7 @@ describe('Ligaya', () => {
     }
     expect(d.consorts.ligaya.status).toBe('consort');
     expect(d.consorts.hiyas).toEqual(fresh().consorts.hiyas);
-    expect(productionBonuses(G, d, now)).toMatchObject({ palay: expect.closeTo(0.06), ginto: 0 });
+    expect(productionBonuses(G, d, now)).toMatchObject({ palay: expect.closeTo(0.06 + NEW_RULER_BONUS), ginto: NEW_RULER_BONUS });
     expect(parseSaveDocument(d, G)).toEqual(d);
   });
   it('older saves gain her and keep Hiyas', () => {

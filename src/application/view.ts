@@ -27,7 +27,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   contestChestReady, contestIn, contestNow, contestOpen, kingdomPower, bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  rulerLevel, rulerXpAt, rulerXpToNext, rulerBonus, rulerGift, builderCount, buildersFree, buildOrders, APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -66,8 +66,21 @@ export interface WeaponView {
 }
 /** Something she is given once at court. */
 export interface AtCourt { readonly has: boolean; readonly level: number; readonly open: boolean; readonly cost: Partial<Readonly<Record<ResourceId, number>>>; readonly affordable: boolean }
+export interface RulerView {
+  readonly level: number; readonly maxLevel: number;
+  /** Within the current level; `next` is null at the last one. */
+  readonly xp: number; readonly next: number | null;
+  readonly bonus: number; readonly perLevel: number; readonly secondBuilder: number;
+  /** Levels that bring titles, and the place of the present one. */
+  readonly titles: readonly number[]; readonly title: number;
+  /** How many gifts wait, and what the next level brings. */
+  readonly gifts: number; readonly nextGift: ChestReward | null;
+  readonly xpFor: GameRules['ruler']['xp'];
+}
 export interface KingdomView {
   readonly kingdomLevel: number;
+  readonly ruler: RulerView;
+  readonly builders: { readonly count: 1 | 2; readonly free: number };
   readonly resources: readonly ResourceView[];
   readonly nextHarvestSeconds: number;
   readonly population: number; readonly populationCap: number; readonly starving: boolean;
@@ -551,6 +564,7 @@ function mailOf(rules: GameRules, d: SaveDocument): KingdomView['mail'] {
 
 export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
   const now = d.lastSavedUtcMs;
+  const rl = rulerLevel(rules, d);
   const make = productionPerHour(rules.economy, d.economy, productionBonuses(rules, d, now));
   const eat = consumptionPerHour(rules.economy, d.economy);
   const kl = kingdomLevel(d);
@@ -566,6 +580,13 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
   };
   return {
     kingdomLevel: kl,
+    ruler: {
+      level: rl, maxLevel: rules.ruler.maxLevel, xp: d.ruler.xp - rulerXpAt(rules, rl), next: rl < rules.ruler.maxLevel ? rulerXpToNext(rules, rl) : null,
+      bonus: rulerBonus(rules, d), perLevel: rules.ruler.perLevel, secondBuilder: rules.ruler.secondBuilder,
+      titles: rules.ruler.titles, title: rules.ruler.titles.filter((n) => n <= rl).length - 1,
+      gifts: rl - d.ruler.gifts, nextGift: rl < rules.ruler.maxLevel ? rulerGift(rules, rl + 1) : null, xpFor: rules.ruler.xp,
+    },
+    builders: { count: builderCount(rules, d), free: buildersFree(rules, d) },
     resources: RESOURCE_IDS.map((id) => {
       const use = id === 'palay' ? eat : 0;
       return { id, amount: d.economy.resources[id], cap: capOf(rules, d.economy, id), perHour: make[id] - use, gainPerHour: make[id], usePerHour: use };
@@ -575,10 +596,10 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     offlineHours: offlineCapMs(rules.economy, d.economy.buildings.kamalig) / 3_600_000,
     buildings: (Object.keys(rules.buildings) as GameBuildingId[]).map((id) => {
       const level = buildingLevel(d, id);
-      const working = d.builder?.building === id ? d.builder : null;
+      const working = buildOrders(d).find((o) => o.building === id) ?? null;
       const cost = level < rules.maxBuildingLevel ? upgradeCost(rules, id, level + 1) : {};
       const missing = shortfall(d.economy, cost);
-      const refusal: Refusal | null = upgradeRequirement(rules, d, id) ?? (d.builder ? { ok: false, code: 'BUILDER_BUSY' }
+      const refusal: Refusal | null = upgradeRequirement(rules, d, id) ?? (working || buildersFree(rules, d) < 1 ? { ok: false, code: 'BUILDER_BUSY' }
         : missing ? { ok: false, code: 'NOT_ENOUGH_RESOURCES', missing } : null);
       return {
         id, level, secondsLeft: working ? secondsLeft(working.endUtcMs, now) : null, progress: working ? fraction(working, now) : 0,
@@ -687,7 +708,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     choices: (Object.keys(rules.story) as ChoiceId[]).filter((id) => d.choices[id] !== null || choiceOpen(rules, d, id))
       .map((id) => ({ id, afterStage: rules.story[id].afterStage, chosen: d.choices[id], options: rules.story[id].options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })) })),
     stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL, weather, fire }) => ({ stage, chapter, weather: weather ?? null, fire: fire ?? null, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
-    bakalReserve: kl === 1 && d.economy.buildings.minahan === 0 && d.builder?.building !== 'bahayHari'
+    bakalReserve: kl === 1 && d.economy.buildings.minahan === 0 && !buildOrders(d).some((o) => o.building === 'bahayHari')
       ? upgradeCost(rules, 'bahayHari', 2).bakal ?? 0 : 0,
   };
 }

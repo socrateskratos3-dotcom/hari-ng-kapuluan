@@ -4,7 +4,7 @@ import { parseSaveDocument, type SaveDocument } from '../../application/save-doc
 import { kingdomView, suggestedArmy, trainQuote } from '../../application/view';
 import type { TroopCounts } from '../../content/battle/types';
 import { NO_BONUSES, completeTraining, fightStage, playerSide, quality, rankCount, rankShare, recoverWounded, simulate, startTraining, strongest, trainingCost, trainingTimeMs, troopTotal, type Outcome, type Ranks } from '../../core/index';
-import { G, T0, army, fresh, levels, rich, upgrade, withTroops, won } from '../fixtures/game';
+import { G, T0, army, fresh, levels, rich, upgrade, withTroops, won, seasoned } from '../fixtures/game';
 
 const must = <X>(r: Outcome<SaveDocument, X>): { state: SaveDocument } & X => { if (!r.ok) throw new Error(r.code); return r; };
 const ranked = (d: SaveDocument, a: TroopCounts, ranks: Ranks): SaveDocument => ({ ...withTroops(d, a), army: { available: a, ranks, wounded: [] } });
@@ -114,7 +114,7 @@ describe('ranks in saves', () => {
     const d: SaveDocument = { ...withTroops(base(), army(10)), training: { troops: army(5), rank: 1, from: 0, startUtcMs: T0, endUtcMs: T0 + 9 } };
     const full = { ...d, army: { ...d.army, wounded: [{ troops: army(2), ranks: d.army.ranks, readyUtcMs: T0 + 5 }] }, economy: { ...d.economy, troops: 12 } };
     const old = { ...full, training: { troops: army(5), startUtcMs: T0, endUtcMs: T0 + 9 }, army: { available: army(10), wounded: [{ troops: army(2), readyUtcMs: T0 + 5 }] } };
-    expect(parseSaveDocument(upgrade(old, 21), G)).toEqual(full);
+    expect(parseSaveDocument(upgrade(old, 21), G)).toEqual(seasoned(full));
   });
   it('refuses impossible ranks', () => {
     const d = mixed();

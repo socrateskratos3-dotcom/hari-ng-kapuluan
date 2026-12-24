@@ -3,7 +3,7 @@ import { parseSaveDocument, type SaveDocument } from '../../application/save-doc
 import type { JourneyId } from '../../content/court/heir-deeds';
 import { bestAptitude, borderCap, borderEnemy, fightBorder, journeyStory, nameSuccessor, productionBonuses, sendHeir, setTutor, titleOf, troopTotal, welcomeHeir, type Heir, type Outcome } from '../../core/index';
 import { JOURNEY, TITLES } from '../../ui/heir-text';
-import { G, T0, army, fresh, levels, rich, upgrade, withTroops, won } from '../fixtures/game';
+import { G, T0, army, fresh, levels, rich, upgrade, withTroops, won, seasoned } from '../fixtures/game';
 
 const D = 24 * 3_600_000;
 const H = 3_600_000;
@@ -104,5 +104,5 @@ it('older saves have heirs who have done nothing yet', () => {
   const d = court(heir());
   const { renown: _r, journeys: _j, journey: _t, lastBattleUtcMs: _b, ...old } = d.heirs[0]!;
   const { successor: _s, border: _o, ...rest } = d;
-  expect(parseSaveDocument(upgrade({ ...rest, heirs: [old] }, 27), G)).toEqual(d);
+  expect(parseSaveDocument(upgrade({ ...rest, heirs: [old] }, 27), G)).toEqual(seasoned(d));
 });

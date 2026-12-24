@@ -5,7 +5,7 @@ import type { FactionId } from '../../content/game/diplomacy';
 import {
   aidTroops, answerRequest, checkBattle, chooseHero, fightStage, guestOf, heroJoined, inviteGuest, isAllied, openRequest, passTrial, playerSide, refreshDay, signPact, summonHeroes, sweepStage, troopTotal, type Outcome, type Tie,
 } from '../../core/index';
-import { G, T0, army, fresh, levels, rich, upgrade, withTroops, won } from '../fixtures/game';
+import { G, T0, army, fresh, levels, rich, upgrade, withTroops, won, seasoned } from '../fixtures/game';
 
 const DAY = 86_400_000;
 const must = <X>(r: Outcome<SaveDocument, X>): { state: SaveDocument } & X => { if (!r.ok) throw new Error(r.code); return r; };
@@ -151,7 +151,7 @@ describe('alliances in the save and the view', () => {
     const d = at('ilaya', 20);
     const drop = <T extends object>(o: T): object => { const { salihah: _s, agum: _a, ...rest } = o as Record<string, unknown>; return rest; };
     const ties = Object.fromEntries(Object.entries(d.ties).map(([f, { requestDay: _r, answered: _n, trials: _t, pact: _p, guest: _g, ...t }]) => [f, t]));
-    expect(parseSaveDocument(upgrade({ ...d, ties, heroXp: drop(d.heroXp), heroStars: drop(d.heroStars), heroSkills: drop(d.heroSkills) }, 19), G)).toEqual(d);
+    expect(parseSaveDocument(upgrade({ ...d, ties, heroXp: drop(d.heroXp), heroStars: drop(d.heroStars), heroSkills: drop(d.heroSkills) }, 19), G)).toEqual(seasoned(d));
     const guest = must(inviteGuest(G, ally('kasultanan'), 'kasultanan')).state;
     for (const bad of [
       tie(d, 'ilaya', { pact: true }), tie(d, 'ilaya', { trials: ['word'] }), tie(guest, 'kasultanan', { trials: ['lawa'] }), tie(guest, 'kasultanan', { guest: 'agum' }), tie(d, 'ilaya', { guest: 'marikit' }),

@@ -7,7 +7,7 @@ import {
   type Heir, type Outcome,
 } from '../../core/index';
 import { BAGWIS_ATTRIBUTES } from '../fixtures/battle';
-import { G, T0, army, fresh, harness, levels, rich, upgrade, withTroops, won } from '../fixtures/game';
+import { G, T0, army, fresh, harness, levels, rich, upgrade, withTroops, won, NEW_RULER_BONUS } from '../fixtures/game';
 
 const D = 24 * 3_600_000;
 const ok = (r: Outcome<SaveDocument>): SaveDocument => { if (!r.ok) throw new Error(r.code); return r.state; };
@@ -87,7 +87,7 @@ describe('adult roles', () => {
     expect(code(setRole(G, d, 1, 'captain' as never, now))).toBe('NO_HEIR');
   });
   it('a regent raises all production by 0.1% a point, between 0 and 5%', () => {
-    const regent = (pamamahala: number): number => productionBonuses(G, family(heir({ role: 'regent', born: { pamamahala, digma: 50, kalakalan: 50 } })), now).palay;
+    const regent = (pamamahala: number): number => productionBonuses(G, family(heir({ role: 'regent', born: { pamamahala, digma: 50, kalakalan: 50 } })), now).palay - NEW_RULER_BONUS;
     expect([regent(40), regent(60), regent(100)].map((x) => Number(x.toFixed(6)))).toEqual([0, 0.01, 0.05]);
   });
   it('a marshal strengthens attacks in the battle that is really fought', () => {

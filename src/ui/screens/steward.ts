@@ -28,6 +28,7 @@ export function waiting(v: KingdomView): Task[] {
   for (const c of v.choices) if (c.chosen === null) add('judge', DECISION[c.id].title, 'The story needs your decision', `decide:${c.id}`);
   if (v.court.petition) add('judge', 'Justice', v.court.waiting > 1 ? `${v.court.waiting} people wait to be heard` : 'Someone waits to be heard', 'judge');
   if (missionsReady(v.missions) > 0) add('chest', 'Rewards', `${count(missionsReady(v.missions), 'gift')} to claim`, v.missions.ready > 0 || v.missions.login.ready ? 'missions' : 'missions-tab:weekly');
+  if (v.ruler.gifts > 0) add('star', `Ruler Level ${v.ruler.level}`, `${count(v.ruler.gifts, 'gift')} for your new level`, 'ruler');
   if (v.contest.ready > 0) add('cup', 'Weekly contest', `${count(v.contest.ready, 'chest')} to open`, 'contest');
   if (unread(v) > 0) add('sash', 'Letters', `${count(unread(v), 'letter')} to read`, 'mail');
   for (const x of v.sea.ships) if (x.voyage?.secondsLeft === 0) add('boat', 'A ship is home', `${HERO[x.voyage.captain]} brings news from the sea`, 'sea');
@@ -47,10 +48,10 @@ export function ideas(v: KingdomView): Task[] {
   const out: Task[] = [];
   const add = (art: GameIcon, name: string, why: string, act: string): void => { out.push({ art, name, why, act }); };
   const inv = v.inventory;
-  if (v.buildings.every((b) => b.secondsLeft === null)) {
+  if (v.builders.free > 0) {
     // The ruler's house opens the most; otherwise what is lowest gains the most.
     const next = v.buildings.filter((b) => b.next && !b.next.refusal).sort((a, b) => Number(b.id === 'bahayHari') - Number(a.id === 'bahayHari') || a.level - b.level)[0];
-    if (next) add('house', `${next.level > 0 ? 'Improve' : 'Build'} ${BLD[next.id][0]}`, 'Your builder is free, and you can pay for it', `building:${next.id}`);
+    if (next) add('house', `${next.level > 0 ? 'Improve' : 'Build'} ${BLD[next.id][0]}`, `${v.builders.count === 1 ? 'Your' : 'A'} builder is free, and you can pay for it`, `building:${next.id}`);
   }
   if (v.visits.open && v.visits.left > 0) add('house', 'Walk through town', `${count(v.visits.left, 'person has', 'people have')} time for you`, 'people-out');
   const troops = sum(v.army.available) + sum(v.army.wounded);

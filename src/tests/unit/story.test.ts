@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView } from '../../application/view';
 import { decide, fightStage, firstClearReward, type Outcome } from '../../core/index';
-import { G, T0, army, fresh, levels, rich, upgrade, withTroops, won } from '../fixtures/game';
+import { G, T0, army, fresh, levels, rich, upgrade, withTroops, won, seasoned } from '../fixtures/game';
 
 const must = <X>(r: Outcome<SaveDocument, X>): { state: SaveDocument } & X => { if (!r.ok) throw new Error(r.code); return r; };
 const stars = (n: number): number[] => won(...Array<number>(n).fill(1));
@@ -19,7 +19,7 @@ describe('Chapter 3', () => {
   });
   it('is added to older saves, not yet won, with no choice made', () => {
     const { choices: _c, ...old } = at(10);
-    expect(parseSaveDocument(upgrade(old, 20), G)).toEqual(at(10));
+    expect(parseSaveDocument(upgrade(old, 20), G)).toEqual(seasoned(at(10)));
   });
 });
 

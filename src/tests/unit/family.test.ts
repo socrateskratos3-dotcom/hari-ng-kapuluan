@@ -5,7 +5,7 @@ import type { ConsortId } from '../../content/court/consorts';
 import type { DateId, GiftId } from '../../content/court/family';
 import { STRANGER, bondLevel, eveningOf, goOut, hearTalk, momentNow, offerGift, productionBonuses, shareMoment, tasteOf, wear, type Bond } from '../../core/index';
 import { FAMILY, GIFT, MOMENT, PLACE } from '../../ui/family-text';
-import { G, T0, fresh, rich, upgrade, won } from '../fixtures/game';
+import { G, T0, fresh, rich, upgrade, won, NEW_RULER_BONUS } from '../fixtures/game';
 
 const H = 3_600_000;
 const F = G.family;
@@ -21,9 +21,9 @@ const must = <T extends { ok: boolean }>(r: T): Extract<T, { ok: true }> => { if
 describe('bonds', () => {
   it('levels rise with points and add to her bonus only while she is consort', () => {
     expect([0, 59, 60, 1259, 1260, 9999].map((n) => bondLevel(G, n))).toEqual([1, 1, 2, 9, 10, 10]);
-    expect(productionBonuses(G, at({ hiyas: { ...WED, bond: 0 } }), T0).ginto).toBeCloseTo(0.05);
-    expect(productionBonuses(G, at({ hiyas: { ...WED, bond: 1260 } }), T0).ginto).toBeCloseTo(0.095);
-    expect(productionBonuses(G, at({ hiyas: { scenes: 5, bond: 1260 } }), T0).ginto).toBe(0);
+    expect(productionBonuses(G, at({ hiyas: { ...WED, bond: 0 } }), T0).ginto).toBeCloseTo(0.05 + NEW_RULER_BONUS, 6);
+    expect(productionBonuses(G, at({ hiyas: { ...WED, bond: 1260 } }), T0).ginto).toBeCloseTo(0.095 + NEW_RULER_BONUS, 6);
+    expect(productionBonuses(G, at({ hiyas: { scenes: 5, bond: 1260 } }), T0).ginto).toBe(NEW_RULER_BONUS);
   });
 });
 

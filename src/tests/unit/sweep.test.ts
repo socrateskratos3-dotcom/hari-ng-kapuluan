@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView, prepView } from '../../application/view';
 import { dayIndexAt, fightStage, firstClearReward, newSweep, nextResetUtcMs, refreshSweep, repeatReward, sweepStage, type BattleReport, type Outcome } from '../../core/index';
-import { G, T0, TZ, army, fresh, harness, levels, repo, upgrade, withTroops, won } from '../fixtures/game';
+import { G, T0, TZ, army, fresh, harness, levels, repo, upgrade, withTroops, won, seasoned } from '../fixtures/game';
 
 const H = 3_600_000;
 const DAY = 24 * H;
@@ -95,7 +95,7 @@ describe('daily reset (SYS §27)', () => {
 describe('saves', () => {
   it('upgrades v8 with a full day and refuses bad values', () => {
     const { sweep: _sweep, ...old } = d;
-    expect(parseSaveDocument(upgrade(old, 8), G)).toEqual(d);
+    expect(parseSaveDocument(upgrade(old, 8), G)).toEqual(seasoned(d));
     const s = d.sweep;
     for (const sweep of [undefined, {}, { ...s, bank: 21 }, { ...s, bank: -1 }, { ...s, bank: 1.5 }, { ...s, dayIndex: 0.5 }, { ...s, anchorOffsetMin: 9999 }]) {
       expect(() => parseSaveDocument({ ...d, sweep }, G)).toThrow();

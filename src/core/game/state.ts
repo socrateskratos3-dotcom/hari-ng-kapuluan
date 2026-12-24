@@ -10,6 +10,7 @@ import { newMissions, type MissionsState } from './missions';
 import { NEW_LOGIN, NEW_WEEK, type LoginState, type WeekState } from './week';
 import type { ItemId } from '../../content/game/missions';
 import { NEW_MAIL, type MailState } from './mail';
+import { NEW_RULER, type RulerState } from './ruler';
 import type { Outfits } from './outfit';
 import type { IslesState } from './isles';
 import type { Companions } from './companion';
@@ -56,6 +57,8 @@ export interface GameState {
   readonly economy: EconomyState;
   readonly facilities: { readonly sanayan: number; readonly pandayan: number };
   readonly builder: BuildOrder | null;
+  /** The second builder's work. When the first is done, this one takes that place, so it is only set beside `builder`. */
+  readonly builder2: BuildOrder | null;
   readonly training: TrainingOrder | null;
   readonly army: { readonly available: TroopCounts; readonly ranks: Ranks; readonly wounded: readonly WoundedBatch[] };
   readonly inventory: Readonly<Record<ItemId, number>>;
@@ -107,6 +110,7 @@ export interface GameState {
   readonly trade: TradeState;
   readonly summon: SummonState;
   readonly missions: MissionsState;
+  readonly ruler: RulerState;
   readonly week: WeekState;
   readonly login: LoginState;
   /** Daily Sweep Allowance, shared by Sweep and manual replays. */
@@ -234,7 +238,7 @@ export function shortfall(e: EconomyState, cost: Cost): Cost | undefined {
 
 export function createInitialGameState(rules: GameRules, economy: EconomyState, battleSeed: number): Omit<GameState, 'sweep'> {
   return {
-    economy, facilities: { sanayan: 0, pandayan: 0 }, builder: null, training: null,
+    economy, facilities: { sanayan: 0, pandayan: 0 }, builder: null, builder2: null, ruler: NEW_RULER, training: null,
     army: { available: NO_TROOPS, ranks: NO_RANKS, wounded: [] },
     inventory: { panawagan: rules.startPanawagan, aralSmall: 0, aralMedium: 0, aralLarge: 0, husay: 0, perlas: 0, bituin: 0 },
     stageStars: rules.battle.stages.map(() => 0),

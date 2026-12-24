@@ -6,7 +6,7 @@ import type { HeroId } from '../../content/heroes/roster';
 import { arrived, commanderFor, giveTitle, makeRoom, meetInTown, productionBonuses, shareMeal, standBehind, supportOf, supporterOf, townIds, walksLeft, womanOut, type Bond } from '../../core/index';
 import { CONSORT } from '../../ui/consort-text';
 import { AT_COURT, FAMILY } from '../../ui/family-text';
-import { G, T0, fresh, rich, upgrade } from '../fixtures/game';
+import { G, T0, fresh, rich, upgrade, seasoned } from '../fixtures/game';
 
 const IDS = Object.keys(G.consorts.people) as ConsortId[];
 const F = G.family;
@@ -101,7 +101,7 @@ describe('words and saves', () => {
     const old = JSON.parse(JSON.stringify(d)) as { schemaVersion: number; consorts: Record<string, Record<string, unknown>> };
     delete old.consorts.himig; delete old.consorts.sidlak;
     for (const b of Object.values(old.consorts)) for (const k of ['street', 'room', 'title', 'hero']) delete b[k];
-    expect(parseSaveDocument(upgrade(old, 34), G)).toEqual(d);
+    expect(parseSaveDocument(upgrade(old, 34), G)).toEqual(seasoned(d));
     for (const bad of [{ ...WED, bond: 59, room: true }, { ...WED, bond: 239, title: true }, { room: true, bond: 240 }, { ...WED, hero: 'urduja' as HeroId }, { street: 1 }]) expect(() => reads(at({ hiyas: bad }))).toThrow();
     expect(() => reads(at({ himig: { street: 4 } }, 1))).toThrow();
     expect(() => reads(at({ himig: { trust: 5 } }, 1))).toThrow();

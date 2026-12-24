@@ -17,6 +17,7 @@ import {
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
 import { dressUp, preloadBattle } from './art';
+import { rulerSheet } from './screens/ruler';
 import { missionsSheet, type MissionTab } from './screens/missions';
 import { contestSheet, type ContestState, type ContestTab } from './screens/contest';
 import { calledSheet, summonSheet } from './screens/summon';
@@ -64,7 +65,7 @@ type Ask = 'cancel' | 'import' | 'reset' | 'reset2' | 'signout' | 'unsent' | 'de
 type Layer =
   | { readonly kind: 'army' } | { readonly kind: 'battle' } | { readonly kind: 'results' }
   | { readonly kind: 'building'; readonly id: GameBuildingId } | { readonly kind: 'resource'; readonly id: ResourceId }
-  | { readonly kind: 'people' } | { readonly kind: 'prep'; readonly stage: number } | { readonly kind: 'welcome'; readonly data: WelcomeBack }
+  | { readonly kind: 'people' | 'ruler' } | { readonly kind: 'prep'; readonly stage: number } | { readonly kind: 'welcome'; readonly data: WelcomeBack }
   | { readonly kind: 'person'; readonly id: PersonId; readonly tab?: HeroTab } | { readonly kind: 'line'; readonly place: TroopType | 'lead' } | { readonly kind: 'talk'; readonly id: ConsortId; readonly scene: Scene; readonly path: readonly number[] }
   | { readonly kind: 'farewell'; readonly said: Farewell } | { readonly kind: 'dates' | 'gifts'; readonly id: ConsortId } | { readonly kind: 'moment' } | { readonly kind: 'shared'; readonly shared: Shared }
   | { readonly kind: 'date'; readonly id: ConsortId; readonly place: DateId; readonly evening: number }
@@ -86,6 +87,8 @@ export class App {
   private layers: Layer[] = [];
   private guard = false; // one browser-history entry stands for "something is open"
   private toast: { text: string; until: number } | null = null;
+  /** The building whose work the player may stop. */
+  private stopping: GameBuildingId | null = null;
   private pick: TroopType = 'bantay';
   private count = 0;
   /** The rank to train, and the rank to train again (0 = new troops). */
@@ -154,6 +157,8 @@ export class App {
     if (this.top()?.kind !== 'battle') {
       const n = this.game.takeNotices();
       if (n.length > 0) this.say(n.map(noticeText).join('. '));
+      const rose = n.find((x) => x.type === 'ruler');
+      if (rose) celebrate(this.root, 'star', `Ruler Level ${rose.level}`, rose.level === this.game.rules.ruler.secondBuilder ? 'A second builder joins you' : 'A gift waits for you');
       this.welcome();
     }
     this.render();
@@ -240,7 +245,7 @@ export class App {
       else if (name === 'pact') celebrate(this.root, 'boat', 'Allies');
       else if (name === 'proclaim') celebrate(this.root, 'palay', 'Harvest decree');
       else if (name === 'ani') celebrate(this.root, action.split(':')[1] === 'banner' ? 'palay' : 'chest', action.split(':')[1] === 'banner' ? 'Harvest banner' : 'Reward');
-      else if (name === 'login-gift' || name === 'chest' || name === 'claim-all' || name === 'weekly') celebrate(this.root, 'chest', 'Reward');
+      else if (name === 'login-gift' || name === 'chest' || name === 'claim-all' || name === 'weekly' || name === 'ruler-gifts') celebrate(this.root, 'chest', 'Reward');
       else if (FAMILY_ACTS.includes(name)) this.closer(before);
       else if (name === 'aral' || name === 'skill') play('rise');
       else if (name === 'upgrade' || name === 'ship' || name === 'train') play('build');
@@ -681,14 +686,15 @@ export class App {
         this.open({ kind: 'farewell', said: { id, words, spoken: false, trust: r.trust, parting: 'meal' } });
         break;
       }
-      case 'people': this.open({ kind: 'people' }); break;
+      case 'people': case 'ruler': this.open({ kind: name }); break;
+      case 'ruler-gifts': { const r = this.game.takeRulerGifts(); this.did(r, r.ok ? `You received ${rewardText(r.granted)}` : undefined); break; }
       case 'army': this.layers = this.layers.filter((l) => SCREENS.includes(l.kind) && l.kind !== 'army' && l.kind !== 'results'); this.open({ kind: 'army' }); break;
       case 'upgrade': if (this.did(this.game.upgrade(a as GameBuildingId), 'Work has begun')) {
         this.back();
         if (!this.game.document.builder) this.say('Sanayan is ready, and the founders’ 150 Bakal is yours');
       } break;
-      case 'ask': this.open({ kind: 'ask', what: a as Ask }); break;
-      case 'cancel': this.layers = this.layers.filter((l) => l.kind !== 'ask' && l.kind !== 'building'); this.did(this.game.cancelUpgrade(), 'Work stopped'); this.syncHistory(); break;
+      case 'ask': this.stopping = (b as GameBuildingId | undefined) ?? null; this.open({ kind: 'ask', what: a as Ask }); break;
+      case 'cancel': this.layers = this.layers.filter((l) => l.kind !== 'ask' && l.kind !== 'building'); this.did(this.game.cancelUpgrade(this.stopping ?? undefined), 'Work stopped'); this.syncHistory(); break;
       case 'pick': this.pick = a as TroopType; this.count = 0; this.from = 0; break;
       case 'rank': this.rank = Number(a) as TroopRank; this.count = 0; this.from = 0; break;
       case 'from': this.from = Number(a) as 0 | TroopRank; this.count = 0; break;
@@ -913,7 +919,7 @@ export class App {
         const hari = v.buildings.find((b) => b.id === 'bahayHari');
         const bakal = v.resources.find((r) => r.id === 'bakal')?.amount ?? 0;
         // Before the Minahan, the lost 20% of Bakal may be impossible to earn back.
-        const stuck = hari?.secondsLeft !== null && hari?.level === 1 && bakal + 24 < 30;
+        const stuck = this.stopping === 'bahayHari' && hari?.secondsLeft !== null && hari?.level === 1 && bakal + 24 < 30;
         return ['Stop work?', `<p>You get back 80% of what you paid. The rest is lost.</p>${stuck ? note('warn', 'You would be left with less than the 30 Bakal that Bahay-Hari level 2 needs, and no way to earn more. Your kingdom could not grow any further.') : ''}
           ${button('Keep building', 'close', { kind: 'primary', wide: true })}${button('Stop work', 'cancel', { kind: 'danger', wide: true })}`];
       }
@@ -1220,6 +1226,7 @@ export class App {
     else if (top?.kind === 'shared') sheet = sharedSheet(v, top.shared);
     else if (top?.kind === 'farewell') sheet = farewellSheet(v, top.said);
     else if (top?.kind === 'people') sheet = peopleSheet(v);
+    else if (top?.kind === 'ruler') sheet = rulerSheet(v);
     else if (top?.kind === 'prep') sheet = prepSheet(v, top.stage, this.army, this.formation, this.prep(top.stage), this.ally);
     else if (top?.kind === 'welcome') sheet = welcomeSheet(top.data);
     else if (top?.kind === 'report' && this.report) sheet = reportSheet(this.report);

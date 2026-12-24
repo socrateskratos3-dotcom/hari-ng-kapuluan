@@ -23,7 +23,7 @@ export function topBar(v: KingdomView): string {
       aria-label="${RES[r.id][0]}: ${num(r.amount)} of ${num(r.cap)}">${gameIcon(r.id, 30)}<b>${compact(r.amount)}</b><i class="fill" style="width:${Math.min(100, (r.amount / r.cap) * 100).toFixed(0)}%"></i></button>`;
   }).join('');
   const lead = v.heroes.find((h) => h.leads)?.id ?? 'bagwis';
-  return `<header class="top"><div class="title"><button type="button" class="avatar" data-act="person:${lead}" aria-label="${HERO[lead]}, who leads your army"><img src="${ART[outfitOf(lead)]}" alt=""><span class="kl">${v.kingdomLevel}</span></button>
+  return `<header class="top"><div class="title"><button type="button" class="avatar f${v.ruler.title}" style="--p:${v.ruler.next === null ? 100 : ((v.ruler.xp / v.ruler.next) * 100).toFixed(1)}%" data-act="ruler" aria-label="Ruler Level ${v.ruler.level}${v.ruler.gifts > 0 ? ', gifts wait for you' : ''}"><img src="${ART[outfitOf(lead)]}" alt=""><span class="kl">${v.ruler.level}</span>${v.ruler.gifts > 0 ? '<i class="gift"></i>' : ''}</button>
     <div class="realm"><h1>Dalisay</h1><small>Kingdom ${v.kingdomLevel}</small></div><button type="button" class="people" data-act="people" aria-label="People: ${num(v.population)} of ${num(v.populationCap)}">
     ${icon('i-people', 18)} ${num(v.population)}</button><button type="button" class="round cog" data-act="tab:more" aria-label="More: save and settings">${gameIcon('gear', 34)}</button></div><div class="chips">${chips}</div></header>`;
 }
@@ -61,11 +61,11 @@ export function guide(v: KingdomView): [text: string, act: string, label: string
 }
 
 export function kingdomScreen(v: KingdomView, online = false, hour = 12, calling = false): string {
-  const work = v.buildings.find((b) => b.secondsLeft !== null);
   const g = guide(v);
-  const builder = work && work.secondsLeft !== null
-    ? `<button type="button" class="card" data-act="building:${work.id}">${icon('i-hammer', 24, 'gold')}<span><b>${BLD[work.id][0]} to level ${work.level + 1}</b>${bar(work.progress, 'Building progress')}</span><b class="gold">${clock(work.secondsLeft)}</b></button>`
-    : `<div class="card idle">${icon('i-hammer', 24)}<span>Your builder is free. Tap a building to improve it.</span></div>`;
+  const working = v.buildings.filter((b) => b.secondsLeft !== null).length;
+  const builder = v.buildings.flatMap((work) => (work.secondsLeft === null ? []
+    : [`<button type="button" class="card" data-act="building:${work.id}">${icon('i-hammer', 24, 'gold')}<span><b>${BLD[work.id][0]} ${working + v.builders.free > 1 ? '' : 'to level '}${work.level + 1}</b>${bar(work.progress, 'Building progress')}</span><b class="gold">${clock(work.secondsLeft)}</b></button>`])).join('')
+    + (v.builders.free > 0 ? `<div class="card idle">${icon('i-hammer', 24)}<span>${v.builders.count === 1 ? 'Your builder is free.' : v.builders.free === 2 ? 'Both builders are free.' : 'One builder is free.'}${working > 0 ? '' : ' Tap a building to improve it.'}</span></div>` : '');
   // The ship or envoy who is home, or will be home first.
   const out = [
     ...v.sea.ships.flatMap((x) => (x.voyage ? [{ ...x.voyage, who: x.voyage.captain, act: 'sea', art: seaArt(x.voyage.to, 'tiny'), say: ['is at sea', 'is home from the sea'] }] : [])),
@@ -76,7 +76,7 @@ export function kingdomScreen(v: KingdomView, online = false, hour = 12, calling
   const wounded = troopTotal(v.army.wounded) > 0 && v.army.nextHealSeconds !== null
     ? `<button type="button" class="card" data-act="army"><span>${troopTotal(v.army.wounded)} wounded are resting</span><b class="gold">${clock(v.army.nextHealSeconds)}</b></button>` : '';
   return `${kingdomScene(v, online, hour, calling)}<div class="dock">${v.starving ? note('warn', 'Palay is 0. People are leaving and troops fight 10% weaker.') : ''}
-    ${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}${builder}${ship}${training}${wounded}</div>`;
+    ${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}${working + v.builders.free > 1 && working > 0 ? `<div class="works">${builder}</div>` : builder}${ship}${training}${wounded}</div>`;
 }
 
 const header = (title: string, back = true): string =>

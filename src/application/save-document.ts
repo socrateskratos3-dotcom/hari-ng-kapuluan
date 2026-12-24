@@ -10,13 +10,13 @@ import type { HeroId } from '../content/heroes/roster';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
-import { isContest, squadPlaces, weeklyProgress,
+import { isContest, rulerLevelAt, squadPlaces, weeklyProgress,
   APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, supporterOf, isSpouse, isCompanions, isIsles, isGiants, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
 /** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. v26: hard mode, the watchtower, rematches and the harvest festival. v27: six more heroes. v28: journeys, border battles and the successor. v29: a hero in front of each kind of troops. v35: Himig and Sidlak, talks in the streets, rooms, titles, and the hero each woman stands behind. v37: Chapter 5 and its choices. v38: Chapter 6 and its choices. v39: six more heroes. */
-export const SAVE_SCHEMA_VERSION = 39;
+export const SAVE_SCHEMA_VERSION = 40;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -80,19 +80,22 @@ const isCount = (v: unknown): v is number => Number.isSafeInteger(v) && (v as nu
 const isTime = (v: unknown): v is number => Number.isSafeInteger(v);
 
 function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: EconomyState, fail: (m: string) => never): void {
-  const { facilities, builder, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, weapons, outfits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+  const { facilities, builder, builder2, ruler, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, weapons, outfits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
   const isLevel = (v: unknown): boolean => isCount(v) && v <= rules.maxBuildingLevel;
   const isTroops = (v: unknown): boolean => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
   const isRanks = (v: unknown, of: unknown): boolean => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => (v as TroopCounts[])[0]![t] + (v as TroopCounts[])[1]![t] <= (of[t] as number));
   if (!isRec(facilities) || !isLevel(facilities.sanayan) || !isLevel(facilities.pandayan)) return fail('facilities');
-  if (builder !== null) {
-    if (!isRec(builder) || typeof builder.building !== 'string' || !Object.hasOwn(rules.buildings, builder.building) ||
-        !isLevel(builder.toLevel) || !isTime(builder.startUtcMs) || !isTime(builder.endUtcMs) || !isRec(builder.paid)) return fail('builder');
-    const b = builder.building;
+  if (!isRec(ruler) || !isCount(ruler.xp) || !isCount(ruler.gifts) || ruler.gifts < 1 || ruler.gifts > rulerLevelAt(rules, ruler.xp)) return fail('ruler');
+  if (builder2 !== null && (!isRec(builder) || !isRec(builder2) || builder2.building === builder.building || rulerLevelAt(rules, ruler.xp) < rules.ruler.secondBuilder)) return fail('second builder');
+  for (const o of [builder, builder2]) {
+    if (o === null) continue;
+    if (!isRec(o) || typeof o.building !== 'string' || !Object.hasOwn(rules.buildings, o.building) ||
+        !isLevel(o.toLevel) || !isTime(o.startUtcMs) || !isTime(o.endUtcMs) || !isRec(o.paid)) return fail('builder');
+    const b = o.building;
     const level = b === 'sanayan' || b === 'pandayan' ? facilities[b] : economy.buildings[b as BuildingId];
-    if (builder.toLevel !== (level as number) + 1) return fail('builder level');
-    if (builder.helped !== undefined && (!isCount(builder.helped) || builder.helped < 1 || builder.helped > rules.samahan.help.max)) return fail('builder help');
-    for (const [k, v] of Object.entries(builder.paid)) if (!(RES as readonly string[]).includes(k) || !isCount(v)) return fail('builder cost');
+    if (o.toLevel !== (level as number) + 1) return fail('builder level');
+    if (o.helped !== undefined && (!isCount(o.helped) || o.helped < 1 || o.helped > rules.samahan.help.max)) return fail('builder help');
+    for (const [k, v] of Object.entries(o.paid)) if (!(RES as readonly string[]).includes(k) || !isCount(v)) return fail('builder cost');
   }
   if (training !== null && (!isRec(training) || !isTroops(training.troops) || ![1, 2, 3].includes(training.rank as number) || ![0, 1, 2].includes(training.from as number) || (training.from as number) >= (training.rank as number) || !isTime(training.startUtcMs) || !isTime(training.endUtcMs))) {
     return fail('training');

@@ -14,7 +14,7 @@ export function buildingSheet(v: KingdomView, id: GameBuildingId): [title: strin
   const head = `<p class="sub">${gloss} · ${b.level > 0 ? `level ${b.level}` : 'not built yet'}</p><p>${about}</p>`;
   if (b.secondsLeft !== null) {
     return [name, `${head}<div class="panel"><div class="row"><b>${b.level > 0 ? `Raising to level ${b.level + 1}` : 'Building'}</b><b class="gold">${clock(b.secondsLeft)}</b></div>
-      <div class="bar"><i style="width:${(b.progress * 100).toFixed(1)}%"></i></div></div>${button('Stop work', 'ask:cancel', { wide: true })}${smithy}`];
+      <div class="bar"><i style="width:${(b.progress * 100).toFixed(1)}%"></i></div></div>${button('Stop work', `ask:cancel:${id}`, { wide: true })}${smithy}`];
   }
   if (!b.next) return [name, `${head}${note('good', 'This building is at its highest level.')}${smithy}`];
   const n = b.next;
@@ -61,7 +61,7 @@ export function welcomeSheet(w: WelcomeBack): [string, string] {
   const rows = (Object.entries(w.change) as [ResourceId, number][]).filter(([, v]) => Math.abs(v) >= 1)
     .map(([k, v]) => `<div class="row"><span>${icon(`r-${k}`)} ${RES[k][0]}</span><b class="${v < 0 ? 'bad' : 'gold'}">${v < 0 ? '−' : '+'}${num(Math.abs(v))}</b></div>`).join('');
   const done = [
-    w.built ? noticeText({ type: 'built', ...w.built }) : '', w.trained ? noticeText({ type: 'trained', count: troopTotal(w.trained) }) : '',
+    ...w.built.map((b) => noticeText({ type: 'built', ...b })), w.trained ? noticeText({ type: 'trained', count: troopTotal(w.trained) }) : '',
     w.healed > 0 ? noticeText({ type: 'healed', count: w.healed }) : '',
     w.petitions > 0 ? `${w.petitions === 1 ? 'A petitioner has' : `${w.petitions} petitioners have`} come to the throne room` : '',
     ...w.family.map(noticeText), w.owed ? noticeText({ type: 'chests', granted: w.owed }) : '',

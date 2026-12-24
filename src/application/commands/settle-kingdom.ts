@@ -1,7 +1,7 @@
 import type { TroopCounts } from '../../content/battle/types';
 import type { GameBuildingId, GameRules } from '../../content/game/types';
 import {
-  NO_TROOPS, addTroops, arrivePetitions, completeTraining, completeUpgrade, countGrain, countMission, offlineCapMs, recoverWounded, resolveElapsed, settle, welcomeHeirs,
+  NO_TROOPS, addTroops, arrivePetitions, completeTraining, buildOrders, completeUpgrade, countGrain, countMission, offlineCapMs, recoverWounded, resolveElapsed, settle, welcomeHeirs,
   type ProductionBonuses,
 } from '../../core/index';
 import type { SaveDocument } from '../save-document';
@@ -11,7 +11,7 @@ export interface SettleKingdomResult {
   readonly elapsedMs: number;
   readonly creditedMs: number;
   readonly clockWentBackwards: boolean;
-  readonly built: { readonly building: GameBuildingId; readonly level: number } | null;
+  readonly built: readonly { readonly building: GameBuildingId; readonly level: number }[];
   readonly trained: TroopCounts | null;
   readonly healed: TroopCounts;
   /** Petitioners who arrived. */
@@ -21,7 +21,7 @@ export interface SettleKingdomResult {
 /** Next queue completion after `from` and not after `to`; overdue ones count as `from`. */
 function nextEventAt(d: SaveDocument, from: number, to: number): number | undefined {
   const times = d.army.wounded.map((w) => w.readyUtcMs);
-  if (d.builder) times.push(d.builder.endUtcMs);
+  times.push(...buildOrders(d).map((o) => o.endUtcMs));
   if (d.training) times.push(d.training.endUtcMs);
   const due = times.filter((t) => t <= to);
   return due.length > 0 ? Math.max(from, Math.min(...due)) : undefined;
@@ -37,7 +37,7 @@ export function settleKingdom(
   doc: SaveDocument, nowUtcMs: number, rules: GameRules, bonuses: ProductionBonuses,
 ): SettleKingdomResult {
   const { elapsedMs, clockWentBackwards } = resolveElapsed(doc.lastSavedUtcMs, nowUtcMs);
-  const none = { built: null, trained: null, healed: NO_TROOPS, petitions: 0 };
+  const none = { built: [], trained: null, healed: NO_TROOPS, petitions: 0 };
   if (clockWentBackwards) {
     return { document: { ...doc, clockChangeFlag: true }, elapsedMs: 0, creditedMs: 0, clockWentBackwards: true, ...none };
   }
@@ -46,7 +46,7 @@ export function settleKingdom(
   let t = doc.lastSavedUtcMs;
   let credit = creditedMs;
   let palay = 0;
-  let built: SettleKingdomResult['built'] = null;
+  const built: SettleKingdomResult['built'][number][] = [];
   let trained: TroopCounts | null = null;
   let healed: TroopCounts = NO_TROOPS;
   const passTo = (end: number): void => {
@@ -61,9 +61,9 @@ export function settleKingdom(
   };
   for (let at = nextEventAt(d, t, nowUtcMs); at !== undefined; at = nextEventAt(d, t, nowUtcMs)) {
     passTo(at);
-    if (d.builder && d.builder.endUtcMs <= at) {
-      built = { building: d.builder.building, level: d.builder.toLevel };
-      d = welcomeHeirs(rules, arrivePetitions(rules, completeUpgrade(rules, d), at), at);
+    for (const o of buildOrders(d).filter((x) => x.endUtcMs <= at)) {
+      built.push({ building: o.building, level: o.toLevel });
+      d = welcomeHeirs(rules, arrivePetitions(rules, completeUpgrade(rules, d, o), at), at);
     }
     if (d.training && d.training.endUtcMs <= at) {
       trained = d.training.troops;

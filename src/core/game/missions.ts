@@ -9,6 +9,7 @@ import { refreshWeek, weekOf } from './week';
 import { refreshChallenge } from './challenge-state';
 import { closeFestival } from './festival';
 import { closeContest, countContest } from './contest';
+import { addRulerXp } from './ruler';
 
 export type { Granted } from './reward';
 
@@ -45,7 +46,7 @@ function draw<S extends GameState>(rules: GameRules, s: S): S {
 export function claimMission<S extends GameState>(rules: GameRules, s: S, id: MissionId): Outcome<S> {
   const m = s.missions.list.find((x) => x.id === id);
   if (!m || m.claimed || !done(rules, m)) return { ok: false, code: 'NOT_READY' };
-  return { ok: true, state: { ...s, missions: { ...s.missions, list: s.missions.list.map((x) => (x === m ? { ...x, claimed: true } : x)) } } };
+  return { ok: true, state: addRulerXp({ ...s, missions: { ...s.missions, list: s.missions.list.map((x) => (x === m ? { ...x, claimed: true } : x)) } }, rules.ruler.xp.mission) };
 }
 
 export function claimChest<S extends GameState>(rules: GameRules, s: S, at: number): Outcome<S, { readonly granted: Granted }> {

@@ -110,7 +110,7 @@ export const missingText = (c: Cost): string =>
 
 export function refusalText(r: Refusal): string {
   switch (r.code) {
-    case 'BUILDER_BUSY': return 'Your builder is busy with another building.';
+    case 'BUILDER_BUSY': return 'Every builder is busy with another building.';
     case 'NOTHING_TO_CANCEL': return 'Nothing is being built.';
     case 'MAX_LEVEL': return 'Already at the highest level.';
     case 'NEEDS_KINGDOM_LEVEL': return `Raise Bahay-Hari to level ${r.amount} first.`;
@@ -209,6 +209,7 @@ export function noticeText(n: Notice): string {
   if (n.type === 'heirHome') return `${n.name ?? 'Your heir'} is home from the journey`;
   if (n.type === 'heirGrown') return `${n.name ?? 'Your heir'} is now ${{ infant: 'an infant', child: 'a child', youth: 'a youth', adult: 'an adult' }[n.stage]}`;
   if (n.type === 'petition') return 'A petitioner waits in the throne room';
+  if (n.type === 'ruler') return `You are now Ruler Level ${n.level}`;
   if (n.type === 'built') return `${BLD[n.building][0]} is now level ${n.level}`;
   return n.type === 'trained' ? `${n.count} troops finished training` : `${n.count} wounded are ready again`;
 }

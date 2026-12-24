@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseSaveDocument, type SaveDocument } from '../../application/save-document';
 import { kingdomView } from '../../application/view';
 import { endingFor, factionIds, fightStage, firstClearReward, holdCouncil, isAllied, type Ties } from '../../core/index';
-import { G, T0, army, fresh, levels, upgrade, withTroops, won } from '../fixtures/game';
+import { G, T0, army, fresh, levels, upgrade, withTroops, won, seasoned } from '../fixtures/game';
 
 const stars = (n: number): number[] => won(...Array<number>(n).fill(1));
 const at = (n: number, kl = 8): SaveDocument => ({ ...withTroops(levels(fresh(), { bahayHari: kl, kamalig: 5 }, kl), army(300, 300)), stageStars: stars(n) });
@@ -20,7 +20,7 @@ describe('Chapter 4', () => {
   });
   it('is added to older saves, not yet won, with no ending', () => {
     const { ending: _e, ...old } = at(15);
-    expect(parseSaveDocument(upgrade(old, 22), G)).toEqual(at(15));
+    expect(parseSaveDocument(upgrade(old, 22), G)).toEqual(seasoned(at(15)));
   });
 });
 

@@ -27,8 +27,9 @@ create or replace function public.check_kingdom(p_save text, p_made timestamptz)
 language plpgsql stable set search_path = '' as $$
 declare
   -- Checked against the game's own rules by src/tests/unit/ranking-rules.test.ts.
+  -- "second": the Ruler XP that brings a second builder, and what two builders at once make of the time.
   -- "tower": the stage that opens it, its last floor, and a loose limit no honest army can pass (floors, and more for each Kingdom Level).
-  rules constant jsonb := '{"fastest":0.65,"tower":[5,200,20,10],"maxLevel":10,"others":2,"growth":1.9,"firstFactor":0.5,"buildings":{"bahayHari":[1,5,1],"palayan":[1,2,1],"kahuyan":[1,2,1],"minahan":[2,2,0],"pandayan":[2,2,0],"pantalan":[3,2,0],"kamalig":[1,2,0],"tahanan":[1,2,1],"sanayan":[1,2,0],"bulwagan":[2,2,0]},"stageLevels":[1,1,1,1,1,3,3,3,3,3,5,5,5,5,5,7,7,7,7,7,9,9,9,9,9,10,10,10,10,10]}';
+  rules constant jsonb := '{"fastest":0.65,"second":[8884,0.5],"tower":[5,200,20,10],"maxLevel":10,"others":2,"growth":1.9,"firstFactor":0.5,"buildings":{"bahayHari":[1,5,1],"palayan":[1,2,1],"kahuyan":[1,2,1],"minahan":[2,2,0],"pandayan":[2,2,0],"pantalan":[3,2,0],"kamalig":[1,2,0],"tahanan":[1,2,1],"sanayan":[1,2,0],"bulwagan":[2,2,0]},"stageLevels":[1,1,1,1,1,3,3,3,3,3,5,5,5,5,5,7,7,7,7,7,9,9,9,9,9,10,10,10,10,10]}';
   -- Head start for kingdoms begun before accounts existed.
   head_start constant interval := '1 day';
   d jsonb; built jsonb; stage jsonb; id text; r jsonb;
@@ -47,6 +48,7 @@ begin
     end loop;
   end loop;
   if hari < 1 or (hari > 1 and ready < (rules ->> 'others')::int) then fair := false; end if;
+  if coalesce((d #>> '{ruler,xp}')::numeric, 0) >= (rules #>> '{second,0}')::numeric then minutes := minutes * (rules #>> '{second,1}')::numeric; end if;
   -- Builder heroes and the help of a samahan make the work shorter, down to "fastest" of it.
   if minutes * (rules ->> 'fastest')::numeric * interval '1 minute' > clock_timestamp() - p_made + head_start then fair := false; end if;
   for stage in select * from jsonb_array_elements(d -> 'stageStars') loop

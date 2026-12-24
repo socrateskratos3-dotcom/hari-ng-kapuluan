@@ -44,7 +44,7 @@ describe('buildings (SYS §2, §5)', () => {
     expect(s.economy.resources.bakal).toBe(100 - 18 + 150);
     const again = ok(startUpgrade(G, rich(levels(s, { bahayHari: 2 })), 'sanayan', T0));
     expect(again.builder?.endUtcMs).toBe(T0 + min(2));
-    expect(completeUpgrade(G, again).economy.resources.bakal).toBe(1500 - 30);
+    expect(completeUpgrade(G, again, again.builder!).economy.resources.bakal).toBe(1500 - 30);
   });
   it('cancel refunds 80%, capped by storage, and frees the builder', () => {
     const s = ok(cancelUpgrade(G, ok(startUpgrade(G, fresh(), 'bahayHari', T0))));

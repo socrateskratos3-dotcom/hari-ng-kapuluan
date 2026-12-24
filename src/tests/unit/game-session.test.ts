@@ -5,7 +5,7 @@ import { kingdomView, prepView, suggestedArmy, trainQuote } from '../../applicat
 import { NO_BONUSES } from '../../core/index';
 import { MemoryBlobStore } from '../../infrastructure/persistence/memory-blob-store';
 import { WebCryptoHasher } from '../../infrastructure/persistence/sha256-hasher';
-import { G, T0, army, fresh, harness, levels, repo, rich, withTroops, won } from '../fixtures/game';
+import { G, T0, army, fresh, harness, levels, repo, rich, withTroops, won, NEW_RULER_BONUS } from '../fixtures/game';
 
 const MIN = 60_000;
 const H = 60 * MIN;
@@ -14,7 +14,7 @@ describe('settling with queues (SYS §27)', () => {
   it('a building produces only from its completion', () => {
     const d = { ...levels(fresh(), { bahayHari: 2 }), builder: { building: 'minahan' as const, toLevel: 1, startUtcMs: T0, endUtcMs: T0 + H, paid: {} } };
     const r = settleKingdom(d, T0 + 3 * H, G, NO_BONUSES);
-    expect(r.built).toEqual({ building: 'minahan', level: 1 });
+    expect(r.built).toEqual([{ building: 'minahan', level: 1 }]);
     expect(r.document.economy.resources.bakal).toBeCloseTo(100 + 2 * 40, 6);
   });
   it('queues finish in real time beyond the credited hours; production does not', () => {
@@ -110,7 +110,7 @@ describe('GameSession', () => {
     await b.start();
     const w = b.takeWelcomeBack();
     expect(w).toMatchObject({ awayMs: 24 * H, creditedMs: 8 * H });
-    expect(w!.change.kahoy).toBeCloseTo(8 * 70, 6);
+    expect(w!.change.kahoy).toBeCloseTo(8 * 70 * (1 + NEW_RULER_BONUS), 6);
     expect(b.takeWelcomeBack()).toBeNull();
   });
   it('a clock set back earns nothing, warns once and does not freeze the session', async () => {
@@ -186,7 +186,7 @@ describe('views', () => {
     expect(b('kamalig').next?.effect).toEqual([['storage', 1500, 2500], ['offlineHours', 8, 8.5]]);
     expect(b('sanayan').next?.instant).toBe(true);
     expect(v.bakalReserve).toBe(30);
-    expect(v.resources[0]).toMatchObject({ gainPerHour: 90, usePerHour: 20, perHour: 70 });
+    expect(v.resources[0]).toMatchObject({ gainPerHour: 90 * (1 + NEW_RULER_BONUS), usePerHour: 20, perHour: 90 * (1 + NEW_RULER_BONUS) - 20 });
   });
   it('quote training and battle preparation from the rules', () => {
     const d = withTroops(levels(rich(fresh()), {}, 1), army(200, 100));

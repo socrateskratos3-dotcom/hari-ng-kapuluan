@@ -3,6 +3,7 @@ import type { GameRules } from '../../content/game/types';
 import { createPrng } from '../battle/prng';
 import { countMission } from './missions';
 import { heroJoined } from './posts';
+import { addRulerXp } from './ruler';
 import type { GameState, Outcome } from './state';
 
 export interface SummonState {
@@ -57,7 +58,7 @@ export function summonHeroes<S extends GameState>(rules: GameRules, s: S, count:
   let summon = s.summon;
   const called: Called[] = [];
   for (let i = 0; i < count; i++) { const r = one(rules, summon, Object.values(s.ties).map((t) => t.guest)); summon = r.state; called.push(r.called); }
-  return { ok: true, state: { ...countMission(rules, s, 'summon', count), summon, inventory: { ...s.inventory, panawagan: s.inventory.panawagan - count } }, called };
+  return { ok: true, state: { ...addRulerXp(countMission(rules, s, 'summon', count), count * rules.ruler.xp.summon), summon, inventory: { ...s.inventory, panawagan: s.inventory.panawagan - count } }, called };
 }
 
 /** SYS §8: after 120 summons, once, any hero the player does not have. */
