@@ -102,6 +102,12 @@ import mulatYoungCut from '../assets/live/mulat-young.webp';
 import tilaokCut from '../assets/live/tilaok.webp';
 import tilaokYoungCut from '../assets/live/tilaok-young.webp';
 import mulatCut from '../assets/live/mulat.webp';
+import pilyoCut from '../assets/live/pilyo.webp';
+import pilyoYoungCut from '../assets/live/pilyo-young.webp';
+import payapaCut from '../assets/live/payapa.webp';
+import payapaYoungCut from '../assets/live/payapa-young.webp';
+import tanawCut from '../assets/live/tanaw.webp';
+import tanawYoungCut from '../assets/live/tanaw-young.webp';
 import kintab from '../assets/live/kintab.webp';
 import dagundong from '../assets/live/dagundong.webp';
 import sakim from '../assets/live/sakim.webp';
@@ -146,7 +152,9 @@ const ROOM: Readonly<Record<string, BackSpec>> = {
   sidlak: { pic: ROOM_ART.sidlak, map: dSidlakRoom, relief: 0.07, rays: 0.8, fire: 0.6 },
 };
 type Animal = keyof typeof ANIMAL_ART;
-const PETS: Readonly<Record<Animal, string>> = { tiyaga: tiyagaCut, tiyagaYoung: tiyagaYoungCut, tilaok: tilaokCut, tilaokYoung: tilaokYoungCut, mulat: mulatCut, mulatYoung: mulatYoungCut };
+const PETS: Readonly<Record<Animal, string>> = { tiyaga: tiyagaCut, tiyagaYoung: tiyagaYoungCut, tilaok: tilaokCut, tilaokYoung: tilaokYoungCut, mulat: mulatCut, mulatYoung: mulatYoungCut, pilyo: pilyoCut, pilyoYoung: pilyoYoungCut, payapa: payapaCut, payapaYoung: payapaYoungCut, tanaw: tanawCut, tanawYoung: tanawYoungCut };
+/** The land behind each animal on its own page; the river where nothing is given. */
+const PET_LAND: Readonly<Record<string, number>> = { tilaok: 1, mulat: 2, payapa: 1, tanaw: 3 };
 const isAnimal = (x: string | undefined): x is Animal => x !== undefined && Object.hasOwn(PETS, x);
 const pet = (id: Animal, f: Omit<FigureSpec, 'pic' | 'map'>): FigureSpec => ({ pic: ANIMAL_ART[id], map: PETS[id], ...f });
 const GLOW = { common: [0.16, 0.3, 0.55], rare: [0.42, 0.2, 0.75], epic: [0.95, 0.55, 0.14], love: [0.85, 0.28, 0.42] } as const;
@@ -190,7 +198,7 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
   // At home, in her own room.
   if (kind === 'room' && a && ROOM[a] && isPerson(b)) return { back: ROOM[a], figures: [figure(b, { x: 0.5, h: 0.92, foot: -0.12, rim: [1, 0.7, 0.4] })], dots: [{ kind: 'dust', n: 50 }] };
   if (kind === 'animal' && isAnimal(a)) return {
-    back: { ...LANDS[a.startsWith('mulat') ? 2 : a.startsWith('tilaok') ? 1 : 0]!, relief: 0.05, blur: 0.01, water: 0, clouds: 0, rays: 0.7, dim: 0.8, aura: a.startsWith('mulat') ? GLOW.common : GLOW.epic },
+    back: { ...LANDS[PET_LAND[a.replace('Young', '')] ?? 0]!, relief: 0.05, blur: 0.01, water: 0, clouds: 0, rays: 0.7, dim: 0.8, aura: a.startsWith('mulat') ? GLOW.common : GLOW.epic },
     figures: [pet(a, { x: 0.5, h: a.endsWith('Young') ? 0.74 : 0.9, foot: 0.1, rim: a.startsWith('mulat') ? [0.6, 0.8, 1] : [1, 0.75, 0.35] })], dots: [{ kind: 'dust', n: 50 }],
   };
   if (kind === 'person' && isPerson(a)) {

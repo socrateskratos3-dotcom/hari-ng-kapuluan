@@ -1314,6 +1314,18 @@ var COMPANION_RULES = {
 		mulat: {
 			joinsKL: 6,
 			attribute: "talino"
+		},
+		pilyo: {
+			joinsKL: 7,
+			attribute: "liksi"
+		},
+		payapa: {
+			joinsKL: 8,
+			attribute: "tatag"
+		},
+		tanaw: {
+			joinsKL: 9,
+			attribute: "pamumuno"
 		}
 	},
 	meal: { palay: 30 },

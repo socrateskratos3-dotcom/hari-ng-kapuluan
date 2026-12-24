@@ -54,6 +54,16 @@ describe('the king’s animals', () => {
     expect([other.companions!.tiyaga!.hero, other.companions!.mulat!.hero]).toEqual([null, 'bagwis']);
     expect(got(walkBeside(G, d, 'tiyaga', null)).companions!.tiyaga!.hero).toBeNull();
   });
+  it('help with every attribute, and the last three come to larger kingdoms', () => {
+    expect(new Set(companionIds(G).map((id) => G.companions.all[id].attribute)).size).toBe(5);
+    for (const [id, kl, k] of [['pilyo', 7, 'liksi'], ['payapa', 8, 'tatag'], ['tanaw', 9, 'pamumuno']] as const) {
+      expect(code(welcomeCompanion(G, home(kl - 1), id))).toBe('NEEDS_KINGDOM_LEVEL');
+      const d = got(walkBeside(G, got(welcomeCompanion(G, home(kl), id)), id, 'bagwis'));
+      expect(commanderFor(G, d, 'bagwis').attributes[k] - commanderFor(G, home(kl), 'bagwis').attributes[k]).toBeCloseTo(2);
+      expect(parseSaveDocument(d, G).companions).toEqual(d.companions);
+      expect(() => parseSaveDocument(doc(levels(d, { bahayHari: kl - 1 })), G)).toThrow();
+    }
+  });
   it('are kept in the save, and made-up ones are refused', () => {
     expect(() => parseSaveDocument(fresh(), G)).not.toThrow();
     const d = got(walkBeside(G, got(welcomeCompanion(G, home(), 'tiyaga')), 'tiyaga', 'bagwis'));
@@ -63,7 +73,7 @@ describe('the king’s animals', () => {
     expect(() => parseSaveDocument(doc({ ...levels(d, { bahayHari: 1 }) }), G)).toThrow();
   });
   it('are shown as they are', () => {
-    expect(kingdomView(G, home(4)).companions.map((a) => [a.here, a.canCome])).toEqual([[false, true], [false, true], [false, false]]);
+    expect(kingdomView(G, home(4)).companions.map((a) => [a.here, a.canCome])).toEqual([[false, true], [false, true], [false, false], [false, false], [false, false], [false, false]]);
     const d = got(careFor(G, got(welcomeCompanion(G, home(), 'tiyaga')), 'tiyaga', 'fed'));
     expect(kingdomView(G, d).companions[0]).toMatchObject({ here: true, level: 1, have: 2, need: 3, bonus: 2, nextBonus: 4, grown: false, play: null, meal: { doneToday: true } });
   });

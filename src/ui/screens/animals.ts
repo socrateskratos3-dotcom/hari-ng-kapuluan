@@ -16,7 +16,7 @@ export function animalsSheet(v: KingdomView): [string, string] {
     const t = ANIMAL[a.id];
     const line = a.here ? `Level ${a.level}${a.hero ? ` · walks beside ${HERO[a.hero]}` : ''}` : a.canCome ? 'Someone is at the gate' : `Comes at Kingdom Level ${a.joinsKL}`;
     return `<button type="button" class="animal${a.here || a.canCome ? '' : ' cold'}${wants(a) ? ' calls' : ''}" data-act="animal:${a.id}"${a.here || a.canCome ? '' : ' disabled'}><img src="${animalPicture(a.id, a.grown)}" alt=""><span><b>${a.here ? t.name : t.kind}</b><small>${a.here ? t.kind : line}</small>${a.here ? `<small class="gold">${line}</small>` : ''}</span></button>`;
-  }).join('')}</div><p class="sub">An animal walks beside one hero and makes that hero stronger. They are never hurt in battle. More animals will find you later.</p>`];
+  }).join('')}</div><p class="sub">An animal walks beside one hero and makes that hero stronger. They are never hurt in battle.</p>`];
 }
 
 export function animalSheet(v: KingdomView, id: CompanionId, said: string | null): [string, string] {
@@ -24,7 +24,7 @@ export function animalSheet(v: KingdomView, id: CompanionId, said: string | null
   const t = ANIMAL[id];
   if (!a) return ['Animal garden', ''];
   const stage = `<div class="hero-stage">${live(`animal|${id}${a.grown ? '' : 'Young'}`, animalPicture(id, a.grown), 'showcase', a.grown ? t.alt : t.young)}<div class="hero-plate"><b>${a.here ? `Level ${a.level}` : 'At your gate'}</b><small>${t.kind}${a.here ? a.grown ? ' · grown up' : ' · still young' : ''}</small></div></div>`;
-  if (!a.here) return [t.kind, `${stage}<p>${t.arrival}</p>${button(`Welcome ${t.name}`, `animal-come:${id}`, { kind: 'primary', wide: true, off: !a.canCome })}`];
+  if (!a.here) return [t.kind.split(',')[0]!, `${stage}<p>${t.arrival}</p>${button(`Welcome ${t.name}`, `animal-come:${id}`, { kind: 'primary', wide: true, off: !a.canCome })}`];
   const full = a.level >= a.max;
   const care = full ? note('good', `${t.name} has learned everything, and stays because of you.`)
     : `<div class="panel growth"><div class="row"><span>Growth</span><b>${a.have} / ${a.need}</b></div>${bar(a.have / a.need, 'Growth to the next level')}${a.grown ? '' : `<small>Grows up at level ${a.grownAt}.</small>`}</div>

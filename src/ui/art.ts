@@ -166,6 +166,12 @@ import mulatYoung from './assets/art/mulat-young.webp';
 import tilaok from './assets/art/tilaok.webp';
 import tilaokYoung from './assets/art/tilaok-young.webp';
 import mulat from './assets/art/mulat.webp';
+import pilyo from './assets/art/pilyo.webp';
+import pilyoYoung from './assets/art/pilyo-young.webp';
+import payapa from './assets/art/payapa.webp';
+import payapaYoung from './assets/art/payapa-young.webp';
+import tanaw from './assets/art/tanaw.webp';
+import tanawYoung from './assets/art/tanaw-young.webp';
 import isleAlitaptap from './assets/art/isle-alitaptap.webp';
 import isleKulog from './assets/art/isle-kulog.webp';
 import isleGumagalaw from './assets/art/isle-gumagalaw.webp';
@@ -185,8 +191,8 @@ export const ART = { bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihah
 /** Unknown islands, seen from above. */
 export const ISLE_ART: Readonly<Record<IsleId, string>> = { alitaptap: isleAlitaptap, kulog: isleKulog, gumagalaw: isleGumagalaw };
 export const isleArt = (id: IsleId): string => ISLE_ART[id];
-/** The king's animals. Where the young one is not painted yet, the grown one is shown. */
-export const ANIMAL_ART = { tiyaga, tiyagaYoung, tilaok, tilaokYoung, mulat, mulatYoung } as const;
+/** The king's animals, grown and young. */
+export const ANIMAL_ART = { tiyaga, tiyagaYoung, tilaok, tilaokYoung, mulat, mulatYoung, pilyo, pilyoYoung, payapa, payapaYoung, tanaw, tanawYoung } as const;
 export const animalPicture = (id: CompanionId, grown: boolean): string => ANIMAL_ART[grown ? id : (`${id}Young` as const)];
 /** Each woman's own room in the palace. */
 export const ROOM_ART = { hiyas: roomHiyas, ligaya: roomLigaya, mayumi: roomMayumi, sinag: roomSinag, himig: roomHimig, sidlak: roomSidlak } as const;
