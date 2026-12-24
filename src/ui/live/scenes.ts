@@ -87,6 +87,12 @@ import agumAlt from '../assets/live/agum-alt.webp';
 import tarayAlt from '../assets/live/taray-alt.webp';
 import anwarAlt from '../assets/live/anwar-alt.webp';
 import naimasAlt from '../assets/live/naimas-alt.webp';
+import sikatunaAlt from '../assets/live/sikatuna-alt.webp';
+import kalangitanAlt from '../assets/live/kalangitan-alt.webp';
+import palarisAlt from '../assets/live/palaris-alt.webp';
+import tuwaangAlt from '../assets/live/tuwaang-alt.webp';
+import agyuAlt from '../assets/live/agyu-alt.webp';
+import kuyagAlt from '../assets/live/kuyag-alt.webp';
 import bagwisAlt from '../assets/live/bagwis-alt.webp';
 import lapuLapuAlt from '../assets/live/lapu-lapu-alt.webp';
 import marikitAlt from '../assets/live/marikit-alt.webp';
@@ -135,8 +141,8 @@ import kuyag from '../assets/live/kuyag.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes. The first four are cut out by the same mask. */
-type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'bernardoAlt' | 'sulaymanAlt' | 'lamangAlt' | 'humadapnonAlt' | 'salihahAlt' | 'nurjanaAlt' | 'humabonAlt' | 'diegoAlt' | 'dagohoyAlt' | 'sumuroyAlt' | 'salamatAlt' | 'lakandulaAlt' | 'handyongAlt' | 'lagudAlt' | 'agumAlt' | 'tarayAlt' | 'anwarAlt' | 'naimasAlt' | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'bantuganAlt' | 'tambuliAlt' | 'urdujaAlt' | 'kudaratAlt' | 'aliguyonAlt' | 'alonAlt' | 'baha' | 'unos' | 'alipato' | 'kintab' | 'dagundong' | 'sakim' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3' | GiantId;
-const MAP: Readonly<Record<Person, string>> = { sikatuna, kalangitan, palaris, tuwaang, agyu, kuyag, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, alipato, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
+type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'sikatunaAlt' | 'kalangitanAlt' | 'palarisAlt' | 'tuwaangAlt' | 'agyuAlt' | 'kuyagAlt' | 'bernardoAlt' | 'sulaymanAlt' | 'lamangAlt' | 'humadapnonAlt' | 'salihahAlt' | 'nurjanaAlt' | 'humabonAlt' | 'diegoAlt' | 'dagohoyAlt' | 'sumuroyAlt' | 'salamatAlt' | 'lakandulaAlt' | 'handyongAlt' | 'lagudAlt' | 'agumAlt' | 'tarayAlt' | 'anwarAlt' | 'naimasAlt' | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'bantuganAlt' | 'tambuliAlt' | 'urdujaAlt' | 'kudaratAlt' | 'aliguyonAlt' | 'alonAlt' | 'baha' | 'unos' | 'alipato' | 'kintab' | 'dagundong' | 'sakim' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3' | GiantId;
+const MAP: Readonly<Record<Person, string>> = { sikatunaAlt, kalangitanAlt, palarisAlt, tuwaangAlt, agyuAlt, kuyagAlt, sikatuna, kalangitan, palaris, tuwaang, agyu, kuyag, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, alipato, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 const GIANTS: Readonly<Record<GiantId, string>> = { buwaya: dBuwaya, pugita: dPugita, baboy: dBaboy };
 const isGiant = (x: string): x is GiantId => Object.hasOwn(GIANTS, x);

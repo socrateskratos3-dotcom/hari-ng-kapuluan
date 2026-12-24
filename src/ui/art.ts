@@ -84,6 +84,12 @@ import agumAlt from './assets/art/agum-alt.webp';
 import tarayAlt from './assets/art/taray-alt.webp';
 import anwarAlt from './assets/art/anwar-alt.webp';
 import naimasAlt from './assets/art/naimas-alt.webp';
+import sikatunaAlt from './assets/art/sikatuna-alt.webp';
+import kalangitanAlt from './assets/art/kalangitan-alt.webp';
+import palarisAlt from './assets/art/palaris-alt.webp';
+import tuwaangAlt from './assets/art/tuwaang-alt.webp';
+import agyuAlt from './assets/art/agyu-alt.webp';
+import kuyagAlt from './assets/art/kuyag-alt.webp';
 import bagwisAlt from './assets/art/bagwis-alt.webp';
 import lapuLapuAlt from './assets/art/lapu-lapu-alt.webp';
 import marikitAlt from './assets/art/marikit-alt.webp';
@@ -198,7 +204,7 @@ import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { sikatuna, kalangitan, palaris, tuwaang, agyu, kuyag, alipato, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { sikatunaAlt, kalangitanAlt, palarisAlt, tuwaangAlt, agyuAlt, kuyagAlt, sikatuna, kalangitan, palaris, tuwaang, agyu, kuyag, alipato, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Unknown islands, seen from above. */
 export const ISLE_ART: Readonly<Record<IsleId, string>> = { alitaptap: isleAlitaptap, kulog: isleKulog, gumagalaw: isleGumagalaw };
 export const isleArt = (id: IsleId): string => ISLE_ART[id];

@@ -1572,6 +1572,30 @@ var OUTFIT_RULES = {
 	nurjana: {
 		kind: "stars",
 		value: 4
+	},
+	sikatuna: {
+		kind: "friends",
+		value: 5
+	},
+	kalangitan: {
+		kind: "floor",
+		value: 25
+	},
+	palaris: {
+		kind: "hard",
+		value: 12
+	},
+	tuwaang: {
+		kind: "stars",
+		value: 3
+	},
+	agyu: {
+		kind: "stage",
+		value: 28
+	},
+	kuyag: {
+		kind: "level",
+		value: 16
 	}
 };
 // src/content/heroes/weapons.ts
