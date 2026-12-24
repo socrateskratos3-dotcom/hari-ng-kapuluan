@@ -19,7 +19,7 @@ describe('outfits', () => {
     for (const [id, n] of Object.entries(G.outfits)) { expect(n.value).toBeGreaterThan(0); expect(NEED[n.kind](n.value, id)).toContain(String(n.value)); }
   });
   it('are earned by what each hero asks for', () => {
-    expect(outfitProgress(G, fresh(), 'bernardo')).toBeNull();
+    expect(outfitProgress({ ...G, outfits: {} }, fresh(), 'bernardo')).toBeNull();
     expect(outfitProgress(G, fresh(), 'bagwis')).toMatchObject({ need: 20, earned: false });
     expect(outfitProgress(G, { ...levels(fresh(), { bahayHari: 9 }), heroXp: { ...fresh().heroXp, bagwis: 9e6 } }, 'bagwis')).toMatchObject({ have: 20, earned: true });
     expect(outfitProgress(G, won(9), 'habagat')).toMatchObject({ have: 9, need: 10, earned: false });
@@ -39,6 +39,16 @@ describe('outfits', () => {
     for (const id of ['tambuli', 'urduja', 'kudarat', 'bantugan'] as const) { expect(outfitProgress(G, near, id)?.earned, id).toBe(false); expect(outfitProgress(G, called(near, id), id)?.earned, id).toBe(true); }
     expect(outfitProgress(G, called({ ...near, heroStars: { ...near.heroStars, bantugan: 2 } }, 'bantugan'), 'bantugan')).toEqual({ have: 2, need: 3, earned: false });
     expect(outfitProgress(G, called(friends(4), 'aliguyon'), 'aliguyon')).toEqual({ have: 4, need: 5, earned: false });
+  });
+  it('are there for every hero, can be reached, and have their own names', () => {
+    expect(Object.keys(G.outfits).sort()).toEqual(Object.keys(G.heroes.roster).sort());
+    expect(new Set(Object.values(OUTFIT).map((o) => o.name)).size).toBe(Object.keys(OUTFIT).length);
+    const top = { level: G.heroXp.maxLevel, weapon: G.weapons.metal.length, friends: Object.keys(G.visits.people).length, stage: fresh().stageStars.length, hard: fresh().stageStars.length, floor: 200, stars: 5 };
+    for (const [id, n] of Object.entries(G.outfits)) expect(n.value, id).toBeLessThanOrEqual(top[n.kind]);
+    const base = won(30);
+    const all = { ...levels(base, { bahayHari: 10 }), summon: { ...base.summon, called: Object.keys(G.heroes.roster) }, challenge: { ...base.challenge, hard: base.challenge.hard.map(() => 1), floor: 30 },
+      visits: { ...base.visits, met: Object.fromEntries(Object.keys(G.visits.people).map((k) => [k, 99])) }, heroXp: Object.fromEntries(Object.keys(base.heroXp).map((k) => [k, 9e6])), heroStars: Object.fromEntries(Object.keys(base.heroStars).map((k) => [k, 5])), weapons: Object.fromEntries(Object.keys(base.weapons).map((k) => [k, 10])) } as unknown as SaveDocument;
+    for (const id of Object.keys(G.outfits) as HeroId[]) expect(outfitProgress(G, all, id)?.earned, id).toBe(true);
   });
   it('are put on and taken off, and only when earned', () => {
     expect(code(wearOutfit(G, won(9), 'habagat', true))).toBe('NOT_READY');

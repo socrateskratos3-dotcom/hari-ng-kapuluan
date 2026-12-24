@@ -1376,6 +1376,78 @@ var OUTFIT_RULES = {
 	bantugan: {
 		kind: "stars",
 		value: 3
+	},
+	lagud: {
+		kind: "level",
+		value: 12
+	},
+	agum: {
+		kind: "stage",
+		value: 8
+	},
+	salihah: {
+		kind: "friends",
+		value: 4
+	},
+	anwar: {
+		kind: "level",
+		value: 18
+	},
+	taray: {
+		kind: "weapon",
+		value: 3
+	},
+	naimas: {
+		kind: "friends",
+		value: 7
+	},
+	sulayman: {
+		kind: "stage",
+		value: 15
+	},
+	lamang: {
+		kind: "level",
+		value: 25
+	},
+	humabon: {
+		kind: "floor",
+		value: 10
+	},
+	salamat: {
+		kind: "floor",
+		value: 15
+	},
+	lakandula: {
+		kind: "friends",
+		value: 6
+	},
+	sumuroy: {
+		kind: "stage",
+		value: 22
+	},
+	diego: {
+		kind: "hard",
+		value: 8
+	},
+	dagohoy: {
+		kind: "hard",
+		value: 10
+	},
+	bernardo: {
+		kind: "weapon",
+		value: 5
+	},
+	handyong: {
+		kind: "stage",
+		value: 25
+	},
+	humadapnon: {
+		kind: "floor",
+		value: 30
+	},
+	nurjana: {
+		kind: "stars",
+		value: 4
 	}
 };
 // src/content/heroes/weapons.ts
@@ -2078,6 +2150,206 @@ var WAR_RULES = {
 		}
 	},
 	dangalPerStar: 10
+};
+// src/content/game/contest.ts
+/** PROVISIONAL - NOT CANON: everything here. */
+var CONTEST_RULES = {
+	unlockKL: 2,
+	order: [
+		"gawa",
+		"puso",
+		"hukbo",
+		"aral",
+		"lakas",
+		"digma"
+	],
+	all: {
+		lakas: {
+			points: { train: 1 },
+			goals: [
+				100,
+				300,
+				700,
+				1500,
+				3e3
+			],
+			limit: 6e4
+		},
+		digma: {
+			points: { win: 10 },
+			goals: [
+				30,
+				100,
+				200,
+				350,
+				500
+			],
+			limit: 6e3
+		},
+		gawa: {
+			points: {
+				upgrade: 25,
+				gear: 10,
+				expedition: 15,
+				trade: 5
+			},
+			goals: [
+				30,
+				80,
+				160,
+				280,
+				420
+			],
+			limit: 2e4
+		},
+		hukbo: {
+			points: { train: 1 },
+			goals: [
+				30,
+				100,
+				250,
+				500,
+				900
+			],
+			limit: 2e4
+		},
+		puso: {
+			points: {
+				hatol: 20,
+				bond: 10,
+				envoy: 10
+			},
+			goals: [
+				40,
+				100,
+				200,
+				320,
+				450
+			],
+			limit: 6e3
+		},
+		aral: {
+			points: { xp: .1 },
+			goals: [
+				50,
+				200,
+				500,
+				1e3,
+				2e3
+			],
+			limit: 3e5
+		}
+	},
+	chests: [
+		{
+			resources: {
+				ginto: 100,
+				palay: 100
+			},
+			items: {}
+		},
+		{
+			resources: { ginto: 150 },
+			items: { aralMedium: 1 }
+		},
+		{
+			resources: { dangal: 30 },
+			items: { husay: 2 }
+		},
+		{
+			resources: { ginto: 250 },
+			items: {
+				aralLarge: 1,
+				bituin: 2
+			}
+		},
+		{
+			resources: { dangal: 60 },
+			items: {
+				panawagan: 2,
+				perlas: 20
+			}
+		}
+	],
+	prizes: [
+		{
+			to: 1,
+			reward: {
+				resources: {
+					ginto: 1500,
+					dangal: 200
+				},
+				items: {
+					panawagan: 5,
+					bituin: 6,
+					perlas: 100
+				}
+			}
+		},
+		{
+			to: 3,
+			reward: {
+				resources: {
+					ginto: 1e3,
+					dangal: 120
+				},
+				items: {
+					panawagan: 3,
+					bituin: 4,
+					perlas: 60
+				}
+			}
+		},
+		{
+			to: 10,
+			reward: {
+				resources: {
+					ginto: 600,
+					dangal: 80
+				},
+				items: {
+					panawagan: 2,
+					bituin: 2,
+					perlas: 40
+				}
+			}
+		},
+		{
+			to: 50,
+			reward: {
+				resources: {
+					ginto: 300,
+					dangal: 40
+				},
+				items: {
+					panawagan: 1,
+					perlas: 20
+				}
+			}
+		},
+		{
+			to: null,
+			reward: {
+				resources: { ginto: 150 },
+				items: { husay: 1 }
+			}
+		}
+	],
+	power: {
+		building: 12,
+		stage: 100,
+		hero: 12,
+		star: 60,
+		skill: 40,
+		weapon: 50,
+		gear: 25,
+		animal: 15,
+		troop: [
+			2,
+			4,
+			6
+		]
+	}
 };
 // src/content/court/marriage.ts
 /** PROVISIONAL - NOT CANON: everything here. */
@@ -3721,6 +3993,7 @@ var GAME_RULES = {
 	marriage: MARRIAGE_RULES,
 	samahan: SAMAHAN_RULES,
 	war: WAR_RULES,
+	contest: CONTEST_RULES,
 	buildings: {
 		bahayHari: {
 			unlockKL: 1,
@@ -4452,6 +4725,28 @@ var quality = (rules, troops, ranks) => each((t) => {
 	const c = rankCount(troops, ranks, t);
 	return (c[0] * rules.ranks[1].stats + c[1] * rules.ranks[2].stats + c[2] * rules.ranks[3].stats) / troops[t];
 });
+// src/core/game/week.ts
+var NEW_WEEK = {
+	wins: 0,
+	voyages: 0,
+	bonds: {},
+	claimed: []
+};
+var NEW_LOGIN = {
+	day: 0,
+	last: null
+};
+var weeklyProgress = (w, id) => id === "win" ? w.wins : id === "expedition" ? w.voyages : Math.max(0, ...Object.values(w.bonds));
+// src/core/game/contest.ts
+var contestIn = (rules, week) => rules.contest.order[week % rules.contest.order.length];
+var isCount$1 = (v) => Number.isSafeInteger(v) && v >= 0;
+function isContest(rules, x) {
+	if (typeof x !== "object" || x === null) return false;
+	const c = x;
+	if (!isCount$1(c.week) || !isCount$1(c.points) || c.base !== null && !isCount$1(c.base) || !isCount$1(c.prized) || c.prized > 0 && c.prized >= c.week || !Array.isArray(c.opened)) return false;
+	const { goals } = rules.contest.all[contestIn(rules, c.week)];
+	return new Set(c.opened).size === c.opened.length && c.opened.every((i) => isCount$1(i) && i < goals.length && c.points >= goals[i]);
+}
 // src/core/game/hero-level.ts
 /** SYS §10: XP to go from `level` to the next one. */
 var xpToNext = (rules, level) => Math.round(rules.heroXp.curve[0] * level ** rules.heroXp.curve[1]);
@@ -4526,18 +4821,6 @@ function isCompanions(rules, s, x) {
 	const heroes = Object.values(x).map((c) => c?.hero).filter((h) => h != null);
 	return new Set(heroes).size === heroes.length && Object.entries(x).every(([id, c]) => Object.hasOwn(rules.companions.all, id) && kingdomLevel(s) >= rules.companions.all[id].joinsKL && typeof c === "object" && c !== null && Number.isSafeInteger(c.growth) && c.growth >= 0 && c.growth <= mostGrowth(rules) && day(c.fed) && day(c.played) && (c.hero === null || typeof c.hero === "string" && Object.hasOwn(rules.heroes.roster, c.hero) && heroJoined(rules.heroes, s, c.hero)));
 }
-// src/core/game/week.ts
-var NEW_WEEK = {
-	wins: 0,
-	voyages: 0,
-	bonds: {},
-	claimed: []
-};
-var NEW_LOGIN = {
-	day: 0,
-	last: null
-};
-var weeklyProgress = (w, id) => id === "win" ? w.wins : id === "expedition" ? w.voyages : Math.max(0, ...Object.values(w.bonds));
 // src/core/game/festival.ts
 var NEW_FESTIVAL = {
 	week: null,
@@ -5338,6 +5621,7 @@ function parseGame(raw, rules, economy, fail) {
 	if (g.isles !== void 0 && !isIsles(rules, g, g.isles)) return fail("isles");
 	if (g.companions !== void 0 && !isCompanions(rules, g, g.companions)) return fail("companions");
 	if (g.lastWar !== void 0 && (!isCount(g.lastWar) || g.lastWar < 1)) return fail("last war");
+	if (g.contest !== void 0 && !isContest(rules, g.contest)) return fail("contest");
 	if (g.giants !== void 0 && !isGiants(rules, g.giants)) return fail("giants");
 	if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail("heirs");
 	for (const h of heirs) {

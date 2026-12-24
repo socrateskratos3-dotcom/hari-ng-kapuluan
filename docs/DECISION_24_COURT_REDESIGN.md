@@ -301,6 +301,9 @@ Two samahan fight for 24 hours, up to twice a week (Monday 04:00, Philippine tim
 ### Weekly contests (no new save version)
 `PROVISIONAL — NOT CANON` (names, points, chests, prizes and the power formula). Every week, from Monday 04:00, has one of six contests, in turn: Paggawa (making), Puso (heart), Hukbo (army), Bayani (heroes), Lakas (power) and Digma (battle). They open at Kingdom Level 2. Points come only from things the game already has; five chests open at fixed points, and a forgotten chest is given at the end of the week. Power is one number for the whole kingdom and changes no other rule; in its week, every rise of its lasting part (all but the troops) brings as many points, each trained troop brings 1, and losses take none away. Online, ranked rulers also stand in a list of the week (`supabase/contest.sql`), which closes on Monday 04:00 Philippine time; each place has a prize that is taken once, in the week after. Samahan are listed by the points of their members, without a prize. Nothing is sold. The server leaves out impossible scores, but cannot tell a careful forgery from an honest one.
 
+### Outfits for the last 18 heroes (no new save version)
+`PROVISIONAL — NOT CANON`. All thirty heroes now have a second painted outfit, under the same rules as the first twelve: earned by playing, never sold, no strength. Names, conditions and paintings are invented for this game. Bernardo Carpio without his chains follows the legend that he will come free one day. The paintings of historical and epic figures need the same cultural review.
+
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
 2. How many consorts at launch? Four are built (approved by the user).
