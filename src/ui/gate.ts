@@ -36,6 +36,7 @@ export const ONLINE_PROBLEM: Record<OnlineProblem, string> = {
   war_over: 'That war is over, or this ruler is no longer in it.',
   no_attacks: 'You have used all your attacks in this war.',
   fought: 'You have already attacked this ruler. Choose another one.',
+  not_sent: 'The email could not be sent. This is a problem on our side, not yours. Try again later.',
   old_link: 'That link is too old or was already used. Ask for a new one.',
   same_password: 'That is already your password. Choose a different one, or sign in with it.',
   refused: 'The server did not accept that. Try again later.',

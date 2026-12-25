@@ -222,6 +222,9 @@ describe('the Supabase connection', () => {
     expect(seen[0]).toMatchObject({ url: 'https://x.test/auth/v1/recover?redirect_to=https%3A%2F%2Fgame.test%2Fx%2F', body: { email: 'a@example.com' } });
     seen = answers([429, { error_code: 'over_email_send_rate_limit' }]);
     await expect(make().forgot('a@example.com', 'x')).rejects.toMatchObject({ problem: 'too_many' });
+    answers([500, { error_code: 'unexpected_failure', msg: 'Error sending recovery email' }], [502, {}]);
+    await expect(make().forgot('a@example.com', 'x')).rejects.toMatchObject({ problem: 'not_sent' });
+    await expect(make().forgot('a@example.com', 'x')).rejects.toMatchObject({ problem: 'offline' });
   });
   it('tells a kingdom opened elsewhere from any other refusal', async () => {
     const s = make();

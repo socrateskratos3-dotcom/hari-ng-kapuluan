@@ -45,8 +45,9 @@ export class Supabase implements Account, KingdomServer, Ranking {
         headers: { 'content-type': 'application/json', apikey: this.key, ...(access ? { authorization: `Bearer ${access}` } : {}) },
       });
     } catch { throw new OnlineError('offline'); }
-    if (r.status >= 500) throw new OnlineError('offline');
     const json = (await r.json().catch(() => null)) as unknown;
+    // The server is there, but its email service refused.
+    if (r.status >= 500) throw new OnlineError(/^Error sending/.test(String((json as { msg?: unknown } | null)?.msg)) ? 'not_sent' : 'offline');
     return { status: r.status, body: typeof json === 'object' && json !== null ? json as Record<string, unknown> : {} };
   }
 

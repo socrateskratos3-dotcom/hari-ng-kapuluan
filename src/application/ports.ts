@@ -59,7 +59,7 @@ export interface Payments {
 export interface SeedSource { nextSeed(): number }
 
 /** Why something online did not work. `offline` covers no connection and a server that does not answer. */
-export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'old_link' | 'same_password' | 'not_free' | 'left' | 'unwilling' | 'waiting' | 'in_samahan' | 'too_small' | 'full' | 'no_work' | 'no_strikes' | 'giant_beaten' | 'war_on' | 'war_week' | 'war_few' | 'war_over' | 'no_attacks' | 'fought' | 'refused';
+export type OnlineProblem = 'offline' | 'signed_out' | 'other_device' | 'wrong_login' | 'email_taken' | 'bad_email' | 'weak_password' | 'too_many' | 'not_ranked' | 'no_army' | 'no_fights' | 'gone' | 'bad_army' | 'server_old' | 'bad_name' | 'name_taken' | 'old_link' | 'not_sent' | 'same_password' | 'not_free' | 'left' | 'unwilling' | 'waiting' | 'in_samahan' | 'too_small' | 'full' | 'no_work' | 'no_strikes' | 'giant_beaten' | 'war_on' | 'war_week' | 'war_few' | 'war_over' | 'no_attacks' | 'fought' | 'refused';
 export class OnlineError extends Error {
   constructor(readonly problem: OnlineProblem) { super(problem); this.name = 'OnlineError'; }
 }
