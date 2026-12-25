@@ -75,7 +75,7 @@ const FALL_ORDER = Array.from({ length: SQUAD }, (_, i) => i).sort((a, b) => (b 
 export function battleScreen(r: BattleReport, frame: Frame, speed: number, pet: KingdomView['heroes'][number]['companion'] = null): string {
   const boss = r.rival ? { name: plain(r.rival.name), role: HERO[r.rival.leader], art: r.rival.leader } : bossOf(r);
   const sky = skyOf(r);
-  const under = sky ? ` ${sky === 'fire' ? 'ash' : sky}` : '';
+  const under = sky ? ` ${sky === 'fire' ? 'ash' : sky === 'mist' ? 'fog' : sky}` : '';
   const start = { player: r.result.player.startTroops, enemy: r.result.enemy.startTroops };
   const group = (s: Side, t: TroopType): string => {
     if (r.giant && s === 'enemy') return t === 'bantay' ? `<div class="squad colossus"><i style="background-image:url('${ART[r.giant.id]}');--cut:url('${maskOf(r.giant.id)}')"></i></div>` : '';

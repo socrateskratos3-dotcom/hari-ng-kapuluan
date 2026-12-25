@@ -314,4 +314,4 @@ export { roadArt, weddingArt, hallArt };
 export const heirPerson = (nth: number): 'heir1' | 'heir2' | 'heir3' => (['heir1', 'heir2', 'heir3'] as const)[nth % 3]!;
 /** One picture for each founding tradition, and the sails of the Habagat Voyage. */
 const WAYS = ['ilaya', 'dagatPulo', 'hagdanan', 'kasultanan', 'amihan', 'voyage'] as const;
-export const wayArt = (id: (typeof WAYS)[number], cls = ''): string => face(waysArt, 3, 2, WAYS.indexOf(id) % 3, Math.floor(WAYS.indexOf(id) / 3), `way ${cls}`);
+export const wayArt = (id: (typeof WAYS)[number], cls = ''): string => face(waysArt, 3, 2, WAYS.indexOf(id) % 3, Math.floor(WAYS.indexOf(id) / 3), `way r${Math.floor(WAYS.indexOf(id) / 3)} ${cls}`);

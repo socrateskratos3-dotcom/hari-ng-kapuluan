@@ -75,7 +75,7 @@ h1, h2, h3 { letter-spacing: .01em; }
 .panel h3, .panel b.gold { font-family: var(--serif); }
 .sheet { max-height: 92%; border: 0; border-radius: 0; background: linear-gradient(#0f1a3a, #070b18 40%); box-shadow: 0 -2px 0 #f0c65a, 0 -5px 0 #05080f, 0 -6px 0 #a9863b, 0 -20px 60px #000; animation: g-rise .32s cubic-bezier(.2, 1.1, .3, 1); }
 .sheet-head { padding: 14px 14px 10px 18px; background: linear-gradient(90deg, #7a161299, transparent 75%); } .sheet-head h2, .head h2 { font-weight: 800; background: var(--gilt); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 2px #000); }
-.sheet-head::after { content: ''; position: absolute; left: 0; right: 0; top: 62px; height: 14px; z-index: 1; background: url('../assets/live/divider.webp') center / auto 26px no-repeat; pointer-events: none; }
+.sheet-head { position: relative; z-index: 1; } .sheet-head > button { flex: none; } .sheet-head::after { content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 14px; z-index: 1; background: url('../assets/live/divider.webp') center / auto 26px no-repeat; pointer-events: none; }
 .scrim { background: radial-gradient(#050914a6, #02040af2); }
 main { background: radial-gradient(130% 50% at 50% 0, #1b2f66, transparent), #080d1d; }
 .bar { box-shadow: 0 0 0 1px #a9863b, inset 0 1px 3px #000; } .bar > i { box-shadow: 0 0 8px #ffffff59, inset 0 1px #ffffff80; }
@@ -427,20 +427,21 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 .looks .deed { min-height: 150px; } .looks .deed img { height: 92px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px #000a); } .looks .deed[aria-pressed="true"] { border-color: #fff0bd; box-shadow: 0 0 14px #e8b44588; }
 
 /* Chapter 7: fog */
-.field.mist, .battle.meet.mist, .map.mist { overflow: hidden; } .field.mist { isolation: isolate; }
-.mist::before { content: ''; position: absolute; inset: -10% -60%; pointer-events: none; opacity: .55; background: radial-gradient(38% 16% at 25% 30%, #f2f7f5cc, #0000 100%), radial-gradient(44% 14% at 70% 55%, #e6f0eccc, #0000 100%), radial-gradient(40% 18% at 40% 82%, #f2f7f5bb, #0000 100%); animation: mist-drift 24s ease-in-out infinite alternate; transition: opacity .8s; }
-.field.mist.thick::before { opacity: 1; } .field.mist::before, .meet.mist::before { z-index: 4; } .map.mist::before { z-index: 1; opacity: .45; } .map.mist > :is(.chapter, .stage) { z-index: 2; }
+.field.fog, .battle.meet.fog, .map.fog { overflow: hidden; } .field.fog { isolation: isolate; }
+.fog::before { content: ''; position: absolute; inset: -10% -60%; pointer-events: none; opacity: .55; background: radial-gradient(38% 16% at 25% 30%, #f2f7f5cc, #0000 100%), radial-gradient(44% 14% at 70% 55%, #e6f0eccc, #0000 100%), radial-gradient(40% 18% at 40% 82%, #f2f7f5bb, #0000 100%); animation: mist-drift 24s ease-in-out infinite alternate; transition: opacity .8s; }
+.field.fog.thick::before { opacity: 1; } .field.fog::before, .meet.fog::before { z-index: 4; } .map.fog::before { z-index: 1; opacity: .45; } .map.fog > :is(.chapter, .stage) { z-index: 2; }
 @keyframes mist-drift { from { transform: translateX(-14%); } to { transform: translateX(14%); } }
-@media (prefers-reduced-motion: reduce) { .mist::before { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .fog::before { animation: none; transition: none; } }
 
 /* Founding traditions, the Habagat Voyage and ship flags */
-.face.way { display: block; aspect-ratio: 1; } .face.way.wide-way { width: 100%; aspect-ratio: auto; height: min(52vw, 300px); background-size: 300% auto !important; border: 2px solid #a9863b; border-radius: 14px; }
+.face.way { display: block; aspect-ratio: 1; } .face.way.wide-way { width: 100%; aspect-ratio: 16 / 9; background-size: 300% auto !important; border: 2px solid #a9863b; border-radius: 14px; } .wide-way.r0 { background-position-y: 14% !important; } .wide-way.r1 { background-position-y: 84% !important; }
+.wide-way + .summit small { align-self: center; height: fit-content; line-height: 1.4; width: fit-content; margin-inline: auto; padding: 2px 10px; border-radius: 9px; background: #0a1428c7; }
 .way-cards { display: grid; gap: 10px; } .way-card { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px; padding: 8px; text-align: left; align-items: center; border: 1.5px solid #a9863b; border-radius: 14px; background: linear-gradient(#1a2c5c, #0b1430); color: inherit; }
 .way-card .way { width: 108px; border-radius: 10px; } .way-card span { display: grid; gap: 2px; } .way-card b { font: 800 18px var(--serif); color: #ffe9ad; } .way-card small { font-size: 14px; line-height: 1.3; } .way-card strong { color: #8fe0a0; }
 .way-card[aria-pressed="true"] { border-color: #ffd76a; background: linear-gradient(#5a3c10, #22130a); box-shadow: 0 0 0 2px #ffd76a66, 0 6px 16px #0009; }
 .tradition-line .way { flex: none; width: 56px; border-radius: 10px; }
 .pista .way { width: 58px; border-radius: 50%; border: 2px solid #ffd76a; box-shadow: 0 2px 8px #000a; }
-.outing.voyage-card { position: relative; width: 100%; } .voyage-card .way { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; background-size: 300% auto !important; } .voyage-card > span { position: relative; }
+.outing.voyage-card { position: relative; width: 100%; } .voyage-card .way { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; background-size: 300% auto !important; background-position-y: 82% !important; } .voyage-card > span { position: relative; }
 .hull { position: relative; } .ship-flag { position: absolute; left: 4px; top: -6px; width: 44px; filter: drop-shadow(0 2px 3px #000a); transform-origin: 0 50%; animation: flag-wave 2.6s ease-in-out infinite alternate; } @keyframes flag-wave { from { transform: skewY(-3deg); } to { transform: skewY(4deg) scaleX(.95); } }
 .sea-try .way { width: 100%; height: 100%; aspect-ratio: auto; } .sea-try .flying { position: absolute; left: 50%; top: 8%; height: 58%; filter: drop-shadow(0 4px 6px #0009); transform-origin: 0 50%; animation: flag-wave 2.6s ease-in-out infinite alternate; }
 .stakes .flag-prize { height: 46px; } .stakes :not(.ready):not(.open) .flag-prize { opacity: .85; }

@@ -212,7 +212,7 @@ export function campaignScreen(v: KingdomView, chapter: number, online = false, 
   const say = needs !== null ? note('info', `Raise Bahay-Hari to level ${needs} to open this chapter.`)
     : won ? note('good', `Chapter ${chapter} is complete, and ${info.safe}${last ? '. You have won the whole campaign' : ''}.`)
       : !here[0]?.unlocked ? note('info', 'Finish the chapter before this one first.') : note('info', 'Beat each stage to open the next.');
-  return `${chapterTabs(chapter)}<div class="map${chapter === 5 ? ' storm' : chapter === 6 ? ' ash' : chapter === 7 ? ' mist' : ''}">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
+  return `${chapterTabs(chapter)}<div class="map${chapter === 5 ? ' storm' : chapter === 6 ? ' ash' : chapter === 7 ? ' fog' : ''}">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
     <div class="chapter"><h2>Campaign</h2><p>Chapter ${chapter} · ${info.title}, ${info.gloss}</p></div>${nodes}</div>
     <div class="body">${say}${online ? `<div class="pair">${button('Open the Arena', 'arena')}${button('Samahan', 'samahan')}</div>` : ''}${trials(v, false)}${chapter === 4 && v.finale ? councilPanel(v.finale) : ''}${v.choices.filter((c) => v.stages[c.afterStage - 1]?.chapter === chapter).map((c) => decisionPanel(c)).join('')}
     <section class="panel"><div class="row"><b class="gold">Repeat rewards</b><b>${v.repeat.left} left</b></div><p class="sub">Winning a stage again gives 40% of its first Palay, Kahoy and Ginto, and 25% of the XP. ${moreIn(v.repeat)} You can save up to ${v.repeat.max}.</p><p class="sub">With three stars, you can sweep a stage: the same battle, without watching it.</p></section></div>`;
@@ -228,7 +228,7 @@ function hardScreen(v: KingdomView, chapter: number): string {
   const trail = (TRAIL[chapter - 1] ?? TRAIL[0]).map((d, i) => `<path d="${d}"${(here[i]?.stars ?? 0) > 0 ? ' class="open"' : ''}/>`).join('');
   const done = v.stages.filter((s) => s.chapter === chapter).every((s) => s.stars > 0);
   const total = v.challenges.hard.reduce((n, s) => n + s.stars, 0);
-  return `${chapterTabs(chapter)}<div class="map ember${chapter === 5 ? ' storm' : chapter === 6 ? ' ash' : chapter === 7 ? ' mist' : ''}">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
+  return `${chapterTabs(chapter)}<div class="map ember${chapter === 5 ? ' storm' : chapter === 6 ? ' ash' : chapter === 7 ? ' fog' : ''}">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
     <div class="chapter"><h2>Hard mode</h2><p>Chapter ${chapter} · ${total} of ${v.challenges.hard.length * 3} stars</p></div>${nodes}</div>
     <div class="body">${here.every((s) => s.stars > 0) ? note('good', `Chapter ${chapter} is beaten in hard mode.`) : note('info', done ? 'Each stage has its own rule. Losses here are real.' : `Win every stage of Chapter ${chapter} in the story first.`)}${trials(v, true)}</div>`;
 }

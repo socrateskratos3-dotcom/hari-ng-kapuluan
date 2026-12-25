@@ -126,7 +126,7 @@ Chapter 2, Limang Tubig, Stages 6-10 (the user answered "yes"). Built from SYS �
 - From SYS §19: Ugnayan, status ranges, gifts, envoys, festivals, the +15 daily limit and the slow cooling above +40. From SYS §21: traders, rates, limits and the 1.10 maximum. From SYS §23: an adult heir can serve as Envoy. From SYS §24: the last three daily missions.
 - PROVISIONAL: days follow the daily reset; an envoy's Ugnayan counts on the day they are welcomed home; a gift that could add nothing is refused; half points round down; gifts are Ginto only, so only Ilaya gets the ×1.5; trade counts as contact; a trade that would overflow storage is refused; the best rested trader is used by itself.
 - Heroes from history belong to no invented people, so only the original heroes get the +2 for an envoy at home.
-- Not built: Founding Traditions (everyone starts at 0), and Ugnayan from judgments (petitions name no people). Alliances came later; see below.
+- Founding Traditions came later; see below. Not built: Ugnayan from judgments (petitions name no people). Alliances came later; see below.
 - SYS §21 still asks for an economy simulation of trade. It has not been done.
 - The five paintings and the texts about each people need the cultural review.
 - Save version 19.
@@ -330,8 +330,23 @@ The user asked for it ("Build Perlas shop"). SYS §4 gives Perlas to cosmetics, 
 - PROVISIONAL: the goods, names, pictures and prices (100 to 300). Perlas can only be earned by playing. There is no real money, no chance and no time limit.
 - PROVISIONAL: the harvest banner and a shop banner hang in the same place, so one takes the place of the other. Both are kept.
 - The save part is optional, so older kingdoms and the Arena server do not change.
-- Not built: ship flags, convenience goods (SYS names a third builder) and the 50 Perlas that SYS gives a new kingdom.
+- Ship flags came later; see below. Not built: convenience goods (SYS names a third builder) and the 50 Perlas that SYS gives a new kingdom.
 - The pictures need the same cultural review as the rest.
+
+### Chapter 7, Ang Ligaw na Gubat (save version 42)
+The user chose it ("New campaign chapter"). `PROVISIONAL — NOT CANON` (story, people, names, weather, fog and every number; all are made up). Stages 31–35 open at Kingdom Level 10 after Stage 30. The peoples need wood for the boats of the families of the burned mountain, but an old forest leads every woodcutter back to where they started. Ulop, 64, an old pathfinder, turns the signposts to protect a hidden village and the oldest tree. She is a person: no spirit, no curse. The forest people are not meant as any real people; this needs cultural review. Troops and strength grow as in Chapters 5 and 6. New rule: in the first rounds the visiting army hits less hard because of the fog, and in Hanay (a line) it keeps four fifths of what the fog takes. Archers of both sides hit less hard, and Talim harder. Two choices, after Stages 33 and 35, each made once.
+
+### Marilag and Luningning (save version 42)
+The user chose it ("More women to meet"). `PROVISIONAL — NOT CANON`. Marilag, 31, a goldsmith, is out in town after five town friends, and Luningning, 29, who reads the stars for sailors, after seven. Both follow every rule of the earlier women: adults, invented, they may say no, and they are never a reward. Each has three talks in town, six scenes, evenings, gifts, a room, a title, a hero skill, letters and festival clothes. The star names and the weaving of Luningning need cultural review.
+
+### Habagat Voyage and ship flags (no new save version)
+The user chose it ("Ship flags and sea festival"). SYS §25: +10% success for five days, and rewards of fragments, Perlas and a ship flag.
+- PROVISIONAL: it comes every fourth week, Monday to Friday, two weeks away from Pista ng Ani. A ship that leaves in those days brings 10, 35 or 60 points when it is home in the same week, and 40% of them after a failure. Chests at 20, 60, 120, 200 and 320 points: 15 Alaala Fragments, 60 Perlas and the Monsoon flag in all. A forgotten chest is given after the week.
+- PROVISIONAL: when the flag is already owned, its chest holds 30 Perlas.
+- PROVISIONAL: three more flags in the Perlas shop (100, 140 and 180). Flags change only how ships look.
+
+### Founding traditions (no new save version)
+The user chose it ("Founding traditions"). SYS §3: chosen once, a small lasting bonus, tied to one neighbor. PROVISIONAL: +8% to one kind of production (Ilaya Ginto, Dagat-Pulo Kahoy, Hagdanan Palay, Kasultanan Bakal, Amihan Dangal) and +10 Ugnayan with that people. The choice comes after the first battle is won and never blocks the player. Kingdoms that began earlier may also choose once.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?
