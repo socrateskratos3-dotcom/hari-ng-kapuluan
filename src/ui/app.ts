@@ -1342,12 +1342,12 @@ export class App {
 }
 
 /** Shown instead of the game when it cannot start safely. Saved data is never touched from here except by `startOver`. */
-export function showProblem(root: HTMLElement, title: string, text: string, startOver?: () => void, again = 'Try again'): void {
+export function showProblem(root: HTMLElement, title: string, text: string, startOver?: () => void, again = 'Try again', go: () => void = () => location.reload()): void {
   root.innerHTML = `<div class="problem"><h1>${title}</h1><p>${text}</p>${button(again, 'reload', { kind: 'primary', wide: true })}${startOver ? button('Start a new kingdom', 'new', { kind: 'danger', wide: true }) : ''}</div>`;
   let sure = false;
   root.onclick = (e) => {
     const b = (e.target as Element).closest<HTMLElement>('[data-act]');
-    if (b?.dataset.act === 'reload') location.reload();
+    if (b?.dataset.act === 'reload') go();
     if (b?.dataset.act !== 'new' || !startOver) return;
     if (sure) { root.onclick = null; root.innerHTML = ''; startOver(); } else { sure = true; b.textContent = 'Tap again to start over'; }
   };

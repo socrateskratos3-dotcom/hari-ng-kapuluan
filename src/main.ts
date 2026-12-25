@@ -19,7 +19,7 @@ import { kingdomLevel } from './core/index';
 import { ServerClock } from './infrastructure/clock/server-clock';
 import { OnlineSaves } from './infrastructure/online/online-saves';
 import { LocalNotes, deviceName } from './platform/web/local-notes';
-import { ONLINE } from './platform/web/online-config';
+import { HOME, ONLINE, atOldAddress } from './platform/web/online-config';
 import { Supabase } from './platform/web/supabase';
 
 type Saves = SaveRepository<SaveDocument>;
@@ -29,17 +29,21 @@ const storeFor = (name?: string): Saves => new SaveGenerationStore<SaveDocument>
   migrations: migrationsFor(GAME_RULES, clock.utcOffsetMin()), validate: (raw) => parseSaveDocument(raw, GAME_RULES),
 });
 
+/** Shown at the old address. Saves in this browser stay with the old address, so it comes only when nothing here is waiting to be sent. */
+const showMoved = (root: HTMLElement): void => showProblem(root, 'The game has moved', `Hari ng Kapuluan has a new address: ${new URL(HOME).host}. Sign in there with the same email and password. Your kingdom is safe and waits for you.`, undefined, 'Go to the new address', () => location.assign(HOME));
+
 interface Play { readonly saves: Saves; readonly online: OnlinePlay | null; readonly hidden: () => void; onEnd: (why: OnlineProblem) => void }
 
 const card = (d: SaveDocument): KingdomCard => ({ level: kingdomLevel(d), stagesWon: d.stageStars.filter((x) => x > 0).length });
 
 /** Signs the player in and opens their kingdom. The kingdom played on this device before accounts moves into the first account used here. */
-async function goOnline(root: HTMLElement): Promise<Play> {
+async function goOnline(root: HTMLElement): Promise<Play | null> {
   const notes = new LocalNotes();
   const server = new Supabase(ONLINE.url, ONLINE.key, notes);
   const guest = storeFor();
   const old = notes.get('guest-moved') === null ? await guest.load() : null;
   const before = old?.status === 'loaded' ? old.document : null;
+  if (atOldAddress(location.hostname) && !before && !server.current()) return null;
   let why: OnlineProblem | undefined;
   for (;;) {
     const player: Player = server.current() ?? await signInPage(root, server, before !== null, why);
@@ -117,7 +121,9 @@ async function main(root: HTMLElement): Promise<void> {
   }
   let how: Play;
   try {
-    how = ONLINE.url ? await goOnline(root) : { saves: storeFor(), online: null, hidden: () => undefined, onEnd: () => undefined };
+    const opened: Play | null = ONLINE.url ? await goOnline(root) : { saves: storeFor(), online: null, hidden: () => undefined, onEnd: () => undefined };
+    if (!opened) { showMoved(root); return; }
+    how = opened;
   } catch (e) {
     if (e instanceof OnlineError) showProblem(root, e.problem === 'offline' ? 'No connection' : 'The game could not open', ONLINE_PROBLEM[e.problem]);
     else if (e instanceof Error && e.message.includes('newer version')) showProblem(root, 'This save is newer', 'Your kingdom was saved by a newer version of the game. Load this page again to update. Your save has not been changed.');
@@ -137,6 +143,12 @@ async function main(root: HTMLElement): Promise<void> {
     requestPersistentStorage();
   };
   const { status } = await game.start();
+  // The newest progress goes to the server first. Without a connection the game goes on here.
+  if (status === 'ready' && how.online && atOldAddress(location.hostname)) {
+    await game.suspend();
+    if (await how.online.send()) { showMoved(root); return; }
+    game.resume();
+  }
   if (status === 'ready') play();
   else if (status === 'unsupported_version') {
     showProblem(root, 'This save is newer', 'Your kingdom was saved by a newer version of the game. Update the game to continue. Your save has not been changed.');
