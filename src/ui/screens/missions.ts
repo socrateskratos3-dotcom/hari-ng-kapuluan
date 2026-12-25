@@ -65,7 +65,7 @@ function daily(v: KingdomView): string {
     <section class="panel missions">${m.list.map(mission).join('')}</section>
     <section class="panel missions"><b class="gold">Chests</b><small>Each mission gives ${m.pointsEach} points.</small>${m.chests.map(chest).join('')}</section>
     <p class="sub">New missions in ${clock(m.resetSeconds)}. If you forget to claim, finished missions and earned chests are given to you at the reset. What your storage cannot hold is lost.</p>
-    <p class="sub">The reset is at 04:00 in the time zone you started in. Husay Tokens raise skills on a hero’s page. You have ${v.inventory.perlas} Perlas, which have no use in this version yet.</p>`;
+    <p class="sub">The reset is at 04:00 in the time zone you started in. Husay Tokens raise skills on a hero’s page.</p>`;
 }
 
 /** The 30 achievements, one of six kinds at a time. */
@@ -91,5 +91,5 @@ function feats(v: KingdomView, chosen?: FeatGroup): string {
     <div class="feat-kinds" role="group" aria-label="Kinds of achievements">${groups.map(kind).join('')}</div>
     <section class="panel feats">${(['ready', 'open', 'claimed'] as const).flatMap((s) => of(group, s)).map(row).join('')}</section>
     <p class="sub">Each achievement can be claimed once and stays forever. XP is for your Ruler Level. A voyage counts when you welcome the ship home. Arena battles do not count as wins. What your storage cannot hold is lost.</p>
-    <p class="sub">You have ${v.inventory.perlas} Perlas. They have no use in this version yet.</p>`;
+    ${button(`Perlas shop · you have ${num(v.inventory.perlas)}`, 'shop', { wide: true })}`;
 }

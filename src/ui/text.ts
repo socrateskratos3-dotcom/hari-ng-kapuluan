@@ -169,6 +169,7 @@ export function refusalText(r: Refusal): string {
     case 'NO_ALLIES_HERE': return 'No ally can join this battle.';
     case 'FESTIVAL_CLOSED': return 'The harvest festival is over for now.';
     case 'SOLD_OUT': return 'You have taken all of these.';
+    case 'NOT_ENOUGH_PERLAS': return `You need ${r.amount} more Perlas.`;
     case 'NOT_ENOUGH_MARKS': return 'You do not have enough Ani Marks.';
     case 'NO_BAON': return 'You have no baon left. A new one is packed soon.';
     case 'TOO_FAR': return 'Your guide cannot get there yet.';

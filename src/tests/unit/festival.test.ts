@@ -56,11 +56,11 @@ describe('Pista ng Ani', () => {
     expect([d.festival.marks, d.inventory.panawagan - base.inventory.panawagan, code(buyWithMarks(G, d, 'panawagan'))]).toEqual([800, 5, 'SOLD_OUT']);
     d = must(buyWithMarks(G, d, 'banner')).state;
     expect([d.banner, code(buyWithMarks(G, d, 'banner'))]).toEqual([{ owned: true, hung: true }, 'SOLD_OUT']);
-    expect(must(hangBanner(d, false)).state.banner.hung).toBe(false);
+    expect(must(hangBanner(G, d, false)).state.banner.hung).toBe(false);
     expect(parseSaveDocument(d, G)).toBeTruthy();
     expect(code(buyWithMarks(G, on(0, 19), 'aralMedium'))).toBe('NOT_ENOUGH_MARKS');
     expect(code(buyWithMarks(G, on(0, 900), 'constructor' as AniGoodId))).toBe('FESTIVAL_CLOSED');
-    expect(code(hangBanner(on(), true))).toBe('NOT_READY');
+    expect(code(hangBanner(G, on(), true))).toBe('NOT_READY');
   });
   it('turns the marks left into Ginto when it ends', () => {
     const d = { ...on(6, 70), economy: { ...base.economy, resources: { ...base.economy.resources, ginto: 10 } } };

@@ -10,6 +10,7 @@ import { newMissions, type MissionsState } from './missions';
 import { NEW_LOGIN, NEW_WEEK, type LoginState, type WeekState } from './week';
 import type { ItemId } from '../../content/game/missions';
 import { NEW_MAIL, type MailState } from './mail';
+import type { LooksState } from './looks';
 import { NEW_FEATS, type FeatState } from './feat-state';
 import { NEW_RULER, type RulerState } from './ruler';
 import type { Outfits } from './outfit';
@@ -88,6 +89,8 @@ export interface GameState {
   readonly companions?: Companions;
   /** Missing until the first journey to an unknown island. */
   readonly isles?: IslesState;
+  /** Missing until something is bought in the Perlas shop. */
+  readonly looks?: LooksState;
   readonly challenge: ChallengeState;
   readonly festival: FestivalState;
   readonly banner: BannerState;
@@ -187,7 +190,7 @@ export interface CourtState {
 export const NEW_COURT: CourtState = { habag: 0, judged: 0, waiting: 0, nextPetitionUtcMs: null };
 
 export type RefusalCode =
-  | 'NO_TRIES' | 'NO_WALKS' | 'NO_LETTER' | 'NOT_ENOUGH_METAL' | 'BEATEN_THIS_WEEK' | 'NO_ALLIES_HERE' | 'FESTIVAL_CLOSED' | 'SOLD_OUT' | 'NOT_ENOUGH_MARKS'
+  | 'NO_TRIES' | 'NO_WALKS' | 'NO_LETTER' | 'NOT_ENOUGH_METAL' | 'BEATEN_THIS_WEEK' | 'NO_ALLIES_HERE' | 'FESTIVAL_CLOSED' | 'SOLD_OUT' | 'NOT_ENOUGH_PERLAS' | 'NOT_ENOUGH_MARKS'
   | 'BUILDER_BUSY' | 'NOTHING_TO_CANCEL' | 'MAX_LEVEL' | 'NEEDS_KINGDOM_LEVEL' | 'NEEDS_OTHER_BUILDINGS'
   | 'NOT_ENOUGH_RESOURCES' | 'TRAINING_BUSY' | 'NEEDS_BUILDING' | 'INVALID_AMOUNT' | 'ALREADY_USED'
   | 'STAGE_LOCKED' | 'FORMATION_LOCKED' | 'NOT_ENOUGH_TROOPS' | 'EMPTY_ARMY' | 'OVER_ARMY_CAP'

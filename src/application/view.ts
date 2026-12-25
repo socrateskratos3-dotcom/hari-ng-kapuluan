@@ -19,6 +19,7 @@ import type { BorderOrder } from '../core/index';
 import type { HeroClass, SignatureKind, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
 import type { FeatDef, FeatId } from '../content/game/feats';
+import type { LookId, LookKind } from '../content/game/shop';
 import type { ChestReward, MissionId, WeeklyId } from '../content/game/missions';
 import type { FactionId, House, RequestDef, TradeGood, TrialId } from '../content/game/diplomacy';
 import type { DestinationDef, DestinationId, Season, ShipKind } from '../content/game/sea';
@@ -28,7 +29,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   contestChestReady, contestIn, contestNow, contestOpen, kingdomPower, bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  featIds, featProgress, featReady, rulerLevel, rulerXpAt, rulerXpToNext, rulerBonus, rulerGift, builderCount, buildersFree, buildOrders, APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  lookIds, looksOf, featIds, featProgress, featReady, rulerLevel, rulerXpAt, rulerXpToNext, rulerBonus, rulerGift, builderCount, buildersFree, buildOrders, APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -245,6 +246,7 @@ export interface KingdomView {
     readonly prizes: GameRules['contest']['prizes']; readonly prized: number;
   };
   readonly banner: BannerState;
+  readonly shop: readonly { readonly id: LookId; readonly kind: LookKind; readonly price: number; readonly owned: boolean; readonly on: boolean }[];
   /** Letters in the order they usually come; today's note from a friend is first. */
   readonly mail: readonly { readonly id: LetterId | 'daily'; readonly from: Writer; readonly gift: ChestReward['items']; readonly read: boolean }[];
   readonly visits: {
@@ -669,6 +671,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
       }];
     })) as unknown as KingdomView['consorts'],
     challenges: challengesView(rules, d), festival: festivalView(rules, d), power: kingdomPower(rules, d), contest: contestView(rules, d), banner: d.banner,
+    shop: lookIds(rules).map((id) => ({ id, ...rules.shop.all[id], owned: looksOf(d).owned.includes(id), on: looksOf(d).on.includes(id) })),
     mail: mailOf(rules, d),
     visits: {
       open: kl >= rules.visits.unlockKL, unlockKL: rules.visits.unlockKL, left: walksLeft(rules, d, now), max: rules.visits.max, everyHours: rules.visits.everyMs / 3_600_000, nextSeconds: Math.ceil(nextWalkIn(rules, d, now) / 1000),

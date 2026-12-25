@@ -11,6 +11,7 @@ export function rulerSheet(v: KingdomView): [title: string, body: string] {
   const r = v.ruler;
   const [name, gloss, about] = RULER_TITLE[r.title]!;
   const full = r.next === null;
+  const frame = v.shop.find((s) => s.kind === 'frame' && s.on);
   const lead = v.heroes.find((h) => h.leads)?.id ?? 'bagwis';
   const x = r.xpFor;
   const gift = r.nextGift ? rewardText(r.nextGift) : '';
@@ -21,7 +22,7 @@ export function rulerSheet(v: KingdomView): [title: string, body: string] {
     ['Voyage succeeds', `${x.voyage.coast}, ${x.voyage.strait} or ${x.voyage.openSea}`], ['Hero called', x.summon], ['Achievement claimed', v.missions.feats.xp],
   ] as const).map(([what, n]) => `<div class="row"><span>${what}</span><b>${n}</b></div>`).join('');
   const titles = r.titles.map((level, i) => `<li class="${i === r.title ? 'now' : i < r.title ? 'had' : ''}"${i === r.title ? ' aria-current="true"' : ''}><i class="frame f${i}" aria-hidden="true"></i><span><b>${RULER_TITLE[i]![0]}</b><small>${RULER_TITLE[i]![1]}</small></span><small>Level ${level}</small></li>`).join('');
-  return ['Dalisay', `<div class="ruler-head"><div class="orb f${r.title}" style="--p:${full ? 100 : ((r.xp / r.next!) * 100).toFixed(1)}%"><b>${r.level}</b></div>
+  return ['Dalisay', `<div class="ruler-head"><div class="orb f${r.title} ${frame?.id ?? ''}" style="--p:${full ? 100 : ((r.xp / r.next!) * 100).toFixed(1)}%"><b>${r.level}</b></div>
       <div><b class="gold">${name}</b><small>${gloss}</small></div></div><p>${about}</p>
     <div class="panel"><div class="row"><b>Ruler Level ${r.level}</b><span>${full ? 'Highest level' : `${num(r.xp)} / ${num(r.next!)} XP`}</span></div>${bar(full ? 1 : r.xp / r.next!, 'Ruler XP')}
       ${full ? '' : `<small>Level ${r.level + 1} brings: ${gift}</small>`}</div>
@@ -32,5 +33,6 @@ export function rulerSheet(v: KingdomView): [title: string, body: string] {
     ${button(`Achievements · ${v.missions.feats.list.filter((f) => f.state === 'claimed').length} / ${v.missions.feats.list.length}${v.missions.feats.ready > 0 ? ` · ${v.missions.feats.ready} to claim` : ''}`, 'missions-tab:feats', { wide: true })}
     <h3>Titles and frames</h3><ol class="titles">${titles}</ol>
     ${note('info', 'Titles and frames only change how you look. The gifts are given once for each level, and what your storage cannot hold is lost.')}
+    ${button('Change your frame', `shop-pick:${frame?.id ?? 'frameKabibe'}`, { wide: true })}
     ${button(`Commander: ${HERO[lead]}`, `person:${lead}`, { wide: true })}`];
 }

@@ -323,7 +323,15 @@ The user asked for them ("Build achievements"). SYS §26: 30 in six kinds (6, 6,
 - PROVISIONAL: the other 23 goals, every name and the split of the rewards. Together they give 300 Perlas (SYS §26) and 30 Panawagan Tokens (SYS §9), 15 Husay and 50 Dangal.
 - PROVISIONAL: a win is any battle that counts for the weekly missions, so not the Arena. A voyage counts when the ship is welcomed home, also after a failure. "Ally" means that a pact was made; it stays reached if Ugnayan falls.
 - PROVISIONAL: older kingdoms begin with one win for each stage and hard stage won. Earlier repeat wins and voyages were not recorded. All other goals follow from the save, so older kingdoms can claim them at once.
-- Perlas still have no use in this version, and the page says so.
+- Perlas had no use until the shop below.
+
+### Perlas shop (no new save version)
+The user asked for it ("Build Perlas shop"). SYS §4 gives Perlas to cosmetics, and SYS §28 allows frames and building looks. Twelve looks: four picture frames, four throne room banners and four town decorations, 2,150 Perlas in all. Bought once, kept for ever, shown or put away freely. They change no strength, time or resource.
+- PROVISIONAL: the goods, names, pictures and prices (100 to 300). Perlas can only be earned by playing. There is no real money, no chance and no time limit.
+- PROVISIONAL: the harvest banner and a shop banner hang in the same place, so one takes the place of the other. Both are kept.
+- The save part is optional, so older kingdoms and the Arena server do not change.
+- Not built: ship flags, convenience goods (SYS names a third builder) and the 50 Perlas that SYS gives a new kingdom.
+- The pictures need the same cultural review as the rest.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

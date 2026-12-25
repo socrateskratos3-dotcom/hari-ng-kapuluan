@@ -2,6 +2,8 @@ import { RARITY } from './hero-text';
 import { LOGO } from './gate';
 import { cast, clash, endClash } from './live/clash';
 import { FEAT } from './feat-text';
+import { LOOK } from './shop-text';
+import { shopSheet } from './screens/shop';
 import { celebrate, fly, hearts, reveal } from './live/juice';
 import { syncLive } from './live/live';
 import { play, play as sound, setSound, soundOn, wake } from './live/sound';
@@ -13,7 +15,7 @@ import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, borderView, type Homecoming, type JourneyId, kingdomView, envoyChoice, tradeQuote, sailQuote, challengeView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type FeatGroup, type FeatId, type ArenaResult, type ArenaRival, type CompanionId, type IsleId, arenaRefusal, warOutcome, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type FeatGroup, type FeatId, type LookId, type ArenaResult, type ArenaRival, type CompanionId, type IsleId, arenaRefusal, warOutcome, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -75,7 +77,7 @@ type Layer =
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
-  | { readonly kind: 'sea' | 'steward' | 'bag' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
+  | { readonly kind: 'shop'; readonly pick: LookId } | { readonly kind: 'sea' | 'steward' | 'bag' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'contest'; readonly tab: ContestTab } | { readonly kind: 'missions'; readonly tab: MissionTab; readonly group?: FeatGroup } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' }
@@ -521,6 +523,16 @@ export class App {
         if (this.top()?.kind === 'missions') this.layers[this.layers.length - 1] = l; else this.open(l);
         break;
       }
+      case 'shop': case 'shop-pick': {
+        const l: Layer = { kind: 'shop', pick: name === 'shop' ? 'frameKabibe' : a as LookId };
+        if (this.top()?.kind !== 'shop') { this.open(l); break; }
+        this.layers[this.layers.length - 1] = l;
+        // The picture of what was chosen is at the top.
+        this.root.querySelector('.try')?.scrollIntoView({ block: 'center' });
+        break;
+      }
+      case 'shop-buy': if (this.did(this.game.buyLook(a as LookId), `${LOOK[a as LookId][0]} is yours`)) celebrate(this.root, 'star', LOOK[a as LookId][0], LOOK[a as LookId][1]); break;
+      case 'shop-use': this.did(this.game.showLook(a as LookId, b === '1'), b === '1' ? 'Now in use' : 'Put away'); break;
       case 'feat': case 'feat-all': {
         const id = name === 'feat' ? a as FeatId : undefined;
         const r = this.game.claimFeats(id);
@@ -1179,6 +1191,7 @@ export class App {
     else if (top?.kind === 'trade') sheet = tradeSheet(v, top.folk, top.give, top.take, top.share, tradeQuote(game.rules, game.document, top.folk, top.give, top.take, top.share));
     else if (top?.kind === 'steward') sheet = stewardSheet(v);
     else if (top?.kind === 'bag') sheet = bagSheet(v);
+    else if (top?.kind === 'shop') sheet = shopSheet(v, top.pick);
     else if (top?.kind === 'sea') sheet = seaSheet(v);
     else if (top?.kind === 'sail') sheet = sailSheet(v, top.ship, top.to, top.captain, (h) => sailQuote(game.rules, game.document, top.ship, top.to, h));
     else if (top?.kind === 'landed') sheet = landingSheet(top.landing);

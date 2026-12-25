@@ -412,3 +412,16 @@ strong.versus { position: absolute !important; left: 25%; top: 24%; translate: -
 .seal { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 3px double #6a7ba3; background: radial-gradient(circle at 35% 28%, #33467a, #0d1838); color: #8b9ac0; }
 .feat.ready .seal { border-color: #fff0bd; color: #fff3cf; box-shadow: 0 0 14px #ffcf5a; background: radial-gradient(circle at 35% 28%, #b8433a, #5e1218); }
 .feat.claimed .seal { border-color: #fff0bd; background: radial-gradient(circle at 35% 28%, #fff1b8, #d99a1e 70%); color: #4a2a05; box-shadow: 0 2px 6px #000a; }
+/* The Perlas shop */
+.frameKabibe:is(.avatar, .orb)::after { background-image: url('../assets/live/frame-kabibe.webp'); } .frameSampaguita:is(.avatar, .orb)::after { background-image: url('../assets/live/frame-sampaguita.webp'); } .frameAlon:is(.avatar, .orb)::after { background-image: url('../assets/live/frame-alon.webp'); } .frameAlab:is(.avatar, .orb)::after { background-image: url('../assets/live/frame-alab.webp'); }
+.avatar:is(.frameKabibe, .frameSampaguita, .frameAlon, .frameAlab)::after { inset: -6px; } .orb:is(.frameKabibe, .frameSampaguita, .frameAlon, .frameAlab)::after { inset: -9px; }
+.pearl { display: inline-block; width: .95em; height: .95em; margin-right: 5px; vertical-align: -.1em; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff 8%, #f3ecdf 38%, #c9bfd0 72%, #8f8aa8); box-shadow: 0 1px 2px #0009; }
+.purse { display: flex; align-items: center; gap: 12px; } .purse img { width: 76px; margin: -6px 0; filter: drop-shadow(0 4px 6px #000a); } .purse span:not(.sr) { flex: 1; } .purse b { font: 800 26px var(--serif); color: #fff6dc; }
+.try { position: relative; height: 230px; overflow: hidden; border: 2px solid #a9863b; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #2b4a94, #0a1127 75%); box-shadow: 0 6px 14px #0008; }
+.frame-try { display: grid; place-items: center; } .framed { position: relative; width: 196px; height: 196px; } .framed > img:first-child { position: absolute; inset: 15%; width: 70%; height: 70%; border-radius: 50%; object-fit: cover; object-position: 50% 6%; } .framed .ring { position: absolute; inset: 0; width: 100%; filter: drop-shadow(0 4px 8px #000a); }
+.hall-try { display: grid; justify-items: center; background-size: cover; background-position: 50% 12%; } .hall-try .ani { width: 78px; margin-top: 10px; align-self: start; }
+.try .land { position: absolute; inset: auto; width: 400%; height: auto; } .try .land > img:first-child { display: block; width: 100%; } .try .set { position: absolute; filter: drop-shadow(0 3px 4px #0007); }
+.scene .set { position: absolute; pointer-events: none; filter: drop-shadow(0 3px 5px #0007); } .scene .decorBangka { animation: drift 6s ease-in-out infinite alternate; } @keyframes drift { to { transform: translate(7%, 3%) rotate(.8deg); } }
+@media (prefers-reduced-motion: reduce) { .scene .decorBangka { animation: none; } }
+.look-words p { margin: 4px 0 0; } .look-words .gold { font: 800 20px var(--serif); }
+.looks .deed { min-height: 150px; } .looks .deed img { height: 92px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 4px 5px #000a); } .looks .deed[aria-pressed="true"] { border-color: #fff0bd; box-shadow: 0 0 14px #e8b44588; }

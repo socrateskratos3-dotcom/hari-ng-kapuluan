@@ -1,4 +1,4 @@
-import type { CompanionId, IsleId } from '../application';
+import type { CompanionId, IsleId, LookId } from '../application';
 import keyArt from './assets/art/key.webp';
 import tuklaw from './assets/art/tuklaw.webp';
 import unos from './assets/art/unos.webp';
@@ -62,6 +62,19 @@ import tahanan3 from './assets/art/b-tahanan-3.webp';
 import familyPlace from './assets/art/p-family.webp';
 import heroesPlace from './assets/art/p-heroes.webp';
 import marketPlace from './assets/art/p-market.webp';
+import STALL_ART from './assets/art/p-shop.webp';
+import frameKabibeArt from './assets/live/frame-kabibe.webp';
+import frameSampaguitaArt from './assets/live/frame-sampaguita.webp';
+import frameAlonArt from './assets/live/frame-alon.webp';
+import frameAlabArt from './assets/live/frame-alab.webp';
+import bannerDagatArt from './assets/live/banner-dagat.webp';
+import bannerBulaklakArt from './assets/live/banner-bulaklak.webp';
+import bannerBundokArt from './assets/live/banner-bundok.webp';
+import bannerAgilaArt from './assets/live/banner-agila.webp';
+import decorHardinArt from './assets/live/decor-hardin.webp';
+import decorSuloArt from './assets/live/decor-sulo.webp';
+import decorBangkaArt from './assets/live/decor-bangka.webp';
+import decorArkoArt from './assets/live/decor-arko.webp';
 import arenaPlace from './assets/art/p-arena.webp';
 import towerPlace from './assets/art/p-tower.webp';
 import stewardArt from './assets/art/steward.webp';
@@ -250,6 +263,11 @@ const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = 
 };
 /** Levels 1 to 3, 4 to 6, and 7 up. Looks only. */
 export const buildingArt = (id: GameBuildingId, level: number): string => BUILDING_ART[id][level >= 7 ? 2 : level >= 4 ? 1 : 0];
+/** What the Perlas shop sells. */
+export const LOOK_ART: Readonly<Record<LookId, string>> = {
+  frameKabibe: frameKabibeArt, frameSampaguita: frameSampaguitaArt, frameAlon: frameAlonArt, frameAlab: frameAlabArt, bannerDagat: bannerDagatArt, bannerBulaklak: bannerBulaklakArt, bannerBundok: bannerBundokArt, bannerAgila: bannerAgilaArt, decorHardin: decorHardinArt, decorSulo: decorSuloArt, decorBangka: decorBangkaArt, decorArko: decorArkoArt,
+};
+export { STALL_ART };
 export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace, samahan: samahanPlace, animals: animalsPlace, isles: islesPlace } as const;
 
 /** One face from a painted sheet of `cols` x `rows` portraits. Decorative: the name is always written beside it. */

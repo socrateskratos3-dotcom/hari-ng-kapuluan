@@ -98,7 +98,7 @@ export function bagSheet(v: KingdomView): [string, string] {
   const gear = [...v.gear.items].sort((a, b) => Number(a.hero !== null) - Number(b.hero !== null) || b.main[1] - a.main[1]);
   return ['Your bag', `<div class="slots">${thing('horn', ITEM.panawagan[1], inv.panawagan, 'Call new heroes', 'summons')}${thing('star', 'Fragments', v.summon.fragments, 'Raise a hero’s stars', 'tab:heroes')}${thing('gong', ITEM.husay[1], inv.husay, 'Raise hero skills', 'tab:heroes')}${thing('bakal', ITEM.bituin[1], inv.bituin, 'Forge heroes’ weapons', v.gear.smithy > 0 ? 'smithy' : 'building:pandayan')}
     ${thing('judge', ITEM.aralSmall[1], inv.aralSmall, 'Hero experience', 'tab:heroes')}${thing('judge', ITEM.aralMedium[1], inv.aralMedium, 'More experience', 'tab:heroes')}${thing('judge', ITEM.aralLarge[1], inv.aralLarge, 'Most experience', 'tab:heroes')}</div>
-    <h3>In store</h3><div class="stores">${goods}</div>
+    ${button(`Perlas shop · you have ${num(inv.perlas)}`, 'shop', { wide: true })}<h3>In store</h3><div class="stores">${goods}</div>
     <div class="row"><h3>Equipment</h3><b>${gear.length} / ${v.gear.limit}</b></div>${gear.length > 0 ? `<div class="slots">${gear.map((i) => `<button type="button" class="slot worn-${i.hero ? 'yes' : 'no'}" data-act="item:${i.id}">${gearArt(i.slot, i.rarity)}<b>${gearName(i)}</b><small>+${Math.round(i.main[1] * 10) / 10} ${ATTR[i.main[0]]}</small>${i.hero ? `<span class="who" title="Worn by ${HERO[i.hero]}">${painting(i.hero)}</span>` : ''}</button>`).join('')}</div>` : `<p class="sub">Nothing yet. Make some at the Pandayan, or win a stage for the first time.</p>`}
     ${button('Go to Pandayan', v.gear.smithy > 0 ? 'smithy' : 'building:pandayan', { wide: true })}`];
 }

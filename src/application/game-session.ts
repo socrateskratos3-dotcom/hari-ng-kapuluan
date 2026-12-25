@@ -16,10 +16,11 @@ import type { AniGoodId } from '../content/game/festival';
 import type { FactionId, TrialId } from '../content/game/diplomacy';
 import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { FeatId } from '../content/game/feats';
+import type { LookId } from '../content/game/shop';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  claimFeats, featIds, featReady, takeRulerGifts, rulerLevel, openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  buyLook, showLook, claimFeats, featIds, featReady, takeRulerGifts, rulerLevel, openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import type { IsleId } from '../content/game/isles';
@@ -226,7 +227,9 @@ export class GameSession {
   }
   proclaim(): Refusal | { ok: true } { return this.commit((s) => proclaim(this.d.rules, s)); }
   buyWithMarks(id: AniGoodId): Refusal | { ok: true; granted: Granted } { return this.commit((s) => buyWithMarks(this.d.rules, s, id)); }
-  hangBanner(hung: boolean): Refusal | { ok: true } { return this.commit((s) => hangBanner(s, hung)); }
+  buyLook(id: LookId): Refusal | { ok: true } { return this.commit((s) => buyLook(this.d.rules, s, id)); }
+  showLook(id: LookId, on: boolean): Refusal | { ok: true } { return this.commit((s) => showLook(this.d.rules, s, id, on)); }
+  hangBanner(hung: boolean): Refusal | { ok: true } { return this.commit((s) => hangBanner(this.d.rules, s, hung)); }
   setSquad(troop: TroopType, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s) => setSquad(this.d.rules, s, troop, hero)); }
   bestSquads(): Refusal | { ok: true } { return this.commit((s) => ({ ok: true, state: bestSquads(this.d.rules, s) })); }
   /** The same battle without the playback. */

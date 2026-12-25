@@ -1,6 +1,7 @@
 import type { AniGoodId } from '../../content/game/festival';
 import type { GameRules } from '../../content/game/types';
 import { countContest } from './contest';
+import { withoutBanner } from './looks';
 import { grant, type Granted } from './reward';
 import type { GameState, Outcome, Refusal } from './state';
 import { weekOf } from './week';
@@ -57,11 +58,11 @@ export function buyWithMarks<S extends GameState>(rules: GameRules, s: S, id: An
   if ((f.bought[id] ?? 0) >= limit || (reward === null && s.banner.owned)) return { ok: false, code: 'SOLD_OUT' };
   if (f.marks < price) return { ok: false, code: 'NOT_ENOUGH_MARKS' };
   const paid: S = { ...s, festival: { ...f, marks: f.marks - price, bought: { ...f.bought, [id]: (f.bought[id] ?? 0) + 1 } } };
-  if (!reward) return { ok: true, state: { ...paid, banner: { owned: true, hung: true } }, granted: { resources: {}, items: {} } };
+  if (!reward) return { ok: true, state: { ...withoutBanner(rules, paid), banner: { owned: true, hung: true } }, granted: { resources: {}, items: {} } };
   const { state, granted } = grant(rules, paid, reward);
   return { ok: true, state, granted };
 }
-export const hangBanner = <S extends GameState>(s: S, hung: boolean): Outcome<S> => (s.banner.owned ? { ok: true, state: { ...s, banner: { owned: true, hung } } } : { ok: false, code: 'NOT_READY' });
+export const hangBanner = <S extends GameState>(rules: GameRules, s: S, hung: boolean): Outcome<S> => (s.banner.owned ? { ok: true, state: { ...(hung ? withoutBanner(rules, s) : s), banner: { owned: true, hung } } } : { ok: false, code: 'NOT_READY' });
 
 /** After the festival, the marks left become Ginto. */
 export function closeFestival<S extends GameState>(rules: GameRules, s: S): { readonly state: S; readonly owed: Granted | null } {

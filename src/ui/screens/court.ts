@@ -20,6 +20,7 @@ import { APT, ATTR, BLD, CLASS, COMMAND, HERO, PASSIVE, SKILL, STRIKE, RES, TRP,
 import { CONSORTS, consortSheet, looks, trustWord, behindRow } from './family';
 import { card, showcase, type PersonId } from './showcase';
 import { bannerPicture } from './festival';
+import { LOOK_ART } from '../art';
 import { guide } from './screens';
 
 const isConsort = (id: PersonId): id is ConsortId => Object.hasOwn(CONSORT, id);
@@ -44,7 +45,8 @@ export function courtScreen(v: KingdomView, online = false): string {
   const speaks = h.arrived && h.waitSeconds === 0 && h.scene !== null && !h.needs;
   const asker = c.petition ? `<button type="button" class="asker-call" data-act="judge"><span>${petitionerFace(c.petition.id, 'big')}</span><b>Someone asks for justice</b></button>` : '';
   const f = v.festival;
-  const pista = f.open ? `<button type="button" class="pista" data-act="pista">${bannerPicture()}<b>Pista ng Ani</b><small>${f.earned >= f.decreeAt && !f.decree ? 'Your decree is ready' : `${num(f.marks)} marks`}</small></button>` : v.banner.hung ? `<button type="button" class="pista quiet" data-act="pista" aria-label="Harvest banner">${bannerPicture()}</button>` : '';
+  const flag = v.shop.find((x) => x.kind === 'banner' && x.on);
+  const pista = f.open ? `<button type="button" class="pista" data-act="pista">${flag ? `<img class="ani" src="${LOOK_ART[flag.id]}" alt="" decoding="async">` : bannerPicture()}<b>Pista ng Ani</b><small>${f.earned >= f.decreeAt && !f.decree ? 'Your decree is ready' : `${num(f.marks)} marks`}</small></button>` : v.banner.hung ? `<button type="button" class="pista quiet" data-act="pista" aria-label="Harvest banner">${bannerPicture()}</button>` : flag ? `<button type="button" class="pista quiet" data-act="shop-pick:${flag.id}" aria-label="Your banner"><img class="ani" src="${LOOK_ART[flag.id]}" alt="" decoding="async"></button>` : '';
   const k = v.contest;
   const contest = k.open ? `<button type="button" class="contest-call${k.ready > 0 ? ' calls' : ''}" data-act="contest">${gameIcon(CONTEST[k.id].icon, 46)}<b>${CONTEST[k.id].title}</b>${k.ready > 0 ? '' : `<small>${num(k.points)} points</small>`}${k.ready > 0 ? `<em>${k.ready}</em>` : ''}</button>` : '';
   const person = (id: PersonId, name: string, about: string, side: string, bubble = ''): string =>

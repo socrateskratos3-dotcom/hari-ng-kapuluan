@@ -20,7 +20,7 @@ const hearts = (p: Person): string => {
 const walks = (v: Visits): string => `<div class="walks"><span>${'<i class="on"></i>'.repeat(v.left)}${'<i></i>'.repeat(v.max - v.left)}</span><b>${v.left} of ${v.max} walks</b>${v.nextSeconds > 0 ? `<small>One more in ${clock(v.nextSeconds)}</small>` : '<small>You are well rested</small>'}</div>`;
 
 /** Where the next three people wait in the painted city: centre and foot, in percent. */
-const SPOTS = [[50.5, 46], [34, 68.5], [66, 68.5]] as const;
+const SPOTS = [[50.5, 50], [34, 68.5], [66, 68.5]] as const;
 export function peopleOut(v: KingdomView): string {
   const t = v.visits;
   if (!t.open || t.left === 0) return '';

@@ -49,6 +49,61 @@ var FEAT_RULES = {
 		heirTitle3: f("lahi", "heirTitle", 3, { perlas: 30 })
 	}
 };
+// src/content/game/shop.ts
+/**
+* SYS §4: Perlas are for cosmetics. PROVISIONAL - NOT CANON: the goods and the prices. All of them together cost 2,150 Perlas.
+* Nothing here gives strength, time or resources, and Perlas can only be earned by playing.
+*/
+var SHOP_RULES = { all: {
+	frameKabibe: {
+		kind: "frame",
+		price: 120
+	},
+	frameSampaguita: {
+		kind: "frame",
+		price: 150
+	},
+	frameAlon: {
+		kind: "frame",
+		price: 180
+	},
+	frameAlab: {
+		kind: "frame",
+		price: 250
+	},
+	bannerDagat: {
+		kind: "banner",
+		price: 100
+	},
+	bannerBulaklak: {
+		kind: "banner",
+		price: 120
+	},
+	bannerBundok: {
+		kind: "banner",
+		price: 150
+	},
+	bannerAgila: {
+		kind: "banner",
+		price: 200
+	},
+	decorHardin: {
+		kind: "decor",
+		price: 150
+	},
+	decorSulo: {
+		kind: "decor",
+		price: 180
+	},
+	decorBangka: {
+		kind: "decor",
+		price: 250
+	},
+	decorArko: {
+		kind: "decor",
+		price: 300
+	}
+} };
 // src/content/game/ruler.ts
 /** SYS §1. PROVISIONAL - NOT CANON: the gifts and the titles. SYS §1 allows no other lasting perks, so the gifts are given once. */
 var RULER_RULES = {
@@ -4495,6 +4550,7 @@ var GAME_RULES = {
 	missions: MISSION_RULES,
 	ruler: RULER_RULES,
 	feats: FEAT_RULES,
+	shop: SHOP_RULES,
 	challenges: CHALLENGE_RULES,
 	festival: FESTIVAL_RULES,
 	gear: GEAR_RULES,
@@ -5184,6 +5240,14 @@ function isCompanions(rules, s, x) {
 	if (typeof x !== "object" || x === null || Array.isArray(x)) return false;
 	const heroes = Object.values(x).map((c) => c?.hero).filter((h) => h != null);
 	return new Set(heroes).size === heroes.length && Object.entries(x).every(([id, c]) => Object.hasOwn(rules.companions.all, id) && kingdomLevel(s) >= rules.companions.all[id].joinsKL && typeof c === "object" && c !== null && Number.isSafeInteger(c.growth) && c.growth >= 0 && c.growth <= mostGrowth(rules) && day(c.fed) && day(c.played) && (c.hero === null || typeof c.hero === "string" && Object.hasOwn(rules.heroes.roster, c.hero) && heroJoined(rules.heroes, s, c.hero)));
+}
+// src/core/game/looks.ts
+function isLooks(rules, s, x) {
+	const l = x;
+	const list = (v) => Array.isArray(v) && new Set(v).size === v.length && v.every((id) => typeof id === "string" && Object.hasOwn(rules.shop.all, id));
+	if (typeof l !== "object" || l === null || !list(l.owned) || !list(l.on) || !l.on.every((id) => l.owned.includes(id))) return false;
+	const shown = (kind) => l.on.filter((id) => rules.shop.all[id].kind === kind).length;
+	return shown("frame") <= 1 && shown("banner") + (s.banner.hung ? 1 : 0) <= 1;
 }
 // src/core/game/festival.ts
 var NEW_FESTIVAL = {
@@ -6014,6 +6078,7 @@ function parseGame(raw, rules, economy, fail) {
 	if (!isRec(banner) || !flag(banner.owned) || !flag(banner.hung) || banner.hung && !banner.owned) return fail("banner");
 	if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail("stageStars");
 	if (g.isles !== void 0 && !isIsles(rules, g, g.isles)) return fail("isles");
+	if (g.looks !== void 0 && !isLooks(rules, g, g.looks)) return fail("looks");
 	if (g.companions !== void 0 && !isCompanions(rules, g, g.companions)) return fail("companions");
 	if (g.lastWar !== void 0 && (!isCount(g.lastWar) || g.lastWar < 1)) return fail("last war");
 	if (g.contest !== void 0 && !isContest(rules, g.contest)) return fail("contest");
