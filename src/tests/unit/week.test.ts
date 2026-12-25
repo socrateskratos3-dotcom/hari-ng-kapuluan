@@ -93,7 +93,7 @@ describe('saves with weekly missions', () => {
   });
   it('are kept, and impossible ones refused', async () => {
     const d = fresh();
-    const s = { ...d, week: { wins: 16, voyages: 2, bonds: { [Object.keys(d.ties)[0]!]: 5 }, claimed: ['win' as const] }, login: { day: 3, last: d.sweep.dayIndex } };
+    const s = { ...d, week: { wins: 16, voyages: 2, bonds: { [Object.keys(d.ties)[0]!]: 5 }, claimed: ['win' as const] }, login: { day: 3, last: d.sweep.dayIndex }, feats: { ...d.feats, wins: 16, voyages: 2 } };
     expect(await repo().importText(await repo().exportText(s))).toBeTruthy();
     expect(parseSaveDocument(s, G).week).toEqual(s.week);
     for (const bad of [{ week: { ...s.week, wins: 3 } }, { week: { ...s.week, wins: -1 } }, { week: { ...s.week, claimed: ['win', 'win'] } }, { week: { ...s.week, claimed: ['toString'] } }, { week: { ...s.week, bonds: { nobody: 5 } } },

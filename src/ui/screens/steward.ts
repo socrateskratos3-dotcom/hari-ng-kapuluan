@@ -27,7 +27,7 @@ export function waiting(v: KingdomView): Task[] {
   });
   for (const c of v.choices) if (c.chosen === null) add('judge', DECISION[c.id].title, 'The story needs your decision', `decide:${c.id}`);
   if (v.court.petition) add('judge', 'Justice', v.court.waiting > 1 ? `${v.court.waiting} people wait to be heard` : 'Someone waits to be heard', 'judge');
-  if (missionsReady(v.missions) > 0) add('chest', 'Rewards', `${count(missionsReady(v.missions), 'gift')} to claim`, v.missions.ready > 0 || v.missions.login.ready ? 'missions' : 'missions-tab:weekly');
+  if (missionsReady(v.missions) > 0) add('chest', 'Rewards', `${count(missionsReady(v.missions), 'gift')} to claim`, v.missions.ready > 0 || v.missions.login.ready ? 'missions' : v.missions.week.ready > 0 ? 'missions-tab:weekly' : 'missions-tab:feats');
   if (v.ruler.gifts > 0) add('star', `Ruler Level ${v.ruler.level}`, `${count(v.ruler.gifts, 'gift')} for your new level`, 'ruler');
   if (v.contest.ready > 0) add('cup', 'Weekly contest', `${count(v.contest.ready, 'chest')} to open`, 'contest');
   if (unread(v) > 0) add('sash', 'Letters', `${count(unread(v), 'letter')} to read`, 'mail');

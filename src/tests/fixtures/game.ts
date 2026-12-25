@@ -32,7 +32,7 @@ export const won = (...stars: number[]): number[] => G.battle.stages.map((_, i) 
 /** What a new ruler already adds to all production. */
 export const NEW_RULER_BONUS = G.ruler.perLevel;
 /** The same kingdom with the Ruler XP that an upgrade from before v40 gives it. */
-export const seasoned = (d: SaveDocument): SaveDocument => migrationsFor(G, TZ)[39]!(d) as SaveDocument;
+export const seasoned = (d: SaveDocument): SaveDocument => migrationsFor(G, TZ)[40]!(migrationsFor(G, TZ)[39]!(d)) as SaveDocument;
 
 /** Upgrades a raw document written by an older version. */
 export function upgrade(raw: object, from: number): unknown {

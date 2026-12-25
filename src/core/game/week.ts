@@ -24,8 +24,8 @@ export const daysToNewWeek = (dayIndex: number): number => (weekOf(dayIndex) + 1
 
 export const weeklyProgress = (w: WeekState, id: WeeklyId): number =>
   (id === 'win' ? w.wins : id === 'expedition' ? w.voyages : Math.max(0, ...Object.values(w.bonds)));
-export const countWin = <S extends GameState>(s: S): S => ({ ...s, week: { ...s.week, wins: s.week.wins + 1 } });
-export const countVoyage = <S extends GameState>(s: S): S => ({ ...s, week: { ...s.week, voyages: s.week.voyages + 1 } });
+export const countWin = <S extends GameState>(s: S): S => ({ ...s, week: { ...s.week, wins: s.week.wins + 1 }, feats: { ...s.feats, wins: s.feats.wins + 1 } });
+export const countVoyage = <S extends GameState>(s: S): S => ({ ...s, week: { ...s.week, voyages: s.week.voyages + 1 }, feats: { ...s.feats, voyages: s.feats.voyages + 1 } });
 export const countBond = <S extends GameState>(s: S, f: FactionId, gain: number): S =>
   (gain > 0 ? { ...s, week: { ...s.week, bonds: { ...s.week.bonds, [f]: (s.week.bonds[f] ?? 0) + gain } } } : s);
 

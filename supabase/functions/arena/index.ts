@@ -1,5 +1,54 @@
 // @ts-nocheck
 // Made by `npm run build:arena` from entry.ts. Do not edit. Paste all of it into the Supabase function named "arena".
+// src/content/game/feats.ts
+var f = (group, kind, target, items, resources = {}) => ({
+	group,
+	kind,
+	target,
+	reward: {
+		resources,
+		items
+	}
+});
+/**
+* SYS §26: 30 in all, 100 Ruler XP each. kl5, kl10, wins50, heroes10, heroes20, voyages25 and ally3 are its examples.
+* PROVISIONAL - NOT CANON: the other 23, with rewards that reach its totals of about 300 Perlas and SYS §9's 30 Panawagan.
+*/
+var FEAT_RULES = {
+	xp: 100,
+	all: {
+		kl5: f("kaharian", "kingdom", 5, { perlas: 10 }),
+		kl10: f("kaharian", "kingdom", 10, { perlas: 30 }),
+		allBuilt: f("kaharian", "standing", 10, { perlas: 10 }),
+		levels60: f("kaharian", "levels", 60, { panawagan: 3 }),
+		judge25: f("kaharian", "judged", 25, { panawagan: 2 }),
+		judge100: f("kaharian", "judged", 100, { perlas: 20 }),
+		stages10: f("hukbo", "stages", 10, { panawagan: 3 }),
+		stages30: f("hukbo", "stages", 30, { perlas: 40 }),
+		wins50: f("hukbo", "wins", 50, { panawagan: 1 }),
+		wins250: f("hukbo", "wins", 250, { panawagan: 3 }),
+		stars75: f("hukbo", "stars", 75, { perlas: 30 }),
+		floor25: f("hukbo", "floor", 25, { perlas: 20 }),
+		heroes10: f("bayani", "heroes", 10, { perlas: 10 }),
+		heroes20: f("bayani", "heroes", 20, { perlas: 40 }),
+		hero30: f("bayani", "heroLevel", 30, { panawagan: 3 }),
+		star4: f("bayani", "heroStar", 4, { panawagan: 3 }),
+		weapon5: f("bayani", "weapon", 5, { perlas: 20 }),
+		gear10: f("bayani", "gear", 10, { panawagan: 2 }),
+		voyages5: f("dagat", "voyages", 5, { panawagan: 1 }),
+		voyages25: f("dagat", "voyages", 25, { husay: 5 }),
+		ships3: f("dagat", "ships", 3, { panawagan: 2 }),
+		isles3: f("dagat", "isles", 3, { perlas: 20 }),
+		ally1: f("ugnayan", "pacts", 1, { panawagan: 2 }),
+		ally3: f("ugnayan", "pacts", 3, { panawagan: 1 }, { dangal: 50 }),
+		friends5: f("ugnayan", "friends", 5, { perlas: 20 }),
+		requests20: f("ugnayan", "requests", 20, { husay: 5 }),
+		wed1: f("lahi", "consorts", 1, { husay: 5 }),
+		heir1: f("lahi", "heirs", 1, { panawagan: 2 }),
+		heirTitle1: f("lahi", "heirTitle", 1, { panawagan: 2 }),
+		heirTitle3: f("lahi", "heirTitle", 3, { perlas: 30 })
+	}
+};
 // src/content/game/ruler.ts
 /** SYS §1. PROVISIONAL - NOT CANON: the gifts and the titles. SYS §1 allows no other lasting perks, so the gifts are given once. */
 var RULER_RULES = {
@@ -4445,6 +4494,7 @@ var GAME_RULES = {
 	},
 	missions: MISSION_RULES,
 	ruler: RULER_RULES,
+	feats: FEAT_RULES,
 	challenges: CHALLENGE_RULES,
 	festival: FESTIVAL_RULES,
 	gear: GEAR_RULES,
@@ -5370,6 +5420,12 @@ var NEW_MAIL = {
 	read: [],
 	day: null
 };
+// src/core/game/feat-state.ts
+var NEW_FEATS = {
+	wins: 0,
+	voyages: 0,
+	claimed: []
+};
 // src/core/game/hero-skill.ts
 var SKILL_SLOTS = [
 	"active",
@@ -5466,6 +5522,7 @@ function createInitialGameState(rules, economy, battleSeed) {
 		builder: null,
 		builder2: null,
 		ruler: NEW_RULER,
+		feats: NEW_FEATS,
 		training: null,
 		army: {
 			available: NO_TROOPS,
@@ -5807,7 +5864,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 40) fail("unexpected schemaVersion");
+	if (schemaVersion !== 41) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -5830,7 +5887,7 @@ function parseSaveDocument(raw, rules) {
 var isCount = (v) => Number.isSafeInteger(v) && v >= 0;
 var isTime = (v) => Number.isSafeInteger(v);
 function parseGame(raw, rules, economy, fail) {
-	const { facilities, builder, builder2, ruler, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, weapons, outfits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
+	const { facilities, builder, builder2, ruler, feats, training, army, inventory, stageStars, choices, ending, flags, battleSeed, court, posts, consorts, family, visits, mail, weapons, outfits, challenge, festival, banner, heirs, successor, border, leader, squads, heroXp, sweep, summon, heroStars, heroSkills, missions, week, login, gear, sea, ties, trade, lastSavedUtcMs } = raw;
 	const isLevel = (v) => isCount(v) && v <= rules.maxBuildingLevel;
 	const isTroops = (v) => isRec(v) && TROOP_TYPES.every((t) => isCount(v[t]));
 	const isRanks = (v, of) => Array.isArray(v) && v.length === 2 && v.every(isTroops) && isRec(of) && TROOP_TYPES.every((t) => v[0][t] + v[1][t] <= of[t]);
@@ -5912,6 +5969,7 @@ function parseGame(raw, rules, economy, fail) {
 	if (new Set(missions.chests).size !== missions.chests.length || !missions.chests.every((c) => chests.some((x) => x.at === c) && c <= points)) return fail("missions");
 	const { weekly, login: gifts } = rules.missions;
 	if (!isRec(week) || !isCount(week.wins) || !isCount(week.voyages) || !isRec(week.bonds) || !Array.isArray(week.claimed) || new Set(week.claimed).size !== week.claimed.length || !Object.entries(week.bonds).every(([f, n]) => factionIds(rules).includes(f) && typeof n === "number" && Number.isFinite(n) && n > 0) || !week.claimed.every((id) => typeof id === "string" && Object.hasOwn(weekly.pool, id) && weeklyProgress(g.week, id) >= weekly.pool[id].target)) return fail("week");
+	if (!isRec(feats) || !isCount(feats.wins) || !isCount(feats.voyages) || feats.wins < week.wins || feats.voyages < week.voyages || !Array.isArray(feats.claimed) || new Set(feats.claimed).size !== feats.claimed.length || ruler.xp < feats.claimed.length * rules.feats.xp || !feats.claimed.every((id) => typeof id === "string" && Object.hasOwn(rules.feats.all, id))) return fail("achievements");
 	if (!isRec(login) || !isCount(login.day) || login.day >= gifts.length || !(login.last === null ? login.day === 0 : Number.isInteger(login.last) && login.last <= g.sweep.dayIndex)) return fail("login");
 	const captains = g.sea.ships.flatMap((x) => x.voyage ? [x.voyage.captain] : []);
 	if (captains.length > voyageSlots(rules, g) || new Set(captains).size !== captains.length || !captains.every((h) => heroJoined(rules.heroes, g, h))) return fail("sea");
@@ -6566,6 +6624,24 @@ var migrateV39ToV40 = (rules) => (raw) => {
 		}
 	};
 };
+// src/infrastructure/migrations/v40-to-v41.ts
+/**
+* v41 adds achievements. All but two count what the save already shows. Older wins and voyages were not written down, so an older
+* kingdom begins with what is certain: a win for each stage and hard stage won, or this week's wins if they are more, and this week's voyages.
+*/
+function migrateV40ToV41(raw) {
+	const s = raw;
+	const won = [...s.stageStars, ...s.challenge.hard].filter((x) => x > 0).length;
+	return {
+		...s,
+		schemaVersion: 41,
+		feats: {
+			wins: Math.max(won, s.week.wins),
+			voyages: s.week.voyages,
+			claimed: []
+		}
+	};
+}
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -6606,7 +6682,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	36: migrateV36ToV37(rules),
 	37: migrateV37ToV38(rules),
 	38: migrateV38ToV39(rules),
-	39: migrateV39ToV40(rules)
+	39: migrateV39ToV40(rules),
+	40: migrateV40ToV41
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -6783,7 +6860,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 40,
+		currentSchemaVersion: 41,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

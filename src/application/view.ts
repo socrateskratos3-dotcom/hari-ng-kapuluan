@@ -18,6 +18,7 @@ import type { JourneyId, JourneyOption } from '../content/court/heir-deeds';
 import type { BorderOrder } from '../core/index';
 import type { HeroClass, SignatureKind, HeroId, HeroRarity, PostBonus, SkillSlot } from '../content/heroes/roster';
 import type { ResourceId } from '../content/economy/types';
+import type { FeatDef, FeatId } from '../content/game/feats';
 import type { ChestReward, MissionId, WeeklyId } from '../content/game/missions';
 import type { FactionId, House, RequestDef, TradeGood, TrialId } from '../content/game/diplomacy';
 import type { DestinationDef, DestinationId, Season, ShipKind } from '../content/game/sea';
@@ -27,7 +28,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   contestChestReady, contestIn, contestNow, contestOpen, kingdomPower, bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  rulerLevel, rulerXpAt, rulerXpToNext, rulerBonus, rulerGift, builderCount, buildersFree, buildOrders, APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  featIds, featProgress, featReady, rulerLevel, rulerXpAt, rulerXpToNext, rulerBonus, rulerGift, builderCount, buildersFree, buildOrders, APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -190,6 +191,7 @@ export interface KingdomView {
       readonly list: readonly { readonly id: WeeklyId; readonly progress: number; readonly target: number; readonly state: 'locked' | 'open' | 'ready' | 'claimed'; readonly needsKL: number; readonly needs: GameBuildingId | null }[];
     };
     readonly login: { readonly ready: boolean; readonly days: readonly { readonly reward: ChestReward; readonly state: 'taken' | 'today' | 'later' }[] };
+    readonly feats: { readonly xp: number; readonly ready: number; readonly list: readonly (Omit<FeatDef, 'kind'> & { readonly id: FeatId; readonly progress: number; readonly state: 'open' | 'ready' | 'claimed' })[] };
   };
   /** Rewarded repeat wins left, and when more come. */
   readonly repeat: { readonly left: number; readonly perDay: number; readonly max: number; readonly resetSeconds: number };
@@ -433,7 +435,11 @@ function missionsView(rules: GameRules, d: SaveDocument, resetSeconds: number): 
   const taken = !ready && d.login.day === 0 ? login.length : d.login.day;
   const week = { resetSeconds: resetSeconds + daysToNewWeek(d.sweep.dayIndex) * 86_400, reward: weekly.reward, ready: jobs.filter((j) => j.state === 'ready').length, list: jobs };
   const days = login.map((reward, i) => ({ reward, state: i < taken ? 'taken' as const : ready && i === taken ? 'today' as const : 'later' as const }));
-  return { unlockKL, points, pointsEach, resetSeconds, list, chests: boxes, week, login: { ready, days }, ready: list.filter((m) => m.done && !m.claimed).length + boxes.filter((c) => c.state === 'ready').length };
+  const feats = featIds(rules).map((id) => {
+    const { group, target, reward } = rules.feats.all[id];
+    return { id, group, target, reward, progress: d.feats.claimed.includes(id) ? target : featProgress(rules, d, id), state: d.feats.claimed.includes(id) ? 'claimed' as const : featReady(rules, d, id) ? 'ready' as const : 'open' as const };
+  });
+  return { feats: { xp: rules.feats.xp, ready: feats.filter((x) => x.state === 'ready').length, list: feats }, unlockKL, points, pointsEach, resetSeconds, list, chests: boxes, week, login: { ready, days }, ready: list.filter((m) => m.done && !m.claimed).length + boxes.filter((c) => c.state === 'ready').length };
 }
 
 const refusalOf = (r: Refusal | { ok: true }): Refusal | null => (r.ok ? null : r);

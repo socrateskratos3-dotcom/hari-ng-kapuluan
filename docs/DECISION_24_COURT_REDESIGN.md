@@ -316,7 +316,14 @@ The user asked for it ("Build Ruler Level"). Values follow SYS §1: levels 1 to 
 - PROVISIONAL: older kingdoms get XP for what their save shows: building levels, stages won and summons. Missions, repeat wins and voyages were not recorded. Their gifts wait for them.
 - PROVISIONAL: the two builders never work on the same building. A samahan helps the older of the two works.
 - The ranking check on the server halves the least building time from level 10. It believes the XP in the save, as it does the rest of what it cannot know.
-- Not built: achievements (100 XP each, SYS §1). Hard mode, the watchtower, the Arena, isles and border battles give no Ruler XP, because SYS §1 does not list them.
+- Hard mode, the watchtower, the Arena, isles and border battles give no Ruler XP, because SYS §1 does not list them.
+
+### Achievements (save version 41)
+The user asked for them ("Build achievements"). SYS §26: 30 in six kinds (6, 6, 6, 4, 4, 4), each once, 100 Ruler XP and an item. Its seven examples are used as written.
+- PROVISIONAL: the other 23 goals, every name and the split of the rewards. Together they give 300 Perlas (SYS §26) and 30 Panawagan Tokens (SYS §9), 15 Husay and 50 Dangal.
+- PROVISIONAL: a win is any battle that counts for the weekly missions, so not the Arena. A voyage counts when the ship is welcomed home, also after a failure. "Ally" means that a pact was made; it stays reached if Ugnayan falls.
+- PROVISIONAL: older kingdoms begin with one win for each stage and hard stage won. Earlier repeat wins and voyages were not recorded. All other goals follow from the save, so older kingdoms can claim them at once.
+- Perlas still have no use in this version, and the page says so.
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

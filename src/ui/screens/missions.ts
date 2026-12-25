@@ -1,5 +1,7 @@
-import type { KingdomView, MissionId, WeeklyId } from '../../application';
+import type { FeatGroup, KingdomView, MissionId, WeeklyId } from '../../application';
 import { bar, button, icon, note } from '../components/parts';
+import { FEAT, FEAT_GROUP } from '../feat-text';
+import { gameIcon } from '../live/icons';
 import { BLD, clock, num, rewardText, span } from '../text';
 
 /** What to do, and the button that leads there. */
@@ -10,17 +12,17 @@ const MISSION: Record<MissionId, readonly [name: string, act: string]> = {
 const WEEKLY: Record<WeeklyId, readonly [name: string, act: string]> = {
   win: ['Win battles', 'tab:campaign'], expedition: ['Finish expeditions', 'sea'], bond: ['Gain Ugnayan with one people', 'neighbors'],
 };
-export type MissionTab = 'daily' | 'weekly' | 'login';
-const TABS: readonly (readonly [MissionTab, string])[] = [['daily', 'Daily'], ['weekly', 'Weekly'], ['login', 'Login']];
+export type MissionTab = 'daily' | 'weekly' | 'login' | 'feats';
+const TABS: readonly (readonly [MissionTab, string])[] = [['daily', 'Daily'], ['weekly', 'Weekly'], ['login', 'Login'], ['feats', 'Goals']];
 const tick = (label: string): string => `<span class="tick">${icon('i-check', 22, 'gold')}<span class="sr">${label}</span></span>`;
-/** Things to claim on all three pages. */
-export const missionsReady = (m: KingdomView['missions']): number => m.ready + m.week.ready + (m.login.ready ? 1 : 0);
+/** Things to claim on all four pages. */
+export const missionsReady = (m: KingdomView['missions']): number => m.ready + m.week.ready + (m.login.ready ? 1 : 0) + m.feats.ready;
 
-export function missionsSheet(v: KingdomView, tab: MissionTab): [string, string] {
+export function missionsSheet(v: KingdomView, tab: MissionTab, group?: FeatGroup): [string, string] {
   const m = v.missions;
-  const ready = { daily: m.ready, weekly: m.week.ready, login: m.login.ready ? 1 : 0 };
-  const tabs = `<div class="pages" role="group" aria-label="Missions">${TABS.map(([id, name]) => `<button type="button" data-act="missions-tab:${id}" aria-pressed="${id === tab}">${name}${ready[id] > 0 ? ` <b class="count">${ready[id]}<span class="sr"> to claim</span></b>` : ''}</button>`).join('')}</div>`;
-  return ['Missions', tabs + (tab === 'daily' ? daily(v) : tab === 'weekly' ? weekly(v) : login(v))];
+  const ready = { daily: m.ready, weekly: m.week.ready, login: m.login.ready ? 1 : 0, feats: m.feats.ready };
+  const tabs = `<div class="pages four" role="group" aria-label="Missions">${TABS.map(([id, name]) => `<button type="button" data-act="missions-tab:${id}" aria-pressed="${id === tab}">${name}${ready[id] > 0 ? ` <b class="count">${ready[id]}<span class="sr"> to claim</span></b>` : ''}</button>`).join('')}</div>`;
+  return ['Missions', tabs + (tab === 'daily' ? daily(v) : tab === 'weekly' ? weekly(v) : tab === 'login' ? login(v) : feats(v, group))];
 }
 
 const days = (seconds: number): string => {
@@ -64,4 +66,30 @@ function daily(v: KingdomView): string {
     <section class="panel missions"><b class="gold">Chests</b><small>Each mission gives ${m.pointsEach} points.</small>${m.chests.map(chest).join('')}</section>
     <p class="sub">New missions in ${clock(m.resetSeconds)}. If you forget to claim, finished missions and earned chests are given to you at the reset. What your storage cannot hold is lost.</p>
     <p class="sub">The reset is at 04:00 in the time zone you started in. Husay Tokens raise skills on a hero’s page. You have ${v.inventory.perlas} Perlas, which have no use in this version yet.</p>`;
+}
+
+/** The 30 achievements, one of six kinds at a time. */
+function feats(v: KingdomView, chosen?: FeatGroup): string {
+  const { list, ready, xp } = v.missions.feats;
+  const groups = Object.keys(FEAT_GROUP) as FeatGroup[];
+  const of = (g: FeatGroup, state?: string): typeof list => list.filter((x) => x.group === g && (!state || x.state === state));
+  const group = chosen ?? groups.find((g) => of(g, 'ready').length > 0) ?? groups.find((g) => of(g, 'open').length > 0) ?? 'kaharian';
+  const had = list.filter((x) => x.state === 'claimed').length;
+  const kind = (g: FeatGroup): string => {
+    const [name, gloss, art] = FEAT_GROUP[g];
+    const wait = of(g, 'ready').length;
+    return `<button type="button" data-act="feats:${g}" aria-pressed="${g === group}">${gameIcon(art, 46)}<b>${name}</b><small>${gloss} ${of(g, 'claimed').length}/${of(g).length}</small>${wait > 0 ? `<b class="count">${wait}<span class="sr"> to claim</span></b>` : ''}</button>`;
+  };
+  const row = (x: (typeof list)[number]): string => {
+    const [name, how, act] = FEAT[x.id];
+    return `<div class="feat ${x.state}"><i class="seal" aria-hidden="true">${icon(x.state === 'claimed' ? 'i-check' : 'i-star', 24)}</i><div><b>${name}</b><small>${how}</small>
+      ${x.state === 'claimed' ? '' : `<div class="row">${bar(x.progress / x.target, how)}<small>${num(x.progress)}/${num(x.target)}</small></div>`}<small class="gold">${xp} XP · ${rewardText(x.reward)}</small></div>
+      ${x.state === 'claimed' ? '<span class="sr">Claimed</span>' : x.state === 'ready' ? button('Claim', `feat:${x.id}`, { kind: 'primary' }) : button('Go', act)}</div>`;
+  };
+  return `<div class="row"><h3>Achievements</h3><b class="gold">${had} / ${list.length}</b></div>${bar(had / list.length, 'Achievements')}
+    ${ready > 1 ? button(`Claim all ${ready}`, 'feat-all', { kind: 'primary', wide: true }) : ''}
+    <div class="feat-kinds" role="group" aria-label="Kinds of achievements">${groups.map(kind).join('')}</div>
+    <section class="panel feats">${(['ready', 'open', 'claimed'] as const).flatMap((s) => of(group, s)).map(row).join('')}</section>
+    <p class="sub">Each achievement can be claimed once and stays forever. XP is for your Ruler Level. A voyage counts when you welcome the ship home. Arena battles do not count as wins. What your storage cannot hold is lost.</p>
+    <p class="sub">You have ${v.inventory.perlas} Perlas. They have no use in this version yet.</p>`;
 }

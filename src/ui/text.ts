@@ -1,3 +1,4 @@
+import { FEAT } from './feat-text';
 import { isleByBattle, isleChief } from './isle-text';
 import type { GiantId } from '../application';
 import { GIANT } from './samahan-text';
@@ -209,6 +210,7 @@ export function noticeText(n: Notice): string {
   if (n.type === 'heirHome') return `${n.name ?? 'Your heir'} is home from the journey`;
   if (n.type === 'heirGrown') return `${n.name ?? 'Your heir'} is now ${{ infant: 'an infant', child: 'a child', youth: 'a youth', adult: 'an adult' }[n.stage]}`;
   if (n.type === 'petition') return 'A petitioner waits in the throne room';
+  if (n.type === 'feat') return `Achievement: ${FEAT[n.id][0]}`;
   if (n.type === 'ruler') return `You are now Ruler Level ${n.level}`;
   if (n.type === 'built') return `${BLD[n.building][0]} is now level ${n.level}`;
   return n.type === 'trained' ? `${n.count} troops finished training` : `${n.count} wounded are ready again`;

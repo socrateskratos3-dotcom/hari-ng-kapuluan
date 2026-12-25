@@ -111,7 +111,7 @@ describe('saves and news', () => {
     const d = { ...levels(fresh(), { bahayHari: 3, palayan: 2 }, 1), stageStars: won(3, 1), summon: { ...fresh().summon, total: 3, called: ['agum' as const], fragments: 20 } };
     const { ruler: _r, builder2: _b, ...old } = d;
     const xp = 20 + 30 + 20 + 10 + (50 + 60) + 15;
-    expect(parseSaveDocument(upgrade(old, 39), G)).toEqual({ ...d, ruler: { xp, gifts: 1 } });
+    expect(parseSaveDocument(upgrade(old, 39), G)).toEqual({ ...d, ruler: { xp, gifts: 1 }, feats: { ...d.feats, wins: 2 } });
     expect(seasoned(d).ruler.xp).toBe(xp);
   });
   it('impossible values are refused', () => {

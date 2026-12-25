@@ -10,6 +10,7 @@ import { newMissions, type MissionsState } from './missions';
 import { NEW_LOGIN, NEW_WEEK, type LoginState, type WeekState } from './week';
 import type { ItemId } from '../../content/game/missions';
 import { NEW_MAIL, type MailState } from './mail';
+import { NEW_FEATS, type FeatState } from './feat-state';
 import { NEW_RULER, type RulerState } from './ruler';
 import type { Outfits } from './outfit';
 import type { IslesState } from './isles';
@@ -111,6 +112,7 @@ export interface GameState {
   readonly summon: SummonState;
   readonly missions: MissionsState;
   readonly ruler: RulerState;
+  readonly feats: FeatState;
   readonly week: WeekState;
   readonly login: LoginState;
   /** Daily Sweep Allowance, shared by Sweep and manual replays. */
@@ -238,7 +240,7 @@ export function shortfall(e: EconomyState, cost: Cost): Cost | undefined {
 
 export function createInitialGameState(rules: GameRules, economy: EconomyState, battleSeed: number): Omit<GameState, 'sweep'> {
   return {
-    economy, facilities: { sanayan: 0, pandayan: 0 }, builder: null, builder2: null, ruler: NEW_RULER, training: null,
+    economy, facilities: { sanayan: 0, pandayan: 0 }, builder: null, builder2: null, ruler: NEW_RULER, feats: NEW_FEATS, training: null,
     army: { available: NO_TROOPS, ranks: NO_RANKS, wounded: [] },
     inventory: { panawagan: rules.startPanawagan, aralSmall: 0, aralMedium: 0, aralLarge: 0, husay: 0, perlas: 0, bituin: 0 },
     stageStars: rules.battle.stages.map(() => 0),

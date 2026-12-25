@@ -15,10 +15,11 @@ import type { ChallengeMode } from '../content/game/challenges';
 import type { AniGoodId } from '../content/game/festival';
 import type { FactionId, TrialId } from '../content/game/diplomacy';
 import type { DestinationId, ShipKind } from '../content/game/sea';
+import type { FeatId } from '../content/game/feats';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  takeRulerGifts, rulerLevel, openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  claimFeats, featIds, featReady, takeRulerGifts, rulerLevel, openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import type { IsleId } from '../content/game/isles';
@@ -49,7 +50,7 @@ export type SaveStatus =
 export type StartStatus =
   | { readonly status: 'ready' } | { readonly status: 'recovery_required' } | { readonly status: 'unsupported_version' };
 export type Notice = { readonly type: 'envoyHome'; readonly hero: HeroId } | { readonly type: 'shipReady' } | { readonly type: 'shipHome'; readonly captain: HeroId } | { readonly type: 'built'; readonly building: GameBuildingId; readonly level: number }
-  | { readonly type: 'ruler'; readonly level: number } | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
+  | { readonly type: 'ruler'; readonly level: number } | { readonly type: 'feat'; readonly id: FeatId } | { readonly type: 'trained'; readonly count: number } | { readonly type: 'healed'; readonly count: number }
   | { readonly type: 'chests'; readonly granted: Granted } | { readonly type: 'petition' } | { readonly type: 'heirBorn' }
   | { readonly type: 'heirHome'; readonly name: string | null }
   | { readonly type: 'heirGrown'; readonly name: string | null; readonly stage: HeirStage };
@@ -133,10 +134,11 @@ export class GameSession {
     if (troopTotal(r.healed) > 0) this.notices.push({ type: 'healed', count: troopTotal(r.healed) });
   }
 
-  /** Tells the player about a new Ruler Level. */
+  /** Tells the player about a new Ruler Level and finished achievements. */
   private rose(before: SaveDocument): void {
     const level = rulerLevel(this.d.rules, this.document);
     if (level > rulerLevel(this.d.rules, before)) this.notices.push({ type: 'ruler', level });
+    for (const id of featIds(this.d.rules)) if (featReady(this.d.rules, this.document, id) && !featReady(this.d.rules, before, id)) this.notices.push({ type: 'feat', id });
   }
 
   /** Ships finished or home, and envoys home, since `from`. */
@@ -298,6 +300,8 @@ export class GameSession {
   claimMission(id: MissionId): Refusal | { ok: true } { return this.commit((s) => claimMission(this.d.rules, s, id)); }
   claimChest(at: number): Refusal | { ok: true; granted: Granted } { return this.commit((s) => claimChest(this.d.rules, s, at)); }
   claimWeekly(id: WeeklyId): Refusal | { ok: true; granted: Granted } { return this.commit((s) => claimWeekly(this.d.rules, s, id)); }
+  /** One achievement, or all that are ready. */
+  claimFeats(id?: FeatId): Refusal | { ok: true; granted: Granted; count: number } { return this.commit((s) => claimFeats(this.d.rules, s, id ? [id] : featIds(this.d.rules))); }
   claimLogin(): Refusal | { ok: true; granted: Granted } { return this.commit((s) => claimLogin(this.d.rules, s)); }
   claimAll(): Refusal | { ok: true; granted: Granted; chests: number } { return this.commit((s) => claimAll(this.d.rules, s)); }
   setRole(heir: number, role: HeirRole | null): Refusal | { ok: true } { return this.commit((s, now) => setRole(this.d.rules, s, heir, role, now)); }

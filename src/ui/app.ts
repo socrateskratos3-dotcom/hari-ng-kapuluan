@@ -1,6 +1,7 @@
 import { RARITY } from './hero-text';
 import { LOGO } from './gate';
 import { cast, clash, endClash } from './live/clash';
+import { FEAT } from './feat-text';
 import { celebrate, fly, hearts, reveal } from './live/juice';
 import { syncLive } from './live/live';
 import { play, play as sound, setSound, soundOn, wake } from './live/sound';
@@ -12,7 +13,7 @@ import { rankingSheet, type RankingState } from './screens/ranking';
 import { CONSORT } from './consort-text';
 import {
   TROOP_TYPES, borderView, type Homecoming, type JourneyId, kingdomView, envoyChoice, tradeQuote, sailQuote, challengeView, prepView, suggestedArmy, trainQuote, troopTotal,
-  type AralSize, type ArenaResult, type ArenaRival, type CompanionId, type IsleId, arenaRefusal, warOutcome, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
+  type AralSize, type FeatGroup, type FeatId, type ArenaResult, type ArenaRival, type CompanionId, type IsleId, arenaRefusal, warOutcome, marchView, type BattleReport, OnlineError, type OnlinePlay, type ChiefDeed, type OnlineProblem, type Called, type MissionId, type WeeklyId, type DestinationId, type FactionId, type TradeGood, type ChoiceId, type TroopRank, type TrialId, type Verdict, type Landing, type ShipKind, type GearRarity, type GearSlot, type SkillSlot, type PetitionId, type FormationId, type GameBuildingId, type ConsortId, type DateId, type GiftId, type GameSession, type Scene, type HeirRole, type HeroId, type Refusal, type ResourceId, type TroopCounts,
   type TroopType, type WelcomeBack,
 } from '../application';
 import sprite from './assets/sprite.svg?raw';
@@ -76,7 +77,7 @@ type Layer =
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
   | { readonly kind: 'sea' | 'steward' | 'bag' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
-  | { readonly kind: 'contest'; readonly tab: ContestTab } | { readonly kind: 'missions'; readonly tab: MissionTab } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
+  | { readonly kind: 'contest'; readonly tab: ContestTab } | { readonly kind: 'missions'; readonly tab: MissionTab; readonly group?: FeatGroup } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' }
   | { readonly kind: 'arena' } | { readonly kind: 'war-prep'; readonly tag: string } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking'; readonly tower: boolean } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
@@ -157,8 +158,10 @@ export class App {
     if (this.top()?.kind !== 'battle') {
       const n = this.game.takeNotices();
       if (n.length > 0) this.say(n.map(noticeText).join('. '));
+      const feat = n.find((x) => x.type === 'feat');
       const rose = n.find((x) => x.type === 'ruler');
       if (rose) celebrate(this.root, 'star', `Ruler Level ${rose.level}`, rose.level === this.game.rules.ruler.secondBuilder ? 'A second builder joins you' : 'A gift waits for you');
+      else if (feat) celebrate(this.root, 'cup', FEAT[feat.id][0], 'Achievement. A reward waits for you');
       this.welcome();
     }
     this.render();
@@ -513,9 +516,18 @@ export class App {
       case 'contest-chest': { const r = this.game.openContestChest(Number(a)); if (this.did(r) && r.ok) celebrate(this.root, 'chest', 'Contest chest', rewardText(r.granted) || 'Your storage is full'); break; }
       case 'contest-prize': { const r = this.game.takeContestPrize(Number(a), Number(b)); if (this.did(r) && r.ok) celebrate(this.root, 'chest', `Place ${b}`, rewardText(r.granted) || 'Your storage is full'); break; }
       case 'missions': this.open({ kind: 'missions', tab: kingdomView(this.game.rules, this.game.document).missions.list.length === 0 ? 'login' : 'daily' }); break;
-      case 'missions-tab': {
-        const l: Layer = { kind: 'missions', tab: a as MissionTab };
+      case 'missions-tab': case 'feats': {
+        const l: Layer = name === 'feats' ? { kind: 'missions', tab: 'feats', group: a as FeatGroup } : { kind: 'missions', tab: a as MissionTab };
         if (this.top()?.kind === 'missions') this.layers[this.layers.length - 1] = l; else this.open(l);
+        break;
+      }
+      case 'feat': case 'feat-all': {
+        const id = name === 'feat' ? a as FeatId : undefined;
+        const r = this.game.claimFeats(id);
+        if (!this.did(r) || !r.ok) break;
+        if (id && this.top()?.kind === 'missions') this.layers[this.layers.length - 1] = { kind: 'missions', tab: 'feats', group: this.game.rules.feats.all[id].group };
+        this.say(`You received ${[`${r.count * this.game.rules.feats.xp} XP`, rewardText(r.granted)].filter(Boolean).join(', ')}`);
+        celebrate(this.root, 'cup', id ? FEAT[id][0] : `${r.count} achievements`, id ? FEAT[id][1] : 'Your people will tell of them');
         break;
       }
       case 'weekly': { const r = this.game.claimWeekly(a as WeeklyId); this.did(r, r.ok ? `You received ${rewardText(r.granted) || 'nothing. Your storage is full'}` : undefined); break; }
@@ -1185,7 +1197,7 @@ export class App {
     }
     else if (top?.kind === 'ranking') sheet = rankingSheet(this.ranking, this.typedName(), top.tower);
     else if (top?.kind === 'contest') sheet = contestSheet(v, this.contest, top.tab, this.online !== null);
-    else if (top?.kind === 'missions') sheet = missionsSheet(v, top.tab);
+    else if (top?.kind === 'missions') sheet = missionsSheet(v, top.tab, top.group);
     else if (top?.kind === 'summon') sheet = summonSheet(v);
     else if (top?.kind === 'called') sheet = calledSheet(v, top.called);
     else if (top?.kind === 'posts') sheet = postsSheet(v);

@@ -30,6 +30,7 @@ export type { ArenaArmy, HeirCard, Homecoming, AralSize, ChallengeResult, Prize,
 export type { GearRarity, GearSlot } from '../content/game/gear';
 export type { FactionId, House, RequestId, TradeGood, TrialId } from '../content/game/diplomacy';
 export type { DestinationId, ShipKind } from '../content/game/sea';
+export type { FeatGroup, FeatId } from '../content/game/feats';
 export type { ItemId, MissionId, WeeklyId } from '../content/game/missions';
 export type { HeroClass, HeroId, HeroRarity, SignatureKind, PostBonus, SkillSlot } from '../content/heroes/roster';
 export type { Cost, GameBuildingId } from '../content/game/types';

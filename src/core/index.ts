@@ -20,6 +20,8 @@ export * from './game/samahan';
 export * from './game/war';
 export * from './game/contest';
 export * from './game/ruler';
+export * from './game/feat-state';
+export * from './game/feats';
 export * from './game/power';
 export * from './game/visits';
 export * from './game/mail';
