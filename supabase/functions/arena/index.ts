@@ -51,7 +51,7 @@ var FEAT_RULES = {
 };
 // src/content/game/shop.ts
 /**
-* SYS §4: Perlas are for cosmetics. PROVISIONAL - NOT CANON: the goods and the prices. All of them together cost 2,150 Perlas.
+* SYS §4: Perlas are for cosmetics. PROVISIONAL - NOT CANON: the goods and the prices. All of them together cost 2,570 Perlas.
 * Nothing here gives strength, time or resources, and Perlas can only be earned by playing.
 */
 var SHOP_RULES = { all: {
@@ -102,6 +102,22 @@ var SHOP_RULES = { all: {
 	decorArko: {
 		kind: "decor",
 		price: 300
+	},
+	flagTala: {
+		kind: "flag",
+		price: 100
+	},
+	flagPawikan: {
+		kind: "flag",
+		price: 140
+	},
+	flagLimbas: {
+		kind: "flag",
+		price: 180
+	},
+	flagHabagat: {
+		kind: "flag",
+		price: null
 	}
 } };
 // src/content/game/ruler.ts
@@ -790,8 +806,138 @@ var BATTLE_RULES = {
 				level: 1,
 				rarityScale: 1
 			}
+		},
+		{
+			stage: 31,
+			chapter: 7,
+			kingdomLevel: 10,
+			enemyTroops: 1412,
+			strength: 2.17,
+			mix: {
+				bantay: 20,
+				talim: 20,
+				mamamana: 55,
+				sagwan: 5
+			},
+			weather: {
+				mamamana: .6,
+				talim: 1.1
+			},
+			fog: {
+				rounds: [1, 2],
+				hit: .6
+			}
+		},
+		{
+			stage: 32,
+			chapter: 7,
+			kingdomLevel: 10,
+			enemyTroops: 1468,
+			strength: 2.19,
+			mix: {
+				bantay: 20,
+				talim: 20,
+				mamamana: 55,
+				sagwan: 5
+			},
+			weather: {
+				mamamana: .55,
+				talim: 1.1
+			},
+			fog: {
+				rounds: [
+					1,
+					2,
+					3
+				],
+				hit: .6
+			}
+		},
+		{
+			stage: 33,
+			chapter: 7,
+			kingdomLevel: 10,
+			enemyTroops: 1527,
+			strength: 2.21,
+			mix: {
+				bantay: 20,
+				talim: 20,
+				mamamana: 55,
+				sagwan: 5
+			},
+			weather: {
+				mamamana: .45,
+				talim: 1.15
+			},
+			fog: {
+				rounds: [
+					1,
+					2,
+					3
+				],
+				hit: .5
+			}
+		},
+		{
+			stage: 34,
+			chapter: 7,
+			kingdomLevel: 10,
+			enemyTroops: 1588,
+			strength: 2.23,
+			mix: {
+				bantay: 15,
+				talim: 20,
+				mamamana: 60,
+				sagwan: 5
+			},
+			weather: {
+				mamamana: .4,
+				talim: 1.2
+			},
+			fog: {
+				rounds: [
+					1,
+					2,
+					3,
+					4
+				],
+				hit: .5
+			}
+		},
+		{
+			stage: 35,
+			chapter: 7,
+			kingdomLevel: 10,
+			enemyTroops: 1651,
+			strength: 2.25,
+			mix: {
+				bantay: 10,
+				talim: 15,
+				mamamana: 70,
+				sagwan: 5
+			},
+			weather: {
+				mamamana: .25,
+				talim: 1.35
+			},
+			fog: {
+				rounds: [
+					1,
+					2,
+					3,
+					4,
+					5
+				],
+				hit: .4
+			},
+			boss: {
+				skill: "tuso",
+				level: 1,
+				rarityScale: 1
+			}
 		}
 	],
+	fogSight: { hanay: .2 },
 	fireShelter: { pader: .5 },
 	provisional: { prng: "mulberry32" }
 };
@@ -1263,6 +1409,169 @@ var CONSORT_RULES = {
 					]]
 				}
 			]
+		},
+		marilag: {
+			age: 31,
+			arrivesAfterStage: 0,
+			town: {
+				friends: 5,
+				talks: [
+					[4, 2],
+					[2, 4],
+					[4, 3]
+				]
+			},
+			acceptsAt: 50,
+			bonus: { ginto: .05 },
+			scenes: [
+				{
+					id: "scales",
+					exchanges: [
+						[c(4, 1), c(2, 2)],
+						[c(2, 3), c(3, 4)],
+						[c(3, 5), c(2, 4)],
+						[c(3)],
+						[c(2)],
+						[c(3)]
+					]
+				},
+				{
+					id: "thumb",
+					exchanges: [[c(2, 1), c(4, 1)], [
+						c(4),
+						c(3),
+						c(1)
+					]]
+				},
+				{
+					id: "false",
+					needs: { stage: 4 },
+					exchanges: [[c(4, 1), c(3, 1)], [
+						c(3),
+						c(-2),
+						c(4)
+					]]
+				},
+				{
+					id: "mother",
+					needs: { trust: 18 },
+					exchanges: [[c(3, 1), c(4, 1)], [
+						c(4),
+						c(3),
+						c(-1)
+					]]
+				},
+				{
+					id: "order",
+					needs: { trust: 26 },
+					exchanges: [
+						[c(5, 1), c(0, 2)],
+						[c(4), c(3)],
+						[c(1), c(4)]
+					]
+				},
+				{
+					id: "ring",
+					needs: { trust: 38 },
+					exchanges: [[
+						{
+							...c(0),
+							ask: "consort"
+						},
+						{
+							...c(2),
+							ask: "friend"
+						},
+						{
+							...c(3),
+							ask: "leave"
+						}
+					]]
+				}
+			]
+		},
+		luningning: {
+			age: 29,
+			arrivesAfterStage: 0,
+			town: {
+				friends: 7,
+				talks: [
+					[2, 4],
+					[4, 2],
+					[3, 4]
+				]
+			},
+			acceptsAt: 50,
+			bonus: {
+				kahoy: .03,
+				dangal: .03
+			},
+			scenes: [
+				{
+					id: "night",
+					exchanges: [
+						[c(2, 1), c(4, 2)],
+						[c(3, 3), c(2, 4)],
+						[c(3, 5), c(2, 4)],
+						[c(3)],
+						[c(2)],
+						[c(3)]
+					]
+				},
+				{
+					id: "names",
+					exchanges: [[c(4, 1), c(2, 1)], [
+						c(3),
+						c(4),
+						c(1)
+					]]
+				},
+				{
+					id: "cloud",
+					needs: { stage: 6 },
+					exchanges: [[c(3, 1), c(4, 1)], [
+						c(4),
+						c(-1),
+						c(3)
+					]]
+				},
+				{
+					id: "noon",
+					needs: { trust: 18 },
+					exchanges: [[c(4, 1), c(1, 1)], [
+						c(3),
+						c(4),
+						c(-1)
+					]]
+				},
+				{
+					id: "voyage",
+					needs: { trust: 26 },
+					exchanges: [
+						[c(5, 1), c(0, 2)],
+						[c(3), c(4)],
+						[c(4), c(1)]
+					]
+				},
+				{
+					id: "shore",
+					needs: { trust: 38 },
+					exchanges: [[
+						{
+							...c(0),
+							ask: "consort"
+						},
+						{
+							...c(2),
+							ask: "friend"
+						},
+						{
+							...c(3),
+							ask: "leave"
+						}
+					]]
+				}
+			]
 		}
 	}
 };
@@ -1316,6 +1625,14 @@ var MAIL_RULES = {
 			her: "sidlak",
 			scenes: 1
 		}),
+		marilagFirst: from("marilag", {
+			her: "marilag",
+			scenes: 1
+		}),
+		luningningFirst: from("luningning", {
+			her: "luningning",
+			scenes: 1
+		}),
 		star: from("masinop", { kl: 4 }, { bituin: 5 }),
 		towers: from("masinop", { kl: 5 }, { husay: 3 }),
 		strait: from("habagat", { stage: 10 }, { panawagan: 1 }),
@@ -1325,6 +1642,8 @@ var MAIL_RULES = {
 		sinagHome: from("sinag", { wed: "sinag" }, { husay: 2 }),
 		himigHome: from("himig", { wed: "himig" }, { husay: 2 }),
 		sidlakHome: from("sidlak", { wed: "sidlak" }, { husay: 2 }),
+		marilagHome: from("marilag", { wed: "marilag" }, { husay: 2 }),
+		luningningHome: from("luningning", { wed: "luningning" }, { husay: 2 }),
 		dark: from("marikit", { stage: 15 }, { panawagan: 1 }),
 		elders: from("masinop", { kl: 8 }, { aralLarge: 1 }),
 		islands: from("masinop", { stage: 20 }, { panawagan: 2 })
@@ -1958,6 +2277,14 @@ var FAMILY_RULES = {
 		sidlak: {
 			love: "cloth",
 			like: ["garland", "sweets"]
+		},
+		marilag: {
+			love: "carving",
+			like: ["cloth", "song"]
+		},
+		luningning: {
+			love: "sweets",
+			like: ["pearl", "garland"]
 		}
 	},
 	answers: {
@@ -2134,6 +2461,64 @@ var FAMILY_RULES = {
 				0,
 				1
 			]]
+		},
+		marilag: {
+			river: [[
+				0,
+				2,
+				1
+			], [
+				2,
+				1,
+				0
+			]],
+			market: [[
+				1,
+				0,
+				2
+			], [
+				2,
+				1,
+				0
+			]],
+			dance: [[
+				2,
+				0,
+				1
+			], [
+				1,
+				2,
+				0
+			]]
+		},
+		luningning: {
+			river: [[
+				1,
+				0,
+				2
+			], [
+				2,
+				1,
+				0
+			]],
+			market: [[
+				2,
+				1,
+				0
+			], [
+				0,
+				2,
+				1
+			]],
+			dance: [[
+				1,
+				2,
+				0
+			], [
+				2,
+				0,
+				1
+			]]
 		}
 	},
 	talksAt: [
@@ -2168,7 +2553,9 @@ var FAMILY_RULES = {
 			mayumi: ["liksi", "tatag"],
 			sinag: ["talino", "liksi"],
 			himig: ["pamumuno", "liksi"],
-			sidlak: ["lakas", "liksi"]
+			sidlak: ["lakas", "liksi"],
+			marilag: ["talino", "tatag"],
+			luningning: ["liksi", "pamumuno"]
 		}
 	},
 	festivalDressLevel: 5,
@@ -2311,6 +2698,16 @@ var HEIR_RULES = {
 			pamamahala: 45,
 			digma: 75,
 			kalakalan: 45
+		},
+		marilag: {
+			pamamahala: 55,
+			digma: 35,
+			kalakalan: 75
+		},
+		luningning: {
+			pamamahala: 60,
+			digma: 55,
+			kalakalan: 50
 		}
 	},
 	spread: 10,
@@ -2643,6 +3040,70 @@ var CONTEST_RULES = {
 			6
 		]
 	}
+};
+// src/content/game/tradition.ts
+/** SYS §3: chosen once, small on purpose. PROVISIONAL - NOT CANON: kingdoms that began before this choice existed may still make it. */
+var TRADITION_RULES = {
+	raises: {
+		ilaya: "ginto",
+		dagatPulo: "kahoy",
+		hagdanan: "palay",
+		kasultanan: "bakal",
+		amihan: "dangal"
+	},
+	bonus: .08,
+	ugnayan: 10
+};
+// src/content/game/habagat.ts
+var none = {
+	resources: {},
+	items: {}
+};
+var perlas = (n) => ({
+	resources: {},
+	items: { perlas: n }
+});
+/** Habagat Voyage, SYS §25: +10% success for 5 days; fragments, Perlas and a ship flag. PROVISIONAL - NOT CANON: when it comes, the points and the amounts. */
+var HABAGAT_RULES = {
+	everyWeeks: 4,
+	offset: 3,
+	days: 5,
+	bonus: .1,
+	points: {
+		coast: 10,
+		strait: 35,
+		openSea: 60
+	},
+	failed: .4,
+	chests: [
+		{
+			at: 20,
+			reward: none,
+			fragments: 5
+		},
+		{
+			at: 60,
+			reward: perlas(20),
+			fragments: 0
+		},
+		{
+			at: 120,
+			reward: none,
+			fragments: 0,
+			flag: "flagHabagat",
+			again: perlas(30)
+		},
+		{
+			at: 200,
+			reward: none,
+			fragments: 10
+		},
+		{
+			at: 320,
+			reward: perlas(40),
+			fragments: 0
+		}
+	]
 };
 // src/content/court/marriage.ts
 /** PROVISIONAL - NOT CANON: everything here. */
@@ -3620,7 +4081,12 @@ var CHALLENGE_RULES = {
 			"rage",
 			"few",
 			"guard",
-			"swift"
+			"swift",
+			"guard",
+			"alone",
+			"swift",
+			"rage",
+			"few"
 		],
 		strength: 1.25,
 		troops: 1.15,
@@ -4113,6 +4579,44 @@ var STORY_CHOICES = {
 			}
 		]
 	},
+	path: {
+		afterStage: 33,
+		options: [
+			{
+				habag: 5,
+				ugnayan: 3,
+				cost: { palay: 900 },
+				gain: { dangal: 40 }
+			},
+			{
+				habag: 0,
+				gain: { dangal: 15 }
+			},
+			{
+				habag: -5,
+				ugnayan: -3,
+				gain: { kahoy: 800 }
+			}
+		]
+	},
+	wood: {
+		afterStage: 35,
+		options: [
+			{
+				habag: 5,
+				gain: { dangal: 130 }
+			},
+			{
+				habag: 0,
+				ugnayan: 10
+			},
+			{
+				habag: 0,
+				ugnayan: 3,
+				gain: { kahoy: 1500 }
+			}
+		]
+	},
 	gong: {
 		afterStage: 30,
 		options: [
@@ -4391,6 +4895,8 @@ var GAME_RULES = {
 	samahan: SAMAHAN_RULES,
 	war: WAR_RULES,
 	contest: CONTEST_RULES,
+	tradition: TRADITION_RULES,
+	habagat: HABAGAT_RULES,
 	buildings: {
 		bahayHari: {
 			unlockKL: 1,
@@ -4900,7 +5406,7 @@ function starsFor(rules, won, hpPct, rounds) {
 * and by specialized/symmetric tests). Pure and deterministic: same (rules, input, seed) → identical result and event log.
 */
 function resolveBattle(rules, input, seed) {
-	const { weather, fire } = rules.stages.find((d) => d.stage === input.stage) ?? {};
+	const { weather, fire, fog } = rules.stages.find((d) => d.stage === input.stage) ?? {};
 	const prng = createPrng(seed);
 	const sides = {
 		player: input.player,
@@ -4945,6 +5451,12 @@ function resolveBattle(rules, input, seed) {
 			round,
 			playerRoll: pRoll,
 			enemyRoll: eRoll
+		});
+		const sight = fog?.rounds.includes(round) ? 1 - (1 - fog.hit) * (rules.fogSight[sides.player.formation] ?? 1) : 1;
+		if (sight < 1) events.push({
+			type: "fog",
+			round,
+			hit: sight
 		});
 		for (const side of ["player", "enemy"]) {
 			const a = sides[side].active;
@@ -4996,7 +5508,7 @@ function resolveBattle(rules, input, seed) {
 			f.atkDebuff = Math.min(rules.squads.strikeMax, f.atkDebuff);
 			f.defDebuff = Math.min(rules.squads.strikeMax, f.defDebuff);
 		}
-		const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy, weather) * pRoll * opening("player", round);
+		const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy, weather) * pRoll * opening("player", round) * sight;
 		const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player, weather) * eRoll * opening("enemy", round);
 		const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP, fx.enemy.guard);
 		const lossP = applyDamage(rules, sides.player, n.player, carry.player, dmgE, fx.player.guard);
@@ -5247,7 +5759,7 @@ function isLooks(rules, s, x) {
 	const list = (v) => Array.isArray(v) && new Set(v).size === v.length && v.every((id) => typeof id === "string" && Object.hasOwn(rules.shop.all, id));
 	if (typeof l !== "object" || l === null || !list(l.owned) || !list(l.on) || !l.on.every((id) => l.owned.includes(id))) return false;
 	const shown = (kind) => l.on.filter((id) => rules.shop.all[id].kind === kind).length;
-	return shown("frame") <= 1 && shown("banner") + (s.banner.hung ? 1 : 0) <= 1;
+	return shown("frame") <= 1 && shown("flag") <= 1 && shown("banner") + (s.banner.hung ? 1 : 0) <= 1;
 }
 // src/core/game/festival.ts
 var NEW_FESTIVAL = {
@@ -5428,6 +5940,12 @@ var newChallenge = (rules) => ({
 	power: bossStages(rules).map(() => 0),
 	beaten: bossStages(rules).map(() => false)
 });
+// src/core/game/habagat.ts
+function isHabagat(rules, x) {
+	const h = x;
+	const count = (n) => Number.isSafeInteger(n) && n >= 0;
+	return typeof h === "object" && h !== null && Number.isSafeInteger(h.week) && h.week % rules.habagat.everyWeeks === rules.habagat.offset && count(h.points) && Array.isArray(h.opened) && new Set(h.opened).size === h.opened.length && h.opened.every((i) => count(i) && i < rules.habagat.chests.length && h.points >= rules.habagat.chests[i].at);
+}
 // src/core/game/missions.ts
 var newMissions = (battleSeed) => ({
 	list: [],
@@ -5547,7 +6065,9 @@ var NEW_CONSORTS = {
 	mayumi: STRANGER,
 	sinag: STRANGER,
 	himig: STRANGER,
-	sidlak: STRANGER
+	sidlak: STRANGER,
+	marilag: STRANGER,
+	luningning: STRANGER
 };
 var NO_POSTS = {
 	seats: {},
@@ -5609,7 +6129,9 @@ function createInitialGameState(rules, economy, battleSeed) {
 			rafts: null,
 			shore: null,
 			forge: null,
-			gong: null
+			gong: null,
+			path: null,
+			wood: null
 		},
 		ending: null,
 		flags: {
@@ -5892,7 +6414,9 @@ var NO_CHOICES = {
 	rafts: null,
 	shore: null,
 	forge: null,
-	gong: null
+	gong: null,
+	path: null,
+	wood: null
 };
 // src/core/game/finale.ts
 var endingFor = (rules, allies) => allies >= rules.finale.allies.consensus ? "consensus" : allies >= rules.finale.allies.arms ? "arms" : "council";
@@ -5928,7 +6452,7 @@ function parseSaveDocument(raw, rules) {
 	};
 	if (!isRec(raw)) return fail("document is not an object");
 	const { schemaVersion, lastSavedUtcMs, clockChangeFlag, settleRemainderMs, economy } = raw;
-	if (schemaVersion !== 41) fail("unexpected schemaVersion");
+	if (schemaVersion !== 42) fail("unexpected schemaVersion");
 	if (!Number.isInteger(lastSavedUtcMs)) fail("lastSavedUtcMs");
 	if (typeof clockChangeFlag !== "boolean") fail("clockChangeFlag");
 	if (!Number.isInteger(settleRemainderMs) || settleRemainderMs < 0 || settleRemainderMs >= rules.economy.stepMs) fail("settleRemainderMs out of range");
@@ -5993,7 +6517,7 @@ function parseGame(raw, rules, economy, fail) {
 	if (!isCount(battleSeed) || battleSeed > 0xffffffff) return fail("battleSeed");
 	const { axisLimit, maxWaiting } = rules.court;
 	if (!isRec(court) || !Number.isSafeInteger(court.habag) || Math.abs(court.habag) > axisLimit || !isCount(court.judged) || !isCount(court.waiting) || court.waiting > maxWaiting || court.nextPetitionUtcMs !== null && !isTime(court.nextPetitionUtcMs) || court.waiting === maxWaiting && court.nextPetitionUtcMs !== null) return fail("court");
-	if (!isRec(sea) || !isCount(sea.nextId) || !isCount(sea.seed) || sea.seed > 0xffffffff || !isCount(sea.fragments) || !Array.isArray(sea.ships) || sea.ships.length > rules.sea.maxShips || sea.ships.length > 0 && economy.buildings.pantalan < 1 || new Set(sea.ships.map((x) => isRec(x) ? x.id : null)).size !== sea.ships.length || !sea.ships.every((x) => isRec(x) && isCount(x.id) && x.id < sea.nextId && typeof x.kind === "string" && Object.hasOwn(rules.sea.ships, x.kind) && isCount(x.durability) && x.durability <= rules.sea.durability && isTime(x.readyUtcMs) && (x.voyage === null || isRec(x.voyage) && x.durability >= rules.sea.minDurability && typeof x.voyage.to === "string" && Object.hasOwn(rules.sea.places, x.voyage.to) && typeof x.voyage.captain === "string" && Object.hasOwn(rules.heroes.roster, x.voyage.captain) && isTime(x.voyage.startUtcMs) && isTime(x.voyage.endUtcMs) && typeof x.voyage.chance === "number" && x.voyage.chance >= 0 && x.voyage.chance <= 1 && isCount(x.voyage.seed) && x.voyage.seed <= 0xffffffff))) return fail("sea");
+	if (!isRec(sea) || !isCount(sea.nextId) || !isCount(sea.seed) || sea.seed > 0xffffffff || !isCount(sea.fragments) || !Array.isArray(sea.ships) || sea.ships.length > rules.sea.maxShips || sea.ships.length > 0 && economy.buildings.pantalan < 1 || new Set(sea.ships.map((x) => isRec(x) ? x.id : null)).size !== sea.ships.length || !sea.ships.every((x) => isRec(x) && isCount(x.id) && x.id < sea.nextId && typeof x.kind === "string" && Object.hasOwn(rules.sea.ships, x.kind) && isCount(x.durability) && x.durability <= rules.sea.durability && isTime(x.readyUtcMs) && (x.voyage === null || isRec(x.voyage) && x.durability >= rules.sea.minDurability && typeof x.voyage.to === "string" && Object.hasOwn(rules.sea.places, x.voyage.to) && typeof x.voyage.captain === "string" && Object.hasOwn(rules.heroes.roster, x.voyage.captain) && isTime(x.voyage.startUtcMs) && isTime(x.voyage.endUtcMs) && typeof x.voyage.chance === "number" && x.voyage.chance >= 0 && x.voyage.chance <= 1 && isCount(x.voyage.seed) && x.voyage.seed <= 0xffffffff && (x.voyage.feast === void 0 || x.voyage.feast === true)))) return fail("sea");
 	const dip = rules.diplomacy;
 	const isDay = (v) => v === null || Number.isInteger(v);
 	if (!isRec(ties) || Object.keys(ties).length !== factionIds(rules).length || !factionIds(rules).every((f) => {
@@ -6081,6 +6605,8 @@ function parseGame(raw, rules, economy, fail) {
 	if (g.looks !== void 0 && !isLooks(rules, g, g.looks)) return fail("looks");
 	if (g.companions !== void 0 && !isCompanions(rules, g, g.companions)) return fail("companions");
 	if (g.lastWar !== void 0 && (!isCount(g.lastWar) || g.lastWar < 1)) return fail("last war");
+	if (g.habagat !== void 0 && !isHabagat(rules, g.habagat)) return fail("habagat");
+	if (g.tradition !== void 0 && (typeof g.tradition !== "string" || !Object.hasOwn(rules.tradition.raises, g.tradition))) return fail("tradition");
 	if (g.contest !== void 0 && !isContest(rules, g.contest)) return fail("contest");
 	if (g.giants !== void 0 && !isGiants(rules, g.giants)) return fail("giants");
 	if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail("heirs");
@@ -6707,6 +7233,18 @@ function migrateV40ToV41(raw) {
 		}
 	};
 }
+// src/infrastructure/migrations/v41-to-v42.ts
+/** v42 adds Chapter 7 (Stages 31-35) with its boss and its two choices, and Marilag and Luningning, whom the king meets in town. */
+var migrateV41ToV42 = (rules) => (raw) => {
+	const d = addStages(rules, 42)(raw);
+	return {
+		...d,
+		consorts: Object.fromEntries(Object.keys(NEW_CONSORTS).map((id) => [id, {
+			...STRANGER,
+			...d.consorts[id]
+		}]))
+	};
+};
 // src/infrastructure/migrations/all.ts
 var migrationsFor = (rules, utcOffsetMin) => ({
 	1: migrateV1ToV2(rules),
@@ -6748,7 +7286,8 @@ var migrationsFor = (rules, utcOffsetMin) => ({
 	37: migrateV37ToV38(rules),
 	38: migrateV38ToV39(rules),
 	39: migrateV39ToV40(rules),
-	40: migrateV40ToV41
+	40: migrateV40ToV41,
+	41: migrateV41ToV42(rules)
 });
 // src/infrastructure/migrations/migrate.ts
 function migrateDocument(doc, fromVersion, currentVersion, migrations) {
@@ -6925,7 +7464,7 @@ function arenaServer(o) {
 			keys: async () => []
 		},
 		hasher: new WebCryptoHasher(),
-		currentSchemaVersion: 41,
+		currentSchemaVersion: 42,
 		migrations: migrationsFor(GAME_RULES, 0),
 		validate: (raw) => parseSaveDocument(raw, GAME_RULES)
 	});

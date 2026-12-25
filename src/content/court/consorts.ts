@@ -24,7 +24,7 @@ export interface ConsortDef {
   readonly acceptsAt: number;
   readonly bonus: Partial<ProductionBonuses>;
 }
-export type ConsortId = 'hiyas' | 'ligaya' | 'mayumi' | 'sinag' | 'himig' | 'sidlak';
+export type ConsortId = 'hiyas' | 'ligaya' | 'mayumi' | 'sinag' | 'himig' | 'sidlak' | 'marilag' | 'luningning';
 export interface ConsortRules {
   readonly people: Readonly<Record<ConsortId, ConsortDef>>;
   readonly meetEveryMs: number;
@@ -85,7 +85,7 @@ export const CONSORT_RULES: ConsortRules = {
         { id: 'gate', needs: { trust: 36 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
       ],
     },
-    // Two women of the capital itself, met while walking through town.
+    // Four women of the capital itself, met while walking through town.
     himig: {
       age: 28, arrivesAfterStage: 0, town: { friends: 1, talks: [[3, 2], [2, 4], [4, 3]] }, acceptsAt: 50, bonus: { palay: 0.03, kahoy: 0.03 },
       scenes: [
@@ -106,6 +106,28 @@ export const CONSORT_RULES: ConsortRules = {
         { id: 'flower', needs: { trust: 18 }, exchanges: [[c(1, 1), c(4, 1)], [c(4), c(-1), c(3)]] },
         { id: 'challenge', needs: { trust: 26 }, exchanges: [[c(5, 1), c(0, 2)], [c(4), c(3)], [c(4), c(1)]] },
         { id: 'guard', needs: { trust: 38 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
+      ],
+    },
+    marilag: {
+      age: 31, arrivesAfterStage: 0, town: { friends: 5, talks: [[4, 2], [2, 4], [4, 3]] }, acceptsAt: 50, bonus: { ginto: 0.05 },
+      scenes: [
+        { id: 'scales', exchanges: [[c(4, 1), c(2, 2)], [c(2, 3), c(3, 4)], [c(3, 5), c(2, 4)], [c(3)], [c(2)], [c(3)]] },
+        { id: 'thumb', exchanges: [[c(2, 1), c(4, 1)], [c(4), c(3), c(1)]] },
+        { id: 'false', needs: { stage: 4 }, exchanges: [[c(4, 1), c(3, 1)], [c(3), c(-2), c(4)]] },
+        { id: 'mother', needs: { trust: 18 }, exchanges: [[c(3, 1), c(4, 1)], [c(4), c(3), c(-1)]] },
+        { id: 'order', needs: { trust: 26 }, exchanges: [[c(5, 1), c(0, 2)], [c(4), c(3)], [c(1), c(4)]] },
+        { id: 'ring', needs: { trust: 38 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
+      ],
+    },
+    luningning: {
+      age: 29, arrivesAfterStage: 0, town: { friends: 7, talks: [[2, 4], [4, 2], [3, 4]] }, acceptsAt: 50, bonus: { kahoy: 0.03, dangal: 0.03 },
+      scenes: [
+        { id: 'night', exchanges: [[c(2, 1), c(4, 2)], [c(3, 3), c(2, 4)], [c(3, 5), c(2, 4)], [c(3)], [c(2)], [c(3)]] },
+        { id: 'names', exchanges: [[c(4, 1), c(2, 1)], [c(3), c(4), c(1)]] },
+        { id: 'cloud', needs: { stage: 6 }, exchanges: [[c(3, 1), c(4, 1)], [c(4), c(-1), c(3)]] },
+        { id: 'noon', needs: { trust: 18 }, exchanges: [[c(4, 1), c(1, 1)], [c(3), c(4), c(-1)]] },
+        { id: 'voyage', needs: { trust: 26 }, exchanges: [[c(5, 1), c(0, 2)], [c(3), c(4)], [c(4), c(1)]] },
+        { id: 'shore', needs: { trust: 38 }, exchanges: [[{ ...c(0), ask: 'consort' }, { ...c(2), ask: 'friend' }, { ...c(3), ask: 'leave' }]] },
       ],
     },
   },

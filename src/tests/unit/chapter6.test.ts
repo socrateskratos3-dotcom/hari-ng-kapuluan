@@ -28,8 +28,8 @@ describe('Chapter 6', () => {
     expect(fightStage(G, at(25, 9), order, T0)).toMatchObject({ code: 'NEEDS_KINGDOM_LEVEL', amount: 10 });
     expect(fightStage(G, at(24), order, T0)).toMatchObject({ code: 'STAGE_LOCKED' });
     expect(fightStage(G, at(25), order, T0).ok).toBe(true);
-    expect(bossStages(G)).toEqual([5, 10, 15, 20, 25, 30]);
-    expect(BOSS[30]).toBeDefined(); expect(CHAPTER).toHaveLength(6);
+    expect(bossStages(G)).toEqual([5, 10, 15, 20, 25, 30, 35]);
+    expect(BOSS[30]).toBeDefined(); expect(CHAPTER).toHaveLength(7);
   });
   it('throws burning stones at both armies, and a shield wall catches half', () => {
     const open = fires(28, 'hanay');
@@ -55,8 +55,8 @@ describe('Chapter 6', () => {
     const back = parseSaveDocument(upgrade({ ...d, choices: { ...d.choices, shore: 1 }, challenge: { ...d.challenge, power: [2, 0, 0, 1, 3, 0], beaten: [true, false, false, true, true, false] } }, 37), G);
     expect(back.stageStars).toEqual(d.stageStars);
     expect(back.choices).toEqual({ ...d.choices, shore: 1, forge: null, gong: null });
-    expect(back.challenge).toMatchObject({ power: [2, 0, 0, 1, 3, 0], beaten: [true, false, false, true, true, false] });
-    expect(back.challenge.hard).toHaveLength(30);
+    expect(back.challenge).toMatchObject({ power: [2, 0, 0, 1, 3, 0, 0], beaten: [true, false, false, true, true, false, false] });
+    expect(back.challenge.hard).toHaveLength(35);
   });
   it('asks its two choices once, after Stages 28 and 30', () => {
     expect(decide(G, at(27), 'forge', 1)).toMatchObject({ code: 'CHOICE_LOCKED' });

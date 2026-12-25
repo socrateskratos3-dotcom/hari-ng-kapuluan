@@ -1,7 +1,7 @@
 import type { LookId, LookKind } from '../application';
 
 export const LOOK_KIND: Readonly<Record<LookKind, readonly [name: string, where: string]>> = {
-  frame: ['Frames', 'For your picture at the top'], banner: ['Banners', 'For your throne room'], decor: ['Town', 'For the town where your people live'],
+  frame: ['Frames', 'For your picture at the top'], banner: ['Banners', 'For your throne room'], decor: ['Town', 'For the town where your people live'], flag: ['Flags', 'For all of your ships'],
 };
 /** Name, meaning and a few words. */
 export const LOOK: Readonly<Record<LookId, readonly [name: string, gloss: string, about: string]>> = {
@@ -17,4 +17,8 @@ export const LOOK: Readonly<Record<LookId, readonly [name: string, gloss: string
   decorSulo: ['Mga Sulo', 'Torches', 'Two tall torches beside the great stairs. Nobody trips on the last step any more.'],
   decorBangka: ['Bangkang Bulaklak', 'Flower boat', 'It drifts on the river full of flowers and fruit. The fruit is not for guards.'],
   decorArko: ['Arko ng Pista', 'Festival arch', 'Bamboo, palm leaves and rice stalks over the main road. Everyone finds a reason to walk under it.'],
+  flagTala: ['Bandilang Tala', 'Star flag', 'The star that never moves. Your sailors like to know that at least one thing agrees with them.'],
+  flagPawikan: ['Bandilang Pawikan', 'Sea turtle flag', 'Slow, calm, and always home again in the end. Every mother at the harbor votes for this one.'],
+  flagLimbas: ['Bandilang Limbas', 'Sea hawk flag', 'It sees the fish long before the fish sees anything at all.'],
+  flagHabagat: ['Bandila ng Habagat', 'Monsoon flag', 'Only for crews that sailed when the great wind blew. It has two tails, because one was not enough.'],
 };

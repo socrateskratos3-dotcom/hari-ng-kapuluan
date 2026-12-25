@@ -25,7 +25,9 @@ describe('women met in town', () => {
     expect([0, 1, 3].map((n) => womanOut(G, at({}, n)))).toEqual([null, 'himig', 'himig']);
     expect(womanOut(G, at({ himig: { street: 3 } }, 2))).toBeNull();
     expect(womanOut(G, at({ himig: { street: 3 } }, 3))).toBe('sidlak');
-    expect(womanOut(G, at({ himig: { street: 3 }, sidlak: { street: 3 } }, 5))).toBeNull();
+    expect(womanOut(G, at({ himig: { street: 3 }, sidlak: { street: 3 } }, 4))).toBeNull();
+    expect(womanOut(G, at({ himig: { street: 3 }, sidlak: { street: 3 } }, 5))).toBe('marilag');
+    expect(womanOut(G, at({ himig: { street: 3 }, sidlak: { street: 3 }, marilag: { street: 3 } }, 7))).toBe('luningning');
   });
   it('take one walk for each talk, and come to court after the last', () => {
     let d = at({}, 1);
@@ -99,7 +101,7 @@ describe('words and saves', () => {
   it('v35 keeps what an old save had, and refuses made-up places at court', () => {
     const d = at({ hiyas: WED });
     const old = JSON.parse(JSON.stringify(d)) as { schemaVersion: number; consorts: Record<string, Record<string, unknown>> };
-    delete old.consorts.himig; delete old.consorts.sidlak;
+    delete old.consorts.himig; delete old.consorts.sidlak; delete old.consorts.marilag; delete old.consorts.luningning;
     for (const b of Object.values(old.consorts)) for (const k of ['street', 'room', 'title', 'hero']) delete b[k];
     expect(parseSaveDocument(upgrade(old, 34), G)).toEqual(seasoned(d));
     for (const bad of [{ ...WED, bond: 59, room: true }, { ...WED, bond: 239, title: true }, { room: true, bond: 240 }, { ...WED, hero: 'urduja' as HeroId }, { street: 1 }]) expect(() => reads(at({ hiyas: bad }))).toThrow();

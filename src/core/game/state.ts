@@ -30,6 +30,8 @@ import type { GiftId } from '../../content/court/family';
 import type { Aptitude, HeirRole } from '../../content/court/heirs';
 import type { JourneyId } from '../../content/court/heir-deeds';
 import type { HeroId, SkillSlot } from '../../content/heroes/roster';
+import type { FactionId } from '../../content/game/diplomacy';
+import type { HabagatState } from './habagat';
 import type { ResourceId } from '../../content/economy/types';
 import type { EconomyState } from '../economy/types';
 import { dangalCap, storageCap } from '../economy/rates';
@@ -91,6 +93,10 @@ export interface GameState {
   readonly isles?: IslesState;
   /** Missing until something is bought in the Perlas shop. */
   readonly looks?: LooksState;
+  /** The founding tradition. Missing until it is chosen. */
+  readonly tradition?: FactionId;
+  /** The Habagat Voyage of this week. Missing until the first ship is home. */
+  readonly habagat?: HabagatState;
   readonly challenge: ChallengeState;
   readonly festival: FestivalState;
   readonly banner: BannerState;
@@ -172,7 +178,7 @@ export interface FamilyState { readonly moments: number; readonly lastUtcMs: num
 export const NEW_FAMILY: FamilyState = { moments: 0, lastUtcMs: null };
 
 export const STRANGER: Bond = { trust: 0, scenes: 0, meals: 0, lastMetUtcMs: null, status: 'guest', bond: 0, dates: 0, lastDateUtcMs: null, lastGiftUtcMs: null, gifts: [], talks: 0, festival: false, street: 0, room: false, title: false, hero: null };
-export const NEW_CONSORTS: GameState['consorts'] = { hiyas: STRANGER, ligaya: STRANGER, mayumi: STRANGER, sinag: STRANGER, himig: STRANGER, sidlak: STRANGER };
+export const NEW_CONSORTS: GameState['consorts'] = { hiyas: STRANGER, ligaya: STRANGER, mayumi: STRANGER, sinag: STRANGER, himig: STRANGER, sidlak: STRANGER, marilag: STRANGER, luningning: STRANGER };
 export interface PostsState {
   readonly seats: Readonly<Partial<Record<GameBuildingId, HeroId>>>;
   /** When the last free appointment was used. */
@@ -247,7 +253,7 @@ export function createInitialGameState(rules: GameRules, economy: EconomyState, 
     army: { available: NO_TROOPS, ranks: NO_RANKS, wounded: [] },
     inventory: { panawagan: rules.startPanawagan, aralSmall: 0, aralMedium: 0, aralLarge: 0, husay: 0, perlas: 0, bituin: 0 },
     stageStars: rules.battle.stages.map(() => 0),
-    choices: { rations: null, aid: null, rafts: null, shore: null, forge: null, gong: null }, ending: null,
+    choices: { rations: null, aid: null, rafts: null, shore: null, forge: null, gong: null, path: null, wood: null }, ending: null,
     flags: { founderSalvageGranted: false, firstMusterUsed: false },
     battleSeed: battleSeed >>> 0,
     court: NEW_COURT, posts: NO_POSTS, consorts: NEW_CONSORTS, family: NEW_FAMILY, visits: newVisits(rules), mail: NEW_MAIL, weapons: noWeapons(rules), outfits: {}, challenge: newChallenge(rules), festival: NEW_FESTIVAL, banner: NO_BANNER, heirs: [], successor: null, border: 0, leader: rules.heroes.firstLeader, squads: NO_SQUADS, summon: newSummon(battleSeed), missions: newMissions(battleSeed), week: NEW_WEEK, login: NEW_LOGIN, gear: newGear(battleSeed), sea: newSea(battleSeed), ties: newTies(rules), trade: newTrade(rules),

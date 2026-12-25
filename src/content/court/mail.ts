@@ -5,7 +5,7 @@ import type { HeroId } from '../heroes/roster';
 import type { ChestReward } from '../game/missions';
 
 export type LetterId = 'welcome' | 'gate' | 'ledger' | 'channel' | 'granary' | 'river' | 'strait' | 'dark' | 'islands' | 'star' | 'towers' | 'elders' | 'alonJoins' | 'lagudJoins' | 'salihahJoins' | 'agumJoins' | 'anwarJoins' | 'tarayJoins' | 'nurjanaJoins' | 'tambuliJoins' | 'naimasJoins' | 'kuyagJoins'
-  | 'hiyasFirst' | 'ligayaFirst' | 'mayumiFirst' | 'sinagFirst' | 'himigFirst' | 'sidlakFirst' | 'hiyasHome' | 'ligayaHome' | 'mayumiHome' | 'sinagHome' | 'himigHome' | 'sidlakHome';
+  | 'hiyasFirst' | 'ligayaFirst' | 'mayumiFirst' | 'sinagFirst' | 'himigFirst' | 'sidlakFirst' | 'marilagFirst' | 'luningningFirst' | 'hiyasHome' | 'ligayaHome' | 'mayumiHome' | 'sinagHome' | 'himigHome' | 'sidlakHome' | 'marilagHome' | 'luningningHome';
 /** Only original characters write. The people of the record and of the epics are never given invented words. */
 export type Writer = 'masinop' | ConsortId | TownId | Extract<HeroId, 'bagwis' | 'marikit' | 'habagat' | 'alon' | 'lagud' | 'salihah' | 'agum' | 'anwar' | 'taray' | 'nurjana' | 'tambuli' | 'naimas' | 'kuyag'>;
 /** Every condition, once true, stays true. */
@@ -44,6 +44,8 @@ export const MAIL_RULES: MailRules = {
     sinagFirst: from('sinag', { her: 'sinag', scenes: 1 }),
     himigFirst: from('himig', { her: 'himig', scenes: 1 }),
     sidlakFirst: from('sidlak', { her: 'sidlak', scenes: 1 }),
+    marilagFirst: from('marilag', { her: 'marilag', scenes: 1 }),
+    luningningFirst: from('luningning', { her: 'luningning', scenes: 1 }),
     star: from('masinop', { kl: 4 }, { bituin: 5 }),
     towers: from('masinop', { kl: 5 }, { husay: 3 }),
     strait: from('habagat', { stage: 10 }, { panawagan: 1 }),
@@ -53,6 +55,8 @@ export const MAIL_RULES: MailRules = {
     sinagHome: from('sinag', { wed: 'sinag' }, { husay: 2 }),
     himigHome: from('himig', { wed: 'himig' }, { husay: 2 }),
     sidlakHome: from('sidlak', { wed: 'sidlak' }, { husay: 2 }),
+    marilagHome: from('marilag', { wed: 'marilag' }, { husay: 2 }),
+    luningningHome: from('luningning', { wed: 'luningning' }, { husay: 2 }),
     dark: from('marikit', { stage: 15 }, { panawagan: 1 }),
     elders: from('masinop', { kl: 8 }, { aralLarge: 1 }),
     islands: from('masinop', { stage: 20 }, { panawagan: 2 }),

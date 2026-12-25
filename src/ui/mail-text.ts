@@ -30,6 +30,10 @@ export const LETTER: Record<LetterId, { readonly title: string; readonly lines: 
   sinagFirst: { title: 'A fair price', lines: ['You did not bargain with me the other day. In my country that is either very polite or very foolish.', 'I have thought about it, and I believe it was polite. Next time, please bargain. It is more fun.'] },
   himigFirst: { title: 'Somebody wrote this for me', lines: ['I am saying this, and your steward is writing it, very fast. Hello, Masinop. No, write that too.', 'Thank you for the evening. The new verse has a second foot in it now, so that the first one is not alone.'] },
   sidlakFirst: { title: 'Tomorrow', lines: ['Before the sun. Eat something first, but not much.', 'You did well today. I do not say it in the yard, because then everybody wants one.'] },
+  marilagFirst: { title: 'A receipt', lines: ['Received: one evening, in good condition. Weight: more than I expected.', 'I have checked it twice. You may have another at the same price.'] },
+  luningningFirst: { title: 'Written at night', lines: ['It is very late, or very early. The whole palace is asleep except for me, a guard and one frog.', 'The bright star over your roof is the one I showed you. If you are reading this in the morning, it is still there. You only cannot see it.'] },
+  marilagHome: { title: 'About the ring', lines: ['You asked if I would make my own. I made four, and I melted three. The fourth has a small mistake on the inside, where only I can feel it.', 'I am leaving it like that. I do not trust things without one any more.'] },
+  luningningHome: { title: 'By daylight', lines: ['I got up at noon, on purpose, to see what you do all day. It is very bright, and everybody wants something from you.', 'I went back to bed. But I moved my charts to the window on your side, so now I can see your lamp and the harbor at the same time.'] },
   himigHome: { title: 'Good morning, song', lines: ['I am learning my letters. This is the first thing I have written by myself, and it took me since before the rooster.', 'It says: I am home.'] },
   sidlakHome: { title: 'I let you sleep', lines: ['The sun is up, and I have not woken you. Please note the date, because it will not happen again.', 'I did my forms in the yard, and then I stood at the door for a while. I counted the ways out of the room, and then I noticed that I did not want one.'] },
   hiyasHome: { title: 'To find on your desk', lines: ['You were still asleep when I left for the harbor, with a map on your face. I moved the map.', 'I have lived in many good houses. This is the first where I have unpacked everything.'] },
@@ -52,5 +56,5 @@ export const DAILY: Record<TownId, string> = {
 };
 export const WRITER: Record<Exclude<Writer, TownId>, string> = {
   masinop: 'Masinop, your steward', bagwis: 'Bagwis', marikit: 'Marikit', habagat: 'Habagat', alon: 'Alon', lagud: 'Lagud', salihah: 'Salihah', agum: 'Agum', anwar: 'Anwar', taray: 'Taray', nurjana: 'Nurjana', tambuli: 'Tambuli', naimas: 'Naimas', kuyag: 'Kuyag',
-  hiyas: 'Hiyas', ligaya: 'Ligaya', mayumi: 'Mayumi', sinag: 'Sinag', himig: 'Himig', sidlak: 'Sidlak',
+  hiyas: 'Hiyas', ligaya: 'Ligaya', mayumi: 'Mayumi', sinag: 'Sinag', himig: 'Himig', sidlak: 'Sidlak', marilag: 'Marilag', luningning: 'Luningning',
 };

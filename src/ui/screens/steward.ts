@@ -40,6 +40,8 @@ export function waiting(v: KingdomView): Task[] {
   if (animal) add('flower', 'Someone at the gate', 'A small visitor is waiting for you', `animal:${animal.id}`);
   if (v.moment?.waitSeconds === 0) add('flower', CONSORT[v.moment.her].name, 'A family moment waits for you', 'moment');
   if (v.festival.open && v.festival.earned >= v.festival.decreeAt && !v.festival.decree) add('palay', 'Pista ng Ani', 'Your harvest decree is ready', 'pista');
+  if (v.habagat.ready > 0) add('boat', 'Habagat Voyage', `${count(v.habagat.ready, 'chest')} to open`, 'habagat');
+  if (v.tradition.id === null && (v.stages[0]?.stars ?? 0) > 0) add('court', 'A tradition for your kingdom', 'The elders ask what your people will be known for', 'tradition');
   return out;
 }
 

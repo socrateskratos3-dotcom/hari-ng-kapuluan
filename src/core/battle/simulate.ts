@@ -157,7 +157,7 @@ export function starsFor(rules: BattleRules, won: boolean, hpPct: number, rounds
  * and by specialized/symmetric tests). Pure and deterministic: same (rules, input, seed) → identical result and event log.
  */
 export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: number): BattleResult {
-  const { weather, fire } = rules.stages.find((d) => d.stage === input.stage) ?? {};
+  const { weather, fire, fog } = rules.stages.find((d) => d.stage === input.stage) ?? {};
   const prng = createPrng(seed);
   const sides: Record<Side, SideSetup> = { player: input.player, enemy: input.enemy };
   const n: Record<Side, Counts> = { player: copy(input.player.troops), enemy: copy(input.enemy.troops) };
@@ -180,6 +180,9 @@ export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: nu
     const pRoll = rules.damageRollMin + (rules.damageRollMax - rules.damageRollMin) * prng.next();
     const eRoll = rules.damageRollMin + (rules.damageRollMax - rules.damageRollMin) * prng.next();
     events.push({ type: 'round_start', round, playerRoll: pRoll, enemyRoll: eRoll });
+
+    const sight = fog?.rounds.includes(round) ? 1 - (1 - fog.hit) * (rules.fogSight[sides.player.formation] ?? 1) : 1;
+    if (sight < 1) events.push({ type: 'fog', round, hit: sight });
 
     for (const side of ['player', 'enemy'] as const) {
       const a = sides[side].active;
@@ -211,7 +214,7 @@ export function resolveBattle(rules: BattleRules, input: ResolverInput, seed: nu
       f.defDebuff = Math.min(rules.squads.strikeMax, f.defDebuff);
     }
     // atkDebuff/defDebuff stored on the inflicting side; baseDamage reads them from the defender's perspective.
-    const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy, weather) * pRoll * opening('player', round);
+    const dmgP = baseDamage(rules, sides.player, n.player, fx.player, sides.enemy, n.enemy, fx.enemy, weather) * pRoll * opening('player', round) * sight;
     const dmgE = baseDamage(rules, sides.enemy, n.enemy, fx.enemy, sides.player, n.player, fx.player, weather) * eRoll * opening('enemy', round);
     // simultaneous: both computed from start-of-round state
     const lossE = applyDamage(rules, sides.enemy, n.enemy, carry.enemy, dmgP, fx.enemy.guard);

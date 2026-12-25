@@ -2,7 +2,7 @@ import type { LookId } from '../../content/game/shop';
 import type { GameRules } from '../../content/game/types';
 import type { GameState, Outcome } from './state';
 
-/** What was bought with Perlas, and what is shown now: one frame, one banner and any number of decorations. */
+/** What was bought with Perlas, and what is shown now: one frame, one banner, one ship flag and any number of decorations. */
 export interface LooksState { readonly owned: readonly LookId[]; readonly on: readonly LookId[] }
 const NONE: LooksState = { owned: [], on: [] };
 export const looksOf = (s: GameState): LooksState => s.looks ?? NONE;
@@ -28,6 +28,7 @@ export function buyLook<S extends GameState>(rules: GameRules, s: S, id: LookId)
   const l = looksOf(s);
   if (l.owned.includes(id)) return { ok: false, code: 'SOLD_OUT' };
   const { price } = rules.shop.all[id];
+  if (price === null) return { ok: false, code: 'NOT_READY' };
   if (s.inventory.perlas < price) return { ok: false, code: 'NOT_ENOUGH_PERLAS', amount: price - s.inventory.perlas };
   return showLook(rules, { ...s, inventory: { ...s.inventory, perlas: s.inventory.perlas - price }, looks: { ...l, owned: [...l.owned, id] } }, id, true);
 }
@@ -37,5 +38,5 @@ export function isLooks(rules: GameRules, s: GameState, x: unknown): x is LooksS
   const list = (v: unknown): v is LookId[] => Array.isArray(v) && new Set(v).size === v.length && v.every((id) => typeof id === 'string' && Object.hasOwn(rules.shop.all, id));
   if (typeof l !== 'object' || l === null || !list(l.owned) || !list(l.on) || !l.on.every((id) => l.owned.includes(id))) return false;
   const shown = (kind: string): number => l.on.filter((id) => rules.shop.all[id].kind === kind).length;
-  return shown('frame') <= 1 && shown('banner') + (s.banner.hung ? 1 : 0) <= 1;
+  return shown('frame') <= 1 && shown('flag') <= 1 && shown('banner') + (s.banner.hung ? 1 : 0) <= 1;
 }

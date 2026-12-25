@@ -2,7 +2,9 @@ import type { KingdomView } from '../../application';
 import { bar, button, icon, note } from '../components/parts';
 import { gameIcon } from '../live/icons';
 import { RULER_TITLE } from '../ruler-text';
-import { HERO, num, rewardText } from '../text';
+import { TRADITION } from '../tradition-text';
+import { wayArt } from '../art';
+import { HERO, RES, num, rewardText } from '../text';
 
 const percent = (n: number): string => `${Math.round(n * 1000) / 10}%`;
 
@@ -29,6 +31,7 @@ export function rulerSheet(v: KingdomView): [title: string, body: string] {
     ${r.gifts > 0 ? button(r.gifts === 1 ? 'Take your gift' : `Take your ${r.gifts} gifts`, 'ruler-gifts', { kind: 'primary', wide: true }) : ''}
     <section class="panel perks"><h3>What your level gives</h3>${perk('palay', `+${percent(r.bonus)} to all production`, full ? 'The most it can give' : `+${percent(r.bonus + r.perLevel)} at level ${r.level + 1}`, true)}
       ${perk('house', 'Second builder', r.level >= r.secondBuilder ? 'Two buildings can grow at the same time' : `At level ${r.secondBuilder}. Two buildings can grow at the same time`, r.level >= r.secondBuilder)}</section>
+    <section class="panel tradition-line"><h3>Your tradition</h3>${v.tradition.id ? `<div class="row perk">${wayArt(v.tradition.id)}<span><b>${TRADITION[v.tradition.id][0]}</b><small>+${percent(v.tradition.bonus)} ${RES[v.tradition.raises[v.tradition.id]][0]}</small></span></div>` : '<p>Your kingdom has not chosen one yet.</p>'}${button(v.tradition.id ? 'Read about it' : 'Choose a tradition', 'tradition', { kind: v.tradition.id ? 'plain' : 'primary', wide: true })}</section>
     <section class="panel"><h3>XP you gain</h3>${from}</section>
     ${button(`Achievements · ${v.missions.feats.list.filter((f) => f.state === 'claimed').length} / ${v.missions.feats.list.length}${v.missions.feats.ready > 0 ? ` · ${v.missions.feats.ready} to claim` : ''}`, 'missions-tab:feats', { wide: true })}
     <h3>Titles and frames</h3><ol class="titles">${titles}</ol>

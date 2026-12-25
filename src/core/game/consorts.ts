@@ -93,6 +93,7 @@ export function productionBonuses(rules: GameRules, s: GameState, now: number): 
   }
   const everywhere = roleBonus(rules, s, 'regent', now) + successorBonus(rules, s) + rulerBonus(rules, s); // SYS §1: the ruler's own level
   for (const k of Object.keys(all) as (keyof ProductionBonuses)[]) all[k] += everywhere + marriageBonus(rules, s, k);
+  if (s.tradition) all[rules.tradition.raises[s.tradition]] += rules.tradition.bonus; // SYS §3
   if (decreeOn(rules, s)) all.palay += rules.festival.decreeBonus; // SYS §25
   return all;
 }

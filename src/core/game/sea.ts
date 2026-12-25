@@ -8,6 +8,7 @@ import { trySpend } from '../economy/rates';
 import { commanderFor, heroBusy } from './leader';
 import { countMission, type Granted } from './missions';
 import { countVoyage } from './week';
+import { countHabagat, habagatBonus, habagatDays, habagatPoints, habagatWeek } from './habagat';
 import { heroJoined } from './posts';
 import { signature } from './signature';
 import { addRulerXp } from './ruler';
@@ -17,6 +18,8 @@ export interface Voyage {
   readonly to: DestinationId; readonly captain: HeroId; readonly startUtcMs: number; readonly endUtcMs: number;
   /** Fixed when the ship leaves, so nothing done later (or reloading) changes the result. */
   readonly chance: number; readonly seed: number;
+  /** It left with the wind of the Habagat Voyage. */
+  readonly feast?: true;
 }
 export interface Ship { readonly id: number; readonly kind: ShipKind; readonly durability: number; /** When its builders finish. */ readonly readyUtcMs: number; readonly voyage: Voyage | null }
 export interface SeaState { readonly ships: readonly Ship[]; readonly nextId: number; readonly seed: number; /** Fragments ever brought home. */ readonly fragments: number }
@@ -28,13 +31,14 @@ export const seasonEndsAt = (rules: GameRules, now: number): number => (Math.flo
 export const voyageSlots = (rules: GameRules, s: GameState): number => rules.sea.slotLevels.filter((l) => buildingLevel(s, 'pantalan') >= l).length;
 
 /** SYS §22 success, with what each part adds. */
-export function voyageChance(rules: GameRules, s: GameState, kind: ShipKind, to: DestinationId, captain: HeroId, now: number): { readonly chance: number; readonly captain: number; readonly ship: number; readonly risk: number } {
+export function voyageChance(rules: GameRules, s: GameState, kind: ShipKind, to: DestinationId, captain: HeroId, now: number): { readonly chance: number; readonly captain: number; readonly ship: number; readonly risk: number; readonly wind: number } {
   const c = rules.sea.chance;
   const a = commanderFor(rules, s, captain).attributes;
   const nav = (a.liksi + a.pamumuno + a.talino) * (rules.heroes.roster[captain].heroClass === 'mandaragat' ? c.navigator : 1) * c.perNav;
   const ship = rules.sea.ships[kind].seaworthy * c.perSeaworthy;
   const risk = (rules.sea.places[to].risk + rules.sea.seasonRisk[seasonAt(rules, now)]) / 100;
-  return { chance: Math.min(c.max, Math.max(c.min, c.base + nav + ship - risk)), captain: nav, ship, risk };
+  const wind = habagatBonus(rules, s);
+  return { chance: Math.min(c.max, Math.max(c.min, c.base + nav + ship + wind - risk)), captain: nav, ship, risk, wind };
 }
 export const voyageMs = (rules: GameRules, to: DestinationId, captain: HeroId): number => Math.round(rules.sea.places[to].ms * (1 - signature(rules, captain, 'voyage')));
 const withShip = <S extends GameState>(s: S, ship: Ship): S => ({ ...s, sea: { ...s.sea, ships: s.sea.ships.map((x) => (x.id === ship.id ? ship : x)) } });
@@ -73,11 +77,11 @@ export function setSail<S extends GameState>(rules: GameRules, s: S, id: number,
   if (heroBusy(s, captain)) return { ok: false, code: 'HERO_BUSY' };
   if (s.sea.ships.filter((x) => x.voyage).length >= voyageSlots(rules, s)) return { ok: false, code: 'VOYAGES_FULL' };
   if (ship.durability < rules.sea.minDurability) return { ok: false, code: 'NEEDS_REPAIR', amount: rules.sea.minDurability };
-  const voyage: Voyage = { to, captain, startUtcMs: now, endUtcMs: now + voyageMs(rules, to, captain), chance: voyageChance(rules, s, ship.kind, to, captain, now).chance, seed: s.sea.seed };
+  const voyage: Voyage = { to, captain, startUtcMs: now, endUtcMs: now + voyageMs(rules, to, captain), chance: voyageChance(rules, s, ship.kind, to, captain, now).chance, seed: s.sea.seed, ...(habagatDays(rules, s) > 0 ? { feast: true as const } : {}) };
   return { ok: true, state: countMission(rules, withShip({ ...s, sea: { ...s.sea, seed: (s.sea.seed + 0x9e3779b9) >>> 0 } }, { ...ship, voyage }), 'expedition', 1) };
 }
 
-export interface Landing { readonly to: DestinationId; readonly captain: HeroId; readonly success: boolean; readonly granted: Granted; readonly fragments: number; readonly durability: number }
+export interface Landing { readonly to: DestinationId; readonly captain: HeroId; readonly success: boolean; readonly granted: Granted; readonly fragments: number; readonly durability: number; /** For the Habagat Voyage. */ readonly points: number }
 /** Brings a returned ship in. SYS §22: a failed voyage saves 30%; PROVISIONAL - NOT CANON: rounded down, so a single Aral is lost, and with no extra finds. */
 export function welcomeShip<S extends GameState>(rules: GameRules, s: S, id: number, now: number): Outcome<S, { readonly landing: Landing }> {
   const ship = s.sea.ships.find((x) => x.id === id);
@@ -95,7 +99,8 @@ export function welcomeShip<S extends GameState>(rules: GameRules, s: S, id: num
   const inventory = { ...s.inventory };
   for (const k of Object.keys(got) as ItemId[]) inventory[k] += got[k] ?? 0;
   const fragments = extra?.fragments ?? 0;
+  const points = ship.voyage.feast && habagatWeek(rules, s) ? habagatPoints(rules, to, success) : 0;
   const durability = ship.durability - rules.sea.wear[success ? 'success' : 'failure'];
   const next = withShip({ ...s, economy, inventory, summon: { ...s.summon, fragments: s.summon.fragments + fragments } }, { ...ship, durability, voyage: null });
-  return { ok: true, state: addRulerXp(countVoyage({ ...next, sea: { ...next.sea, fragments: s.sea.fragments + fragments } }), success ? rules.ruler.xp.voyage[to] : 0), landing: { to, captain, success, granted: { resources: credited, items: got }, fragments, durability } };
+  return { ok: true, state: countHabagat(rules, addRulerXp(countVoyage({ ...next, sea: { ...next.sea, fragments: s.sea.fragments + fragments } }), success ? rules.ruler.xp.voyage[to] : 0), points), landing: { to, captain, success, granted: { resources: credited, items: got }, fragments, durability, points } };
 }

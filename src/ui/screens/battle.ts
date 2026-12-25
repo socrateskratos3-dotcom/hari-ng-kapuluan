@@ -1,7 +1,7 @@
 import type { ActiveSkillId, BattleReport, KingdomView, StrikeKind, TroopCounts, TroopType } from '../../application';
 import { TROOP_TYPES, troopTotal } from '../../application';
 import { bar, button, icon, plain, troopArt } from '../components/parts';
-import { ART, fieldArt, stormField, fireField, alabMap, outfitOf, painting } from '../art';
+import { ART, fieldArt, stormField, mistField, fireField, alabMap, outfitOf, painting } from '../art';
 import { live } from '../live/live';
 import { maskOf } from '../live/scenes';
 import { HERO, captainOf, bossOf, skyOf, foeOf, SKILL, STRIKE, TRP, heroAt, num } from '../text';
@@ -13,6 +13,8 @@ interface Frame {
   readonly line: string; readonly skill: string | null; readonly cast: ActiveSkillId | null; readonly by: Side; /** The troops whose own hero acts now. */ readonly troop: TroopType | null; readonly hit: Side | null; readonly winner: Side | null; readonly lost: number; readonly ms: number;
   /** The two commanders face each other before the armies move. */
   readonly meet: boolean;
+  /** This round the fog hides the enemy. */
+  readonly thick: boolean;
   /** Burning stones fall: what each army loses. */
   readonly burned: Readonly<Record<Side, number>> | null;
 }
@@ -37,11 +39,12 @@ export function battleFrames(r: BattleReport): Frame[] {
     if (e.type === 'battle_start') {
       f = {
         round: 0, troops: { player: e.player.troops, enemy: e.enemy.troops }, hp: { player: e.player.hpPct, enemy: r.giant ? giantHp() : e.enemy.hpPct },
-        line: foe.meet, skill: null, cast: null, by: 'player', troop: null, hit: null, winner: null, lost: 0, ms: 1500, meet: false, burned: null,
+        line: foe.meet, skill: null, cast: null, by: 'player', troop: null, hit: null, winner: null, lost: 0, ms: 1500, meet: false, burned: null, thick: false,
       };
       if (r.rival || bossOf(r)) frames.push({ ...f, meet: true, ms: 3200 });
       frames.push(f);
-    } else if (e.type === 'round_start') push({ round: e.round, line: `Round ${e.round}`, ms: 350 });
+    } else if (e.type === 'fog') push({ thick: true, line: `Fog hides the enemy. Your army hits ${Math.round((1 - e.hit) * 100)}% less hard.`, ms: 1300 });
+    else if (e.type === 'round_start') push({ round: e.round, thick: false, line: `Round ${e.round}`, ms: 350 });
     else if (e.type === 'skill') push({ cast: e.skill, skill: `${SKILL[e.skill][0]}!`, by: e.side, line: e.side === 'player' ? `${captainOf(r).name} ${SKILL[e.skill][2]}` : r.rival ? `${HERO[r.rival.leader]} ${SKILL[e.skill][2]}` : bossOf(r)?.skill ?? '', ms: 2000 });
     else if (e.type === 'strike') {
       const who = heroAt(r, e.side, e.troop);
@@ -94,6 +97,6 @@ export function battleScreen(r: BattleReport, frame: Frame, speed: number, pet: 
     <p class="line" role="status">${frame.line}</p><div class="ctl">${button('Fight now', 'onward', { kind: 'primary' })}${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
   return `<div class="battle" style="--spd:${speed}"><div class="vs"><div><b class="lead">${painting(captainOf(r).art)}<span>Dalisay<small>${captainOf(r).name}</small></span></b>${bar(frame.hp.player, 'Your strength')}<small>${num(troopTotal(frame.troops.player))} troops</small></div>
     <div class="rnd"><small>Round</small><b>${frame.round || '–'}</b></div><div class="right"><b class="lead">${boss ? `<span>${boss.name}<small>${boss.role}</small></span>${painting(boss.art, '', '', true)}` : foeOf(r).foe}</b>${bar(frame.hp.enemy, 'Enemy strength', 'red')}<small>${r.giant ? `${num(Math.round(frame.hp.enemy * r.giant.hp))} strength` : `${num(troopTotal(frame.troops.enemy))} troops`}</small></div></div>
-    <div class="field${under}">${live(sky ? `field|${sky}` : 'field', sky === 'fire' ? fireField : sky ? stormField : fieldArt, 'ground')}${side('player')}${side('enemy')}${frame.skill ? `<div class="banner ${frame.burned ? 'mountain' : frame.cast ?? ''}" data-key="${frame.by}${frame.troop ?? ''}">${frame.burned ? `<img class="paint" src="${alabMap}" alt="">` : painting((frame.troop && heroAt(r, frame.by, frame.troop)) || (frame.by === 'enemy' && boss ? boss.art : captainOf(r).art), '', '', frame.by === 'enemy')}<b>${frame.skill}</b></div>` : ''}</div>
+    <div class="field${under}${frame.thick ? ' thick' : ''}">${live(sky ? `field|${sky}` : 'field', sky === 'fire' ? fireField : sky === 'mist' ? mistField : sky ? stormField : fieldArt, 'ground')}${side('player')}${side('enemy')}${frame.skill ? `<div class="banner ${frame.burned ? 'mountain' : frame.cast ?? ''}" data-key="${frame.by}${frame.troop ?? ''}">${frame.burned ? `<img class="paint" src="${alabMap}" alt="">` : painting((frame.troop && heroAt(r, frame.by, frame.troop)) || (frame.by === 'enemy' && boss ? boss.art : captainOf(r).art), '', '', frame.by === 'enemy')}<b>${frame.skill}</b></div>` : ''}</div>
     <p class="line" role="status">${frame.line}</p><div class="ctl"><div class="speeds" role="group" aria-label="Speed">${[1, 2, 4].map((x) => `<button type="button" data-act="speed:${x}" aria-pressed="${x === speed}">${x}×</button>`).join('')}</div>${button(`Skip ${icon('i-back', 16, 'flip')}`, 'skip')}</div></div>`;
 }

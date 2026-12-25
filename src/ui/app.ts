@@ -9,6 +9,9 @@ import { syncLive } from './live/live';
 import { play, play as sound, setSound, soundOn, wake } from './live/sound';
 import { openTitle } from './live/title';
 import { arenaPrepSheet, arenaResultScreen, arenaSheet, type ArenaState } from './screens/arena';
+import { habagatSheet, inChest } from './screens/habagat';
+import { traditionSheet } from './screens/tradition';
+import { TRADITION } from './tradition-text';
 import { festivalSheet } from './screens/festival';
 import { rematchesSheet, towerSheet, trialPrepSheet, trialResultScreen } from './screens/trials';
 import { rankingSheet, type RankingState } from './screens/ranking';
@@ -80,7 +83,7 @@ type Layer =
   | { readonly kind: 'shop'; readonly pick: LookId } | { readonly kind: 'sea' | 'steward' | 'bag' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'contest'; readonly tab: ContestTab } | { readonly kind: 'missions'; readonly tab: MissionTab; readonly group?: FeatGroup } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
-  | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' }
+  | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' | 'habagat' } | { readonly kind: 'tradition'; readonly pick: FactionId | null }
   | { readonly kind: 'arena' } | { readonly kind: 'war-prep'; readonly tag: string } | { readonly kind: 'arena-prep'; readonly rival: ArenaRival | null } | { readonly kind: 'ranking'; readonly tower: boolean } | { readonly kind: 'report' } | { readonly kind: 'ask'; readonly what: Ask };
 const SCREENS: readonly Layer['kind'][] = ['army', 'battle', 'results'];
 
@@ -736,6 +739,15 @@ export class App {
       case 'tower': case 'rematches': this.report = null; this.tab = 'campaign'; this.layers = []; this.open({ kind: name }); break;
       case 'challenge': this.prepareTrial(a as ChallengeMode, Number(b)); break;
       case 'challenge-go': this.fightTrial(); break;
+      case 'habagat': this.open({ kind: 'habagat' }); break;
+      case 'habagat-chest': {
+        const r = this.game.openHabagat(Number(a));
+        if (this.did(r) && r.ok) celebrate(this.root, 'chest', r.gift.flag ? 'A flag for your ships' : 'Habagat Voyage', inChest({ reward: { resources: r.gift.granted.resources, items: r.gift.granted.items }, fragments: r.gift.fragments, flag: r.gift.flag ? 'flagHabagat' : null }) || 'Your storage is full');
+        break;
+      }
+      case 'tradition': this.open({ kind: 'tradition', pick: null }); break;
+      case 'tradition-pick': if (this.top()?.kind === 'tradition') this.layers[this.layers.length - 1] = { kind: 'tradition', pick: a as FactionId }; break;
+      case 'tradition-take': if (this.did(this.game.chooseTradition(a as FactionId))) celebrate(this.root, 'court', TRADITION[a as FactionId][0], 'Your kingdom’s tradition'); break;
       case 'pista': this.open({ kind: 'festival' }); break;
       case 'proclaim': this.did(this.game.proclaim(), 'The harvest decree is proclaimed'); break;
       case 'ani': this.did(this.game.buyWithMarks(a as AniGoodId), a === 'banner' ? 'The harvest banner hangs in your throne room' : 'Taken from the festival market'); break;
@@ -1202,6 +1214,8 @@ export class App {
     else if (top?.kind === 'trial') sheet = trialPrepSheet(v, top.mode, top.n, this.army, this.formation, this.trial(top), this.ally);
     else if (top?.kind === 'tower') sheet = towerSheet(v, this.online !== null);
     else if (top?.kind === 'rematches') sheet = rematchesSheet(v);
+    else if (top?.kind === 'habagat') sheet = habagatSheet(v);
+    else if (top?.kind === 'tradition') sheet = traditionSheet(v, top.pick);
     else if (top?.kind === 'festival') sheet = festivalSheet(v);
     else if (top?.kind === 'arena') sheet = arenaSheet(this.arena);
     else if (top?.kind === 'arena-prep') {

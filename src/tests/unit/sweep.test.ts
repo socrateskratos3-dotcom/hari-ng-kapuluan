@@ -110,8 +110,8 @@ describe('Chapter 2', () => {
     expect(fightStage(G, at(2), { ...order, stage: 6 }, T0)).toEqual({ ok: false, code: 'NEEDS_KINGDOM_LEVEL', amount: 3 });
     expect(fightStage(G, at(3), { ...order, stage: 6 }, T0).ok).toBe(true);
     expect(fightStage(G, at(3), { ...order, stage: 7 }, T0)).toMatchObject({ code: 'STAGE_LOCKED' });
-    expect(fightStage(G, at(3), { ...order, stage: 31 }, T0)).toMatchObject({ code: 'STAGE_LOCKED' });
-    expect(kingdomView(G, at(2)).stages[5]).toEqual({ stage: 6, chapter: 2, weather: null, fire: null, stars: 0, unlocked: false, needsKL: 3 });
+    expect(fightStage(G, at(3), { ...order, stage: 36 }, T0)).toMatchObject({ code: 'STAGE_LOCKED' });
+    expect(kingdomView(G, at(2)).stages[5]).toEqual({ stage: 6, chapter: 2, weather: null, fire: null, fog: null, stars: 0, unlocked: false, needsKL: 3 });
     expect(() => parseSaveDocument({ ...at(2), stageStars: won(1, 1, 1, 1, 1, 1) }, G)).toThrow();
   });
   it('older saves gain it, not yet won', () => {

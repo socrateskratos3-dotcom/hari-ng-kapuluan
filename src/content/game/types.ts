@@ -23,6 +23,8 @@ import type { ShopRules } from './shop';
 import type { RulerRules } from './ruler';
 import type { WarRules } from './war';
 import type { ContestRules } from './contest';
+import type { TraditionRules } from './tradition';
+import type { HabagatRules } from './habagat';
 import type { MarriageRules } from '../court/marriage';
 import type { HeirDeedRules } from '../court/heir-deeds';
 import type { CourtRules } from '../court/types';
@@ -65,6 +67,8 @@ export interface GameRules {
   readonly samahan: SamahanRules;
   readonly war: WarRules;
   readonly contest: ContestRules;
+  readonly tradition: TraditionRules;
+  readonly habagat: HabagatRules;
   readonly ruler: RulerRules;
   readonly feats: FeatRules;
   readonly shop: ShopRules;

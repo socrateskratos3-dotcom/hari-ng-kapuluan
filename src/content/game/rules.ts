@@ -15,6 +15,8 @@ import { HEIR_RULES } from '../court/heirs';
 import { SAMAHAN_RULES } from './samahan';
 import { WAR_RULES } from './war';
 import { CONTEST_RULES } from './contest';
+import { TRADITION_RULES } from './tradition';
+import { HABAGAT_RULES } from './habagat';
 import { MARRIAGE_RULES } from '../court/marriage';
 import { HEIR_DEEDS } from '../court/heir-deeds';
 import { COURT_RULES } from '../court/petitions';
@@ -39,7 +41,7 @@ export const GAME_RULES: GameRules = {
   heroes: HERO_RULES,
   consorts: CONSORT_RULES,
   family: FAMILY_RULES, visits: VISIT_RULES, mail: MAIL_RULES, weapons: WEAPON_RULES, outfits: OUTFIT_RULES, companions: COMPANION_RULES, isles: ISLE_RULES,
-  heirs: HEIR_RULES, deeds: HEIR_DEEDS, marriage: MARRIAGE_RULES, samahan: SAMAHAN_RULES, war: WAR_RULES, contest: CONTEST_RULES,
+  heirs: HEIR_RULES, deeds: HEIR_DEEDS, marriage: MARRIAGE_RULES, samahan: SAMAHAN_RULES, war: WAR_RULES, contest: CONTEST_RULES, tradition: TRADITION_RULES, habagat: HABAGAT_RULES,
   buildings: { // SYS §5; Bahay-Hari SYS §2
     bahayHari: { unlockKL: 1, baseCostL2: { kahoy: 150, bakal: 30, ginto: 100 }, costGrowth: 1.6, t0Minutes: 5 },
     palayan: b(1, 0, 100, 0, 40),

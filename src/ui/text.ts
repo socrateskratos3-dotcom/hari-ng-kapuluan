@@ -218,7 +218,7 @@ export function noticeText(n: Notice): string {
 }
 
 /** Boss commanders by stage. Bible §19 names only the role; PROVISIONAL - NOT CANON: their names and words. */
-export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos' | 'alipato'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
+export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos' | 'alipato' | 'ulop'; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string }>> = {
   5: {
     art: 'baha', name: 'Baha', role: 'Flood-bandit chief',
     alt: 'Baha, a scarred man with long wet hair and a red headcloth, leaning on a carved paddle before his fort in the rain',
@@ -260,6 +260,13 @@ export const BOSS: Readonly<Record<number, { readonly art: 'baha' | 'silim' | 'l
     skill: 'Alipato’s smiths close up like a door of iron. Your blows ring, and slide off.',
     beaten: 'Alipato strikes the gong all the same. The sound goes out over the whole sea, and the mountain does not even blink. He sits down. Then a lamp is lit on the horizon, and another, and then hundreds. “They heard it,” you say. “They are coming, with boats.” He looks at his hammer for a long time. “So that is what it is for,” he says.',
   },
+  35: {
+    art: 'ulop', name: 'Ulop', role: 'Keeper of the paths',
+    alt: 'Ulop, a stern old woman with a long silver braid, in a hooded cloak of moss green fiber, leaning on a tall staff cut with hundreds of notches',
+    before: 'I made the first path into this forest. I was nineteen, and proud of it. In ten years there was a road, and in twenty there was no hill left to look back from. So I have spent forty years taking the paths away again. You will not find me. You will not even find your own feet.',
+    skill: 'Ulop’s people whistle from every side at once. Your soldiers turn around, and around again.',
+    beaten: 'The fog goes up like a curtain. She is standing ten steps away, and she has been there the whole time. “You held on to each other,” she says. She sounds almost angry about it. “All those years, and nobody ever thought of that.” She sits down on a root, and suddenly she looks exactly as old as she is. “Well. You are here now. You may as well see what it is that I was hiding.”',
+  },
 };
 /** The same skills when a boss uses them. */
 export const BOSS_SKILL: Record<ActiveSkillId, (pct: number) => string> = {
@@ -275,28 +282,31 @@ export const CHAPTER = [
   { title: 'Hari ng Kapuluan', gloss: 'the ruler of the islands', foe: 'Black-sail crews', they: 'crews', meet: 'The armies meet at the five rivers.', safe: 'the sea belongs to everyone again' },
   { title: 'Ang Unos', gloss: 'the great storm', foe: 'The people without a shore', they: 'storm crews', meet: 'The armies meet in the rain.', safe: 'every people has a place on the map' },
   { title: 'Bundok Alab', gloss: 'the mountain of flame', foe: 'The smiths of the mountain', they: 'smiths', meet: 'The armies meet in falling ash.', safe: 'nobody was left under the mountain' },
+  { title: 'Ang Ligaw na Gubat', gloss: 'the forest that leads astray', foe: 'The people of the forest', they: 'forest guards', meet: 'The armies meet somewhere in the fog.', safe: 'everyone has found the way home' },
 ] as const;
 export const chapterOf = (stage: number) => CHAPTER[Math.min(CHAPTER.length, Math.ceil(stage / 5)) - 1]!;
 
-/** The weather of Chapters 5 and 6, by stage. PROVISIONAL - NOT CANON. */
-export const WEATHER: Readonly<Record<number, string>> = { 21: 'Strong wind', 22: 'High waves', 23: 'Heavy rain', 24: 'The eye of the storm', 25: 'The great storm', 26: 'Falling ash', 27: 'The black steps', 28: 'Fire from the mountain', 29: 'Black smoke', 30: 'The mountain wakes' };
+/** The weather of Chapters 5, 6 and 7, by stage. PROVISIONAL - NOT CANON. */
+export const WEATHER: Readonly<Record<number, string>> = { 21: 'Strong wind', 22: 'High waves', 23: 'Heavy rain', 24: 'The eye of the storm', 25: 'The great storm', 26: 'Falling ash', 27: 'The black steps', 28: 'Fire from the mountain', 29: 'Black smoke', 30: 'The mountain wakes', 31: 'Morning mist', 32: 'The signs that lie', 33: 'The hanging bridge', 34: 'A night without stars', 35: 'The white fog' };
 export const weatherText = (stage: number, w: Partial<TroopCounts>): string =>
   `${(Object.entries(w) as [TroopType, number][]).map(([t, n]) => `${TRP[t][0]} hit ${Math.round(Math.abs(n - 1) * 100)}% ${n < 1 ? 'less hard' : 'harder'}`).join(', and ')}. It is the same for both sides.`;
+export const fogText = (f: { readonly rounds: readonly number[]; readonly hit: number }, held: number): string =>
+  `Fog hides the enemy in ${f.rounds.length === 1 ? 'the first round' : `the first ${f.rounds.length} rounds`}. Your army then hits ${Math.round((1 - f.hit) * 100)}% less hard. In a line (Hanay) your soldiers hold on to each other, and it is only ${Math.round((1 - f.hit) * held * 100)}%. The enemy knows every tree.`;
 export const fireText = (f: { readonly rounds: readonly number[]; readonly loss: number }): string =>
   `Burning stones fall at the end of rounds ${f.rounds.slice(0, -1).join(', ')} and ${f.rounds.at(-1)}. Each time, both armies lose ${Math.round(f.loss * 100)}% of their troops. A shield wall (Pader) loses only half as many.`;
 /** PROVISIONAL - NOT CANON: the watchtower and who waits there. */
 export const shadowOf = (name: string): string => `Shadow of ${name}`;
-export const bossOf = (r: BattleReport): { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos' | 'alipato' | 'kintab' | 'dagundong' | 'sakim' | GiantId; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string } | undefined => {
+export const bossOf = (r: BattleReport): { readonly art: 'baha' | 'silim' | 'laho' | 'tuklaw' | 'unos' | 'alipato' | 'ulop' | 'kintab' | 'dagundong' | 'sakim' | GiantId; readonly name: string; readonly role: string; readonly alt: string; readonly before: string; readonly skill: string; readonly beaten: string } | undefined => {
   if (r.giant) return GIANT[r.giant.id];
   if (r.challenge?.mode === 'isle') return isleChief(r.challenge.n);
   const boss = r.border ? undefined : BOSS[r.challenge ? r.challenge.boss ?? 0 : r.result.stage];
   return boss && r.challenge?.mode === 'tower' ? { ...boss, name: shadowOf(boss.name), skill: `The shadow uses ${boss.name}’s own skill.` } : boss;
 };
-/** What falls from the sky in a battle: rain in Chapter 5, ash and fire in Chapter 6. */
-export const skyOf = (r: BattleReport): 'storm' | 'fire' | null => {
+/** The air over a battle: rain in Chapter 5, ash and fire in Chapter 6, fog in Chapter 7. */
+export const skyOf = (r: BattleReport): 'storm' | 'fire' | 'mist' | null => {
   if (r.giant || r.rival || r.border || r.challenge?.mode === 'isle') return null;
   const stage = r.challenge?.mode === 'tower' ? r.challenge.boss ?? 0 : r.result.stage;
-  return stage in WEATHER && (r.challenge?.mode !== 'tower' || stage % 5 === 0) ? stage > 25 ? 'fire' : 'storm' : null;
+  return stage in WEATHER && (r.challenge?.mode !== 'tower' || stage % 5 === 0) ? stage > 30 ? 'mist' : stage > 25 ? 'fire' : 'storm' : null;
 };
 export const foeOf = (r: BattleReport): { readonly foe: string; readonly they: string; readonly meet: string } =>
   (r.giant ? { foe: GIANT[r.giant.id].name, they: 'giant', meet: 'The whole samahan is watching from the shore.' } : r.challenge?.mode === 'isle' ? isleByBattle(r.challenge.n) : r.border ? { foe: 'Border raiders', they: 'raiders', meet: 'The raiders wait behind the border stones.' } : r.challenge?.mode === 'tower' ? { foe: 'Tower guards', they: 'guards', meet: `The guards of Floor ${r.challenge.n} are waiting.` } : chapterOf(r.result.stage));
@@ -402,6 +412,26 @@ export const STORY: Readonly<Record<number, { readonly before: string; readonly 
   30: {
     before: 'The ground hums under your feet. Alipato stands alone in front of the gong, with a hammer that no two of your soldiers could lift, and he has already started to raise it.',
     after: 'By midnight there are more boats at the black steps than there are waves. Five peoples, nineteen villages and your own harbor pass children, goats and grandmothers from hand to hand. Alipato is the last to leave. He counts everyone twice.',
+  },
+  31: {
+    before: 'Every island is building boats for the families of the burned mountain, and the best trees stand in one old forest. Nineteen woodcutters went in on Monday. On Thursday they came out again at the place where they had gone in. Nobody was hurt. Their axes had been cleaned, and wrapped in leaves.',
+    after: 'You take one step off the path to look at a flower, and the path is gone. Not hidden. Somebody has rolled up the moss and carried it away. Far off, a person laughs, and it is not an unkind laugh.',
+  },
+  32: {
+    before: 'There are signs at every fork, beautifully carved. The first one says “Water”. The second one says “Home”. You follow the second one for half a day, and it leads you back to the first.',
+    after: 'Habagat finds out how it is done. The posts stand on wooden pins, and at night somebody comes and turns them. Under each post lies a small bundle: rice, salt and a dry pair of socks, for whoever gets lost.',
+  },
+  33: {
+    before: 'A bridge of rattan hangs over a gorge with no bottom, only white. The guards on the far side do not shout. They ring one small bell, and more bells answer it, from places where there cannot be anybody.',
+    after: 'Behind the bridge the fog opens, and there are lamps. A whole village hangs up here between the trees, with bridges for streets. Three hundred people look down at you without a word. They have already packed.',
+  },
+  34: {
+    before: 'It is so dark that your soldiers call out their names, to be sure that they are still there. Forty names go down the line. Then the forest calls out the forty-first. It is the cook’s.',
+    after: 'The cook was sitting by a fire with six forest guards, teaching them to make rice cakes. “They only wanted to know if we would shoot at a voice,” the cook says. “I said that we would not. I hope that was right.”',
+  },
+  35: {
+    before: 'On the last hill the fog is as white as milk, and just as thick. Something enormous is standing in it. You cannot see it, but the wind goes around it. Somewhere in front of it, a staff knocks twice on a root.',
+    after: 'It is a tree. Thirty of your soldiers join hands, and they do not reach around it. Under it stand thousands of small ones, each with a tiny fence of twigs. Ulop has planted one for every tree that ever went down her road. She has a hundred and six still to go.',
   },
 };
 

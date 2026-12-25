@@ -29,7 +29,7 @@ import { ownTroops, squadPlaces, daysToNewWeek, loginReady, weeklyOpen, weeklyPr
   NO_TROOPS, TROOP_TYPES, addTroops, rankCount, advisorBonus, armyCap, buildStageEnemy, buildingLevel, cancelRefund, capOf, checkArmy, checkBattle,
   consumptionPerHour, currentPetition, checkSweep, nextResetUtcMs, nextReward, playerSide, freeMoveIn, heroJoined, kingdomLevel, offlineCapMs, optionRefusal, populationCap, postBonuses, postOf, productionPerHour, seatCount, shortfall,
   contestChestReady, contestIn, contestNow, contestOpen, kingdomPower, bestAptitude, borderCap, borderEnemy, borderPrize, borderSide, checkBorder, journeyStory, nameSuccessor, restIn, titleOf, voyageMs, bossStages, challengeCap, challengeEnemy, challengePrize, challengeSide, checkChallenge, conditionOf, floorBoss, hardOpen, towerOpen, skirmish, festivalNow, festivalOpen, grainMarks, weeksToFestival,
-  lookIds, looksOf, featIds, featProgress, featReady, rulerLevel, rulerXpAt, rulerXpToNext, rulerBonus, rulerGift, builderCount, buildersFree, buildOrders, APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
+  lookIds, looksOf, habagatNow, habagatWeek, habagatDays, habagatReady, weeksToHabagat, featIds, featProgress, featReady, rulerLevel, rulerXpAt, rulerXpToNext, rulerBonus, rulerGift, builderCount, buildersFree, buildOrders, APTITUDES, bondLevel, atCourt, supportOf, supporterOf, type Spouse, type GiantClaim, womanOut, baonLeft, nextBaonIn, isleIds, isleNow, isleOpen, isleWhole, isleGuide, placesOf, neighborsOf, canReach, taleAt, battleNumber, type Place, companionIds, companionLevel, companionOf, checkCare, growthAt, mealCost, canDress, consortBonus, dateIn, datesOpen, eveningOf, giftIn, isFriend, checkWeapon, outfitProgress, type OutfitProgress, weaponCost, weaponStrike, type WeaponCost, letters, noteRead, writerToday, nextWalkIn, outside, storyOf, townIds, visitOffers, walksLeft, type VisitOffer, momentNow, nextTalk, tasteOf, aptitude, aralFor, arrived, commanderFor, heroLevel, heroLevelCap, xpAt, xpToNext, skillEffect, heirStage, meetIn, nextScene, roleBonus, roleWorth, tutorOf, tutorSubject, productionBonuses, sceneNeeds, simulate, stageUnlocked, starCost, alliesOf, councilOpen, endingFor, type Ending, choiceOpen, answerRequest, guestOf, inviteGuest, isAllied, openRequest, passTrial, signPact, factionIds, giftGain, heirEnvoyWorth, holdFestival, maxGift, maxTrade, sendEnvoy, envoyWorth, tieRoom, tieStatus, trade, tradeRate, tradeReturn, tradeSlots, type TieStatus, buildShip, heroBusy, repairCost, repairShip, seasonAt, seasonEndsAt, setSail, voyageChance, voyageSlots, craftCost, craftGear, gearStats, improveCost, improveGear, type GearItem, skillCost, skillUnlockLevel, missionPoints, summonPool, trainingCost, trainingTimeMs, troopTotal, upgradeCost, upgradeRequirement, buildMs,
   woundedTotal, type BattleOrder, type Refusal, type StageReward,
 } from '../core/index';
 import type { ArenaOrder, BannerState, ChallengeOrder, Prize, SideSetup } from '../core/index';
@@ -232,6 +232,13 @@ export interface KingdomView {
     readonly rematches: readonly { readonly stage: number; readonly open: boolean; readonly beaten: boolean; readonly power: number; readonly prize: Prize }[];
     readonly newWeekDays: number;
   };
+  readonly tradition: { readonly id: FactionId | null; readonly bonus: number; readonly ugnayan: number; readonly raises: Readonly<Record<FactionId, ResourceId>> };
+  readonly habagat: {
+    /** Its week, with or without the wind. */
+    readonly open: boolean; readonly days: number; readonly weeks: number; readonly bonus: number; readonly points: number; readonly ready: number; readonly weekLeft: number;
+    readonly each: Readonly<Record<DestinationId, number>>;
+    readonly chests: readonly { readonly at: number; readonly reward: ChestReward; readonly fragments: number; readonly flag: LookId | null; readonly state: 'open' | 'ready' | 'locked' }[];
+  };
   readonly festival: {
     readonly open: boolean; readonly weeks: number; readonly daysLeft: number; readonly marks: number; readonly earned: number; readonly decree: boolean; readonly decreeAt: number; readonly decreeBonus: number;
     readonly fromPalay: number; readonly perDay: number; readonly palayEach: number; readonly hatol: number; readonly gift: number;
@@ -246,7 +253,7 @@ export interface KingdomView {
     readonly prizes: GameRules['contest']['prizes']; readonly prized: number;
   };
   readonly banner: BannerState;
-  readonly shop: readonly { readonly id: LookId; readonly kind: LookKind; readonly price: number; readonly owned: boolean; readonly on: boolean }[];
+  readonly shop: readonly { readonly id: LookId; readonly kind: LookKind; readonly price: number | null; readonly owned: boolean; readonly on: boolean }[];
   /** Letters in the order they usually come; today's note from a friend is first. */
   readonly mail: readonly { readonly id: LetterId | 'daily'; readonly from: Writer; readonly gift: ChestReward['items']; readonly read: boolean }[];
   readonly visits: {
@@ -307,6 +314,8 @@ export interface KingdomView {
     readonly stage: number; readonly chapter: number; readonly stars: number; readonly unlocked: boolean;
     /** The storm there: how hard these troops hit, on both sides, as a multiple. */
     readonly weather: Partial<TroopCounts> | null;
+    /** Fog: in these rounds the visiting army hits with this share of its strength. */
+    readonly fog: { readonly rounds: readonly number[]; readonly hit: number } | null;
     /** Burning stones: at the end of these rounds, each army loses this share. */
     readonly fire: { readonly rounds: readonly number[]; readonly loss: number } | null;
     /** Kingdom Level the chapter still needs; null = high enough. */
@@ -511,7 +520,7 @@ function seaView(rules: GameRules, d: SaveDocument): KingdomView['sea'] {
   };
 }
 /** What a voyage would be like with this captain, and why it cannot start. */
-export interface SailQuote { readonly chance: number; readonly captain: number; readonly ship: number; readonly risk: number; readonly base: number; readonly max: number; readonly ms: number; readonly refusal: Refusal | null }
+export interface SailQuote { readonly chance: number; readonly captain: number; readonly ship: number; readonly risk: number; readonly wind: number; readonly base: number; readonly max: number; readonly ms: number; readonly refusal: Refusal | null }
 export function sailQuote(rules: GameRules, d: SaveDocument, ship: number, to: DestinationId, captain: HeroId): SailQuote {
   const kind = d.sea.ships.find((x) => x.id === ship)?.kind ?? 'balangay';
   return { ...voyageChance(rules, d, kind, to, captain, d.lastSavedUtcMs), base: rules.sea.chance.base, max: rules.sea.chance.max, ms: voyageMs(rules, to, captain), refusal: refusalOf(setSail(rules, d, ship, to, captain, d.lastSavedUtcMs)) };
@@ -543,6 +552,17 @@ function challengesView(rules: GameRules, d: SaveDocument): KingdomView['challen
     newWeekDays: daysToNewWeek(d.sweep.dayIndex) + 1,
   };
 }
+function habagatView(rules: GameRules, d: SaveDocument): KingdomView['habagat'] {
+  const r = rules.habagat;
+  const h = habagatNow(d);
+  const open = habagatWeek(rules, d);
+  const chests = r.chests.map(({ at, reward, fragments, flag, again }, i) => {
+    const had = flag !== undefined && looksOf(d).owned.includes(flag);
+    return { at, reward: had && !h.opened.includes(i) ? again ?? reward : reward, fragments, flag: flag && (!had || h.opened.includes(i)) ? flag : null, state: h.opened.includes(i) ? 'open' as const : open && habagatReady(rules, h, i) ? 'ready' as const : 'locked' as const };
+  });
+  return { open, days: habagatDays(rules, d), weeks: weeksToHabagat(rules, d), bonus: r.bonus, points: h.points, ready: chests.filter((c) => c.state === 'ready').length, weekLeft: daysToNewWeek(d.sweep.dayIndex) + 1, each: r.points, chests };
+}
+
 function festivalView(rules: GameRules, d: SaveDocument): KingdomView['festival'] {
   const r = rules.festival;
   const f = festivalNow(d);
@@ -670,7 +690,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
         support: { amount: supportOf(rules, d, id), attributes: fam.support.skills[id], hero: b.hero },
       }];
     })) as unknown as KingdomView['consorts'],
-    challenges: challengesView(rules, d), festival: festivalView(rules, d), power: kingdomPower(rules, d), contest: contestView(rules, d), banner: d.banner,
+    challenges: challengesView(rules, d), festival: festivalView(rules, d), habagat: habagatView(rules, d), tradition: { id: d.tradition ?? null, bonus: rules.tradition.bonus, ugnayan: rules.tradition.ugnayan, raises: rules.tradition.raises }, power: kingdomPower(rules, d), contest: contestView(rules, d), banner: d.banner,
     shop: lookIds(rules).map((id) => ({ id, ...rules.shop.all[id], owned: looksOf(d).owned.includes(id), on: looksOf(d).on.includes(id) })),
     mail: mailOf(rules, d),
     visits: {
@@ -716,7 +736,7 @@ export function kingdomView(rules: GameRules, d: SaveDocument): KingdomView {
     finale: councilOpen(rules, d) ? { allies: alliesOf(rules, d), needed: rules.finale.allies.consensus, next: endingFor(rules, alliesOf(rules, d).length), ending: d.ending } : null,
     choices: (Object.keys(rules.story) as ChoiceId[]).filter((id) => d.choices[id] !== null || choiceOpen(rules, d, id))
       .map((id) => ({ id, afterStage: rules.story[id].afterStage, chosen: d.choices[id], options: rules.story[id].options.map((o) => ({ ...o, refusal: optionRefusal(d, o) })) })),
-    stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL, weather, fire }) => ({ stage, chapter, weather: weather ?? null, fire: fire ?? null, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
+    stages: rules.battle.stages.map(({ stage, chapter, kingdomLevel: needsKL, weather, fire, fog }) => ({ stage, chapter, weather: weather ?? null, fire: fire ?? null, fog: fog ?? null, stars: d.stageStars[stage - 1] ?? 0, unlocked: stageUnlocked(rules, d, stage), needsKL: kl < needsKL ? needsKL : null })),
     bakalReserve: kl === 1 && d.economy.buildings.minahan === 0 && !buildOrders(d).some((o) => o.building === 'bahayHari')
       ? upgradeCost(rules, 'bahayHari', 2).bakal ?? 0 : 0,
   };

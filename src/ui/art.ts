@@ -7,6 +7,22 @@ import stormField from './assets/art/battlefield-storm.webp';
 import shoreArt from './assets/art/shore.webp';
 import raftsArt from './assets/art/rafts.webp';
 import alipato from './assets/art/alipato.webp';
+import ulop from './assets/art/ulop.webp';
+import ulopMap from './assets/art/ulop-map.webp';
+import mistField from './assets/art/battlefield-mist.webp';
+import villageArt from './assets/art/village.webp';
+import oldtreeArt from './assets/art/oldtree.webp';
+import waysArt from './assets/art/ways.webp';
+import marilag from './assets/art/marilag.webp';
+import marilagFest from './assets/art/marilag-fest.webp';
+import luningning from './assets/art/luningning.webp';
+import luningningFest from './assets/art/luningning-fest.webp';
+import roomMarilag from './assets/art/room-marilag.webp';
+import roomLuningning from './assets/art/room-luningning.webp';
+import flagTalaArt from './assets/live/flag-tala.webp';
+import flagPawikanArt from './assets/live/flag-pawikan.webp';
+import flagLimbasArt from './assets/live/flag-limbas.webp';
+import flagHabagatArt from './assets/live/flag-habagat.webp';
 import alabMap from './assets/art/alab-map.webp';
 import fireField from './assets/art/battlefield-fire.webp';
 import forgeArt from './assets/art/forge.webp';
@@ -217,7 +233,7 @@ import throneRoom from './assets/art/throne-room.webp';
 import towerArt from './assets/art/tower.webp';
 import bannerArt from './assets/art/banner-ani.webp';
 
-export const ART = { sikatunaAlt, kalangitanAlt, palarisAlt, tuwaangAlt, agyuAlt, kuyagAlt, sikatuna, kalangitan, palaris, tuwaang, agyu, kuyag, alipato, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
+export const ART = { ulop, marilag, marilagFest, luningning, luningningFest, sikatunaAlt, kalangitanAlt, palarisAlt, tuwaangAlt, agyuAlt, kuyagAlt, sikatuna, kalangitan, palaris, tuwaang, agyu, kuyag, alipato, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, humabon, diego, lamang, humadapnon, labaw, bernardo, mayumi, sinag, hiyasFest, ligayaFest, mayumiFest, sinagFest, buwaya, pugita, baboy, guest1, guest2, guest3, himig, himigFest, sidlak, sidlakFest, tuklaw, consensus, arms, council, laho, agum, salihah, alon, gabriela, kudarat, lagud, lakandula, sulayman, bagwis, baha, habagat, hiyas, lapuLapu, ligaya, marikit, silim, throneRoom } as const;
 /** Unknown islands, seen from above. */
 export const ISLE_ART: Readonly<Record<IsleId, string>> = { alitaptap: isleAlitaptap, kulog: isleKulog, gumagalaw: isleGumagalaw };
 export const isleArt = (id: IsleId): string => ISLE_ART[id];
@@ -225,7 +241,7 @@ export const isleArt = (id: IsleId): string => ISLE_ART[id];
 export const ANIMAL_ART = { tiyaga, tiyagaYoung, tilaok, tilaokYoung, mulat, mulatYoung, pilyo, pilyoYoung, payapa, payapaYoung, tanaw, tanawYoung } as const;
 export const animalPicture = (id: CompanionId, grown: boolean): string => ANIMAL_ART[grown ? id : (`${id}Young` as const)];
 /** Each woman's own room in the palace. */
-export const ROOM_ART = { hiyas: roomHiyas, ligaya: roomLigaya, mayumi: roomMayumi, sinag: roomSinag, himig: roomHimig, sidlak: roomSidlak } as const;
+export const ROOM_ART = { hiyas: roomHiyas, ligaya: roomLigaya, mayumi: roomMayumi, sinag: roomSinag, himig: roomHimig, sidlak: roomSidlak, marilag: roomMarilag, luningning: roomLuningning } as const;
 /** Places for an evening out. */
 export const DATE_ART = { river: dateRiver, market: dateMarket, dance: dateDance } as const;
 export const TROOP_ART = { bantay, talim, mamamana, sagwan } as const;
@@ -243,11 +259,11 @@ export const outfitOf = <T extends Picture>(id: T): T | `${Dressed}Alt` => (ward
 export const painting = (id: Picture, cls = '', alt = '', theirs = false): string => `<img class="paint ${cls}" src="${ART[theirs ? id : outfitOf(id)]}" alt="${alt}" decoding="async">`;
 
 /** Fetches the battle pictures (used by the stylesheet) before the first battle starts. */
-export const preloadBattle = (): void => { for (const src of [battlefield, stormField, fireField, fighters]) new Image().src = src; };
+export const preloadBattle = (): void => { for (const src of [battlefield, stormField, fireField, mistField, fighters]) new Image().src = src; };
 
 /** The painted map of each chapter. */
-export const MAPS = [riverArt, strait, dilim, delta, unosMap, alabMap] as const;
-export { seaSheetArt as seaPicture, towerArt, bannerArt, battlefield as fieldArt, stormField, shoreArt, raftsArt, alabMap, fireField, forgeArt, gongArt, keyArt, townArt, walkersArt, stewardArt, townsfolkArt, letterArt };
+export const MAPS = [riverArt, strait, dilim, delta, unosMap, alabMap, ulopMap] as const;
+export { seaSheetArt as seaPicture, towerArt, bannerArt, battlefield as fieldArt, stormField, shoreArt, raftsArt, alabMap, fireField, forgeArt, gongArt, mistField, villageArt, oldtreeArt, keyArt, townArt, walkersArt, stewardArt, townsfolkArt, letterArt };
 /** Each building as it looks when small, when prosperous and when grand. */
 const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = {
   bahayHari: [bahayHari, bahayHari2, bahayHari3],
@@ -265,7 +281,7 @@ const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = 
 export const buildingArt = (id: GameBuildingId, level: number): string => BUILDING_ART[id][level >= 7 ? 2 : level >= 4 ? 1 : 0];
 /** What the Perlas shop sells. */
 export const LOOK_ART: Readonly<Record<LookId, string>> = {
-  frameKabibe: frameKabibeArt, frameSampaguita: frameSampaguitaArt, frameAlon: frameAlonArt, frameAlab: frameAlabArt, bannerDagat: bannerDagatArt, bannerBulaklak: bannerBulaklakArt, bannerBundok: bannerBundokArt, bannerAgila: bannerAgilaArt, decorHardin: decorHardinArt, decorSulo: decorSuloArt, decorBangka: decorBangkaArt, decorArko: decorArkoArt,
+  frameKabibe: frameKabibeArt, frameSampaguita: frameSampaguitaArt, frameAlon: frameAlonArt, frameAlab: frameAlabArt, bannerDagat: bannerDagatArt, bannerBulaklak: bannerBulaklakArt, bannerBundok: bannerBundokArt, bannerAgila: bannerAgilaArt, decorHardin: decorHardinArt, decorSulo: decorSuloArt, decorBangka: decorBangkaArt, decorArko: decorArkoArt, flagTala: flagTalaArt, flagPawikan: flagPawikanArt, flagLimbas: flagLimbasArt, flagHabagat: flagHabagatArt,
 };
 export { STALL_ART };
 export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace, samahan: samahanPlace, animals: animalsPlace, isles: islesPlace } as const;
@@ -296,3 +312,6 @@ export const guestPerson = (nth: number): 'guest1' | 'guest2' | 'guest3' => (['g
 export { roadArt, weddingArt, hallArt };
 /** The grown heir, painted in full. */
 export const heirPerson = (nth: number): 'heir1' | 'heir2' | 'heir3' => (['heir1', 'heir2', 'heir3'] as const)[nth % 3]!;
+/** One picture for each founding tradition, and the sails of the Habagat Voyage. */
+const WAYS = ['ilaya', 'dagatPulo', 'hagdanan', 'kasultanan', 'amihan', 'voyage'] as const;
+export const wayArt = (id: (typeof WAYS)[number], cls = ''): string => face(waysArt, 3, 2, WAYS.indexOf(id) % 3, Math.floor(WAYS.indexOf(id) / 3), `way ${cls}`);

@@ -10,13 +10,13 @@ import type { HeroId } from '../content/heroes/roster';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
-import { isContest, isLooks, rulerLevelAt, squadPlaces, weeklyProgress,
+import { isContest, isHabagat, isLooks, rulerLevelAt, squadPlaces, weeklyProgress,
   APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, supporterOf, isSpouse, isCompanions, isIsles, isGiants, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
 
-/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. v26: hard mode, the watchtower, rematches and the harvest festival. v27: six more heroes. v28: journeys, border battles and the successor. v29: a hero in front of each kind of troops. v35: Himig and Sidlak, talks in the streets, rooms, titles, and the hero each woman stands behind. v37: Chapter 5 and its choices. v38: Chapter 6 and its choices. v39: six more heroes. */
-export const SAVE_SCHEMA_VERSION = 41;
+/** v1: time + economy only. v2: the Release 1 game (facilities, queues, army, inventory, campaign). v3: the court. v4: court posts. v5: consorts. v6: heirs. v7: army leader. v8: hero XP. v9: daily repeat rewards. v10: lieutenants. v11: Ligaya. v12: Stage 5. v13: Chapter 2. v14: summoning. v15: hero stars and daily missions. v16: skill levels. v17: equipment. v18: ships and voyages. v19: neighbors and trade. v20: allies, Salihah and Agum. v21: Chapter 3 and its choices. v22: troop ranks. v23: Chapter 4 and the ending. v25: dates, gifts, bonds and two more consorts. v26: hard mode, the watchtower, rematches and the harvest festival. v27: six more heroes. v28: journeys, border battles and the successor. v29: a hero in front of each kind of troops. v35: Himig and Sidlak, talks in the streets, rooms, titles, and the hero each woman stands behind. v37: Chapter 5 and its choices. v38: Chapter 6 and its choices. v39: six more heroes. v42: Chapter 7 and its choices, Marilag and Luningning. */
+export const SAVE_SCHEMA_VERSION = 42;
 
 export interface SaveDocument extends GameState {
   readonly schemaVersion: number;
@@ -121,7 +121,7 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
         isCount(x.durability) && x.durability <= rules.sea.durability && isTime(x.readyUtcMs) && (x.voyage === null || (isRec(x.voyage) && x.durability >= rules.sea.minDurability &&
           typeof x.voyage.to === 'string' && Object.hasOwn(rules.sea.places, x.voyage.to) && typeof x.voyage.captain === 'string' && Object.hasOwn(rules.heroes.roster, x.voyage.captain) &&
           isTime(x.voyage.startUtcMs) && isTime(x.voyage.endUtcMs) && typeof x.voyage.chance === 'number' && x.voyage.chance >= 0 && x.voyage.chance <= 1 &&
-          isCount(x.voyage.seed) && x.voyage.seed <= 0xffffffff)))) return fail('sea');
+          isCount(x.voyage.seed) && x.voyage.seed <= 0xffffffff && (x.voyage.feast === undefined || x.voyage.feast === true))))) return fail('sea');
   const dip = rules.diplomacy;
   const isDay = (v: unknown): boolean => v === null || Number.isInteger(v);
   if (!isRec(ties) || Object.keys(ties).length !== factionIds(rules).length || !factionIds(rules).every((f) => {
@@ -243,6 +243,8 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (g.looks !== undefined && !isLooks(rules, g, g.looks)) return fail('looks');
   if (g.companions !== undefined && !isCompanions(rules, g, g.companions)) return fail('companions');
   if (g.lastWar !== undefined && (!isCount(g.lastWar) || g.lastWar < 1)) return fail('last war');
+  if (g.habagat !== undefined && !isHabagat(rules, g.habagat)) return fail('habagat');
+  if (g.tradition !== undefined && (typeof g.tradition !== 'string' || !Object.hasOwn(rules.tradition.raises, g.tradition))) return fail('tradition');
   if (g.contest !== undefined && !isContest(rules, g.contest)) return fail('contest');
   if (g.giants !== undefined && !isGiants(rules, g.giants)) return fail('giants');
   if (!Array.isArray(heirs) || heirs.length > r.birthKL.filter((kl) => kingdomLevel(g) >= kl).length) return fail('heirs');

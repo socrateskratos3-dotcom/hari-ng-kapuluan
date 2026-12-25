@@ -7,11 +7,14 @@ import { G, T0, fresh, harness } from '../fixtures/game';
 
 const with_ = (perlas: number, s = fresh()): SaveDocument => ({ ...s, inventory: { ...s.inventory, perlas } });
 const ok = <T extends { ok: boolean }>(r: T) => { if (!r.ok) throw new Error(JSON.stringify(r)); return (r as unknown as { state: SaveDocument }).state; };
+const forSale = lookIds(G).filter((id) => G.shop.all[id].price !== null);
 
 describe('the Perlas shop (SYS §4: cosmetics)', () => {
   it('sells four of each kind', () => {
     const n = (k: string): number => Object.values(G.shop.all).filter((x) => x.kind === k).length;
-    expect([n('frame'), n('banner'), n('decor')]).toEqual([4, 4, 4]);
+    expect([n('frame'), n('banner'), n('decor'), n('flag')]).toEqual([4, 4, 4, 4]);
+    // The flag of the Habagat Voyage is only earned.
+    expect(buyLook(G, with_(9999), 'flagHabagat')).toEqual({ ok: false, code: 'NOT_READY' });
   });
   it('takes the price once and shows the look', () => {
     const s = ok(buyLook(G, with_(130), 'frameKabibe'));
@@ -21,17 +24,17 @@ describe('the Perlas shop (SYS §4: cosmetics)', () => {
     expect(buyLook(G, with_(9999), 'constructor' as LookId)).toEqual({ ok: false, code: 'NOT_READY' });
   });
   it('one frame and one banner at a time, but every decoration', () => {
-    const s = lookIds(G).reduce((x, id) => ok(buyLook(G, x, id)), with_(2150));
+    const s = forSale.reduce((x, id) => ok(buyLook(G, x, id)), with_(2570));
     expect(s.inventory.perlas).toBe(0);
-    expect(s.looks!.on).toEqual(['frameAlab', 'bannerAgila', 'decorHardin', 'decorSulo', 'decorBangka', 'decorArko']);
+    expect(s.looks!.on).toEqual(['frameAlab', 'bannerAgila', 'decorHardin', 'decorSulo', 'decorBangka', 'decorArko', 'flagLimbas']);
     const t = ok(showLook(G, ok(showLook(G, s, 'frameAlon', true)), 'decorSulo', false));
-    expect(t.looks!.on).toEqual(['bannerAgila', 'decorHardin', 'decorBangka', 'decorArko', 'frameAlon']);
-    expect(t.looks!.owned).toHaveLength(12);
+    expect(t.looks!.on).toEqual(['bannerAgila', 'decorHardin', 'decorBangka', 'decorArko', 'flagLimbas', 'frameAlon']);
+    expect(t.looks!.owned).toHaveLength(15);
     expect(parseSaveDocument(t, G)).toEqual(t);
     expect(showLook(G, fresh(), 'frameAlon', true)).toEqual({ ok: false, code: 'NOT_READY' });
   });
   it('changes no strength and no production', () => {
-    const s = lookIds(G).reduce((x, id) => ok(buyLook(G, x, id)), with_(2150));
+    const s = forSale.reduce((x, id) => ok(buyLook(G, x, id)), with_(2570));
     expect(kingdomPower(G, s)).toBe(kingdomPower(G, fresh()));
     expect(productionBonuses(G, s, T0)).toEqual(productionBonuses(G, fresh(), T0));
   });

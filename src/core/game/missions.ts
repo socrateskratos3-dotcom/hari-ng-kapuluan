@@ -8,6 +8,7 @@ import { refreshSweep } from './sweep';
 import { refreshWeek, weekOf } from './week';
 import { refreshChallenge } from './challenge-state';
 import { closeFestival } from './festival';
+import { closeHabagat } from './habagat';
 import { closeContest, countContest } from './contest';
 import { addRulerXp } from './ruler';
 
@@ -81,7 +82,8 @@ export function refreshDay<S extends GameState>(rules: GameRules, s: S, nowUtcMs
   const w = refreshWeek(rules, r.ok ? r.state : next, s.sweep.dayIndex);
   const f = closeFestival(rules, w.state);
   const k = closeContest(rules, f.state);
-  const state = { ...k.state, challenge: refreshChallenge(rules, f.state.challenge, weekOf(f.state.sweep.dayIndex) !== weekOf(s.sweep.dayIndex)) };
-  const owed = [w.owed, f.owed, k.owed].reduce<Granted | null>((a, b) => (b ? addGranted(a, b) : a), daily);
+  const h = closeHabagat(rules, k.state);
+  const state = { ...h.state, challenge: refreshChallenge(rules, f.state.challenge, weekOf(f.state.sweep.dayIndex) !== weekOf(s.sweep.dayIndex)) };
+  const owed = [w.owed, f.owed, k.owed, h.owed].reduce<Granted | null>((a, b) => (b ? addGranted(a, b) : a), daily);
   return { state: refreshTies(rules, draw(rules, state), s.sweep.dayIndex), owed };
 }

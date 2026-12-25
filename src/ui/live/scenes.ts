@@ -1,6 +1,6 @@
 import type { GiantId } from '../../application';
 import type { ConsortId, HeroId } from '../../application';
-import { ANIMAL_ART, ART, DATE_ART, MAPS, ROOM_ART, fieldArt, stormField, fireField, keyArt, towerArt, townArt, weddingArt, hallArt } from '../art';
+import { ANIMAL_ART, ART, DATE_ART, MAPS, ROOM_ART, fieldArt, stormField, mistField, fireField, keyArt, towerArt, townArt, weddingArt, hallArt } from '../art';
 import agum from '../assets/live/agum.webp';
 import alon from '../assets/live/alon.webp';
 import bagwis from '../assets/live/bagwis.webp';
@@ -13,6 +13,15 @@ import unos from '../assets/live/unos.webp';
 import dUnosMap from '../assets/live/unos-map.webp';
 import dStorm from '../assets/live/battlefield-storm.webp';
 import alipato from '../assets/live/alipato.webp';
+import ulop from '../assets/live/ulop.webp';
+import dUlopMap from '../assets/live/ulop-map.webp';
+import dMist from '../assets/live/battlefield-mist.webp';
+import marilag from '../assets/live/marilag.webp';
+import marilagFest from '../assets/live/marilag-fest.webp';
+import luningning from '../assets/live/luningning.webp';
+import luningningFest from '../assets/live/luningning-fest.webp';
+import dMarilagRoom from '../assets/live/room-marilag.webp';
+import dLuningningRoom from '../assets/live/room-luningning.webp';
 import dAlabMap from '../assets/live/alab-map.webp';
 import dFire from '../assets/live/battlefield-fire.webp';
 import dDelta from '../assets/live/delta.webp';
@@ -141,8 +150,8 @@ import kuyag from '../assets/live/kuyag.webp';
 import type { BackSpec, FigureSpec, SceneSpec } from './stage';
 
 /** `Fest` is the same woman in her festival clothes. The first four are cut out by the same mask. */
-type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'sikatunaAlt' | 'kalangitanAlt' | 'palarisAlt' | 'tuwaangAlt' | 'agyuAlt' | 'kuyagAlt' | 'bernardoAlt' | 'sulaymanAlt' | 'lamangAlt' | 'humadapnonAlt' | 'salihahAlt' | 'nurjanaAlt' | 'humabonAlt' | 'diegoAlt' | 'dagohoyAlt' | 'sumuroyAlt' | 'salamatAlt' | 'lakandulaAlt' | 'handyongAlt' | 'lagudAlt' | 'agumAlt' | 'tarayAlt' | 'anwarAlt' | 'naimasAlt' | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'bantuganAlt' | 'tambuliAlt' | 'urdujaAlt' | 'kudaratAlt' | 'aliguyonAlt' | 'alonAlt' | 'baha' | 'unos' | 'alipato' | 'kintab' | 'dagundong' | 'sakim' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3' | GiantId;
-const MAP: Readonly<Record<Person, string>> = { sikatunaAlt, kalangitanAlt, palarisAlt, tuwaangAlt, agyuAlt, kuyagAlt, sikatuna, kalangitan, palaris, tuwaang, agyu, kuyag, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, alipato, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
+type Person = HeroId | ConsortId | `${ConsortId}Fest` | 'sikatunaAlt' | 'kalangitanAlt' | 'palarisAlt' | 'tuwaangAlt' | 'agyuAlt' | 'kuyagAlt' | 'bernardoAlt' | 'sulaymanAlt' | 'lamangAlt' | 'humadapnonAlt' | 'salihahAlt' | 'nurjanaAlt' | 'humabonAlt' | 'diegoAlt' | 'dagohoyAlt' | 'sumuroyAlt' | 'salamatAlt' | 'lakandulaAlt' | 'handyongAlt' | 'lagudAlt' | 'agumAlt' | 'tarayAlt' | 'anwarAlt' | 'naimasAlt' | 'bagwisAlt' | 'lapuLapuAlt' | 'marikitAlt' | 'habagatAlt' | 'gabrielaAlt' | 'labawAlt' | 'bantuganAlt' | 'tambuliAlt' | 'urdujaAlt' | 'kudaratAlt' | 'aliguyonAlt' | 'alonAlt' | 'baha' | 'unos' | 'ulop' | 'alipato' | 'kintab' | 'dagundong' | 'sakim' | 'silim' | 'laho' | 'tuklaw' | 'heir1' | 'heir2' | 'heir3' | 'guest1' | 'guest2' | 'guest3' | GiantId;
+const MAP: Readonly<Record<Person, string>> = { ulop, marilag, marilagFest, luningning, luningningFest, sikatunaAlt, kalangitanAlt, palarisAlt, tuwaangAlt, agyuAlt, kuyagAlt, sikatuna, kalangitan, palaris, tuwaang, agyu, kuyag, bernardoAlt, sulaymanAlt, lamangAlt, humadapnonAlt, salihahAlt, nurjanaAlt, humabonAlt, diegoAlt, dagohoyAlt, sumuroyAlt, salamatAlt, lakandulaAlt, handyongAlt, lagudAlt, agumAlt, tarayAlt, anwarAlt, naimasAlt, unos, alipato, kintab, dagundong, sakim, bantuganAlt, tambuliAlt, urdujaAlt, kudaratAlt, aliguyonAlt, alonAlt, sumuroy, salamat, bantugan, handyong, tambuli, naimas, dagohoy, urduja, aliguyon, nurjana, taray, anwar, bagwisAlt, lapuLapuAlt, marikitAlt, habagatAlt, gabrielaAlt, labawAlt, heir1, heir2, heir3, guest1, guest2, guest3, buwaya, pugita, baboy, humabon, diego, lamang, humadapnon, labaw, bernardo, agum, alon, bagwis, baha, gabriela, habagat, hiyas, kudarat, lagud, laho, lakandula, lapuLapu, ligaya, marikit, mayumi, salihah, silim, sinag, sulayman, tuklaw, hiyasFest: hiyas, ligayaFest: ligaya, mayumiFest: mayumi, sinagFest: sinag, himig, himigFest, sidlak, sidlakFest };
 const isPerson = (x: string | undefined): x is Person => x !== undefined && Object.hasOwn(MAP, x);
 const GIANTS: Readonly<Record<GiantId, string>> = { buwaya: dBuwaya, pugita: dPugita, baboy: dBaboy };
 const isGiant = (x: string): x is GiantId => Object.hasOwn(GIANTS, x);
@@ -151,7 +160,7 @@ export const maskOf = (id: Person): string => MAP[id];
 export const cutout = (id: Person): string => `<i class="cutout" style="background-image:url('${ART[id]}');--cut:url('${MAP[id]}')"></i>`;
 const figure = (id: Person, f: Omit<FigureSpec, 'pic' | 'map'>): FigureSpec => ({ pic: ART[id], map: MAP[id], ...f });
 const THRONE: BackSpec = { pic: ART.throneRoom, map: dThrone, relief: 0.09, fire: 1, rays: 0.8, focus: 0.1 };
-const LANDS: readonly BackSpec[] = [dRiver, dStrait, dDilim, dDelta, dUnosMap, dAlabMap].map((map, i) => ({ pic: MAPS[i] ?? MAPS[0], map, relief: 0.03, water: 1, clouds: 0.34 }));
+const LANDS: readonly BackSpec[] = [dRiver, dStrait, dDilim, dDelta, dUnosMap, dAlabMap, dUlopMap].map((map, i) => ({ pic: MAPS[i] ?? MAPS[0], map, relief: 0.03, water: 1, clouds: 0.34 }));
 const TOWN: BackSpec = { pic: townArt, map: dTown, shape: 3 / 2, relief: 0.012, water: 1, clouds: 0.26 };
 const EVENING: Readonly<Record<string, BackSpec>> = {
   river: { pic: DATE_ART.river, map: dRiverDate, relief: 0.06, water: 1, fire: 0.5, clouds: 0.15 },
@@ -165,6 +174,8 @@ const ROOM: Readonly<Record<string, BackSpec>> = {
   sinag: { pic: ROOM_ART.sinag, map: dSinagRoom, relief: 0.07, rays: 0.6, clouds: 0.15 },
   himig: { pic: ROOM_ART.himig, map: dHimigRoom, relief: 0.07, fire: 1, clouds: 0.15 },
   sidlak: { pic: ROOM_ART.sidlak, map: dSidlakRoom, relief: 0.07, rays: 0.8, fire: 0.6 },
+  marilag: { pic: ROOM_ART.marilag, map: dMarilagRoom, relief: 0.07, rays: 0.6, fire: 0.8 },
+  luningning: { pic: ROOM_ART.luningning, map: dLuningningRoom, relief: 0.07, water: 0.7, clouds: 0.15 },
 };
 type Animal = keyof typeof ANIMAL_ART;
 const PETS: Readonly<Record<Animal, string>> = { tiyaga: tiyagaCut, tiyagaYoung: tiyagaYoungCut, tilaok: tilaokCut, tilaokYoung: tilaokYoungCut, mulat: mulatCut, mulatYoung: mulatYoungCut, pilyo: pilyoCut, pilyoYoung: pilyoYoungCut, payapa: payapaCut, payapaYoung: payapaYoungCut, tanaw: tanawCut, tanawYoung: tanawYoungCut };
@@ -188,10 +199,11 @@ export function sceneOf(name: string, wide: boolean): SceneSpec | null {
   }
   if (kind === 'field' && a === 'storm') return { back: { pic: stormField, map: dStorm, relief: 0.04, water: 1, clouds: 0.6 }, figures: [], dots: [{ kind: 'dust', n: 30 }] };
   if (kind === 'field' && a === 'fire') return { back: { pic: fireField, map: dFire, relief: 0.04, fire: 1, clouds: 0.2 }, figures: [], dots: [{ kind: 'embers', n: 90 }, { kind: 'dust', n: 40 }] };
+  if (kind === 'field' && a === 'mist') return { back: { pic: mistField, map: dMist, relief: 0.04, clouds: 1, rays: 0.5 }, figures: [], dots: [{ kind: 'dust', n: 50 }] };
   if (kind === 'field') return { back: { pic: fieldArt, map: dBattle, relief: 0.03, fire: 0.8, water: 0.8, clouds: 0.3 }, figures: [], dots: [{ kind: 'dust', n: 40 }, { kind: 'embers', n: 20 }] };
   // Two commanders face each other: cold light on the player's side, fire on the enemy's.
   if (kind === 'versus' && isPerson(a) && isPerson(b)) return {
-    back: b === 'alipato' ? { pic: fireField, map: dFire, relief: 0.05, blur: 0.014, fire: 1, rays: 0.3, dim: 0.5, aura: [0.7, 0.2, 0.04] } : b === 'unos' ? { pic: stormField, map: dStorm, relief: 0.05, blur: 0.014, water: 1, clouds: 0.6, dim: 0.42, aura: [0.06, 0.3, 0.42] } : { pic: fieldArt, map: dBattle, relief: 0.05, blur: 0.014, fire: 1, rays: 0.4, dim: 0.42, aura: [0.5, 0.16, 0.06] },
+    back: b === 'ulop' ? { pic: mistField, map: dMist, relief: 0.05, blur: 0.014, clouds: 1, rays: 0.4, dim: 0.5, aura: [0.12, 0.4, 0.24] } : b === 'alipato' ? { pic: fireField, map: dFire, relief: 0.05, blur: 0.014, fire: 1, rays: 0.3, dim: 0.5, aura: [0.7, 0.2, 0.04] } : b === 'unos' ? { pic: stormField, map: dStorm, relief: 0.05, blur: 0.014, water: 1, clouds: 0.6, dim: 0.42, aura: [0.06, 0.3, 0.42] } : { pic: fieldArt, map: dBattle, relief: 0.05, blur: 0.014, fire: 1, rays: 0.4, dim: 0.42, aura: [0.5, 0.16, 0.06] },
     figures: [figure(b, { x: wide ? 0.66 : 0.69, ...(isGiant(b) ? { h: 0.98, foot: 0.08 } : { h: 0.7, foot: 0.17 }), rim: [1, 0.3, 0.12] }), figure(a, { x: wide ? 0.34 : 0.3, h: 0.66, foot: -0.02, rim: [0.5, 0.75, 1] }), ...(isAnimal(c) ? [pet(c, { x: wide ? 0.5 : 0.8, h: 0.27, foot: wide ? 0.04 : 0.17, rim: [0.5, 0.75, 1] })] : [])],
     dots: [{ kind: 'embers', n: 80 }],
   };

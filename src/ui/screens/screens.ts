@@ -9,7 +9,7 @@ import { TROOP_TYPES, troopTotal } from '../../application';
 import { gearName } from './gear';
 import { STRIKE_NAME } from '../hero-text';
 import { plain, bar, button, costRow, icon, note, stars, troopArt } from '../components/parts';
-import { WEATHER, fireText, weatherText, FOLK, BOSS, BOSS_SKILL, CHAPTER, COMMAND, STORY, chapterOf, HERO, PASSIVE, SKILL, STRIKE, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
+import { WEATHER, fireText, fogText, weatherText, FOLK, BOSS, BOSS_SKILL, CHAPTER, COMMAND, STORY, chapterOf, HERO, PASSIVE, SKILL, STRIKE, BLD, FRM, RES, TRP, clock, compact, missingText, num, refusalText, span } from '../text';
 import { bakalWarning } from './sheets';
 import { kingdomScene } from './kingdom-scene';
 import { gameIcon } from '../live/icons';
@@ -128,6 +128,7 @@ const STAGE_AREA = [
   [[4, 72, 36, 16], [64, 41, 32, 17], [5, 31, 38, 18], [62, 21, 34, 12], [58, 6, 38, 12]],
   [[4, 68, 38, 18], [60, 52, 36, 17], [4, 29, 44, 17], [64, 28, 34, 15], [48, 6, 46, 15]],
   [[22, 79, 40, 15], [44, 60, 38, 12], [61, 43, 32, 14], [24, 31, 36, 12], [34, 14, 40, 14]],
+  [[34, 78, 40, 13], [30, 60, 34, 13], [42, 42, 36, 10], [27, 24, 42, 11], [47, 3, 36, 13]],
 ] as const;
 /** The way from each stage to the next, on the picture's own 1024 x 1536 field. */
 const TRAIL = [
@@ -137,6 +138,7 @@ const TRAIL = [
   ['M330 1200Q560 1180 600 1010T760 850', 'M680 800Q560 860 480 790T390 680', 'M430 640Q640 620 660 500T740 400', 'M740 350Q600 300 640 240T740 200'],
   ['M440 1230Q600 1220 620 1120T720 1010', 'M640 900Q470 900 430 820T330 700', 'M460 600Q560 660 620 610T710 560', 'M810 440Q720 420 710 370T740 310'],
   ['M440 1230Q500 1170 590 1110T640 1040', 'M640 930Q650 870 690 830T760 790', 'M680 700Q600 700 560 650T480 600', 'M450 500Q430 460 520 440T520 390'],
+  ['M540 1200Q590 1130 530 1080T470 1020', 'M480 930Q510 850 440 800T500 745', 'M640 650Q690 610 590 590T540 520', 'M610 410Q690 350 610 300T640 235'],
 ] as const;
 
 const moreIn = (r: KingdomView['repeat']): string => `${r.perDay} more come in ${clock(r.resetSeconds)}.`;
@@ -149,6 +151,7 @@ export const currentChapter = (v: KingdomView): number => (v.stages.find((s) => 
 /** The choices that end a chapter: who waits for the king, and what it is called afterwards. */
 const ENDS: Partial<Record<ChoiceId, { readonly wait: string; readonly go: string; readonly after: string }>> = {
   shore: { wait: 'Unos and the five peoples are waiting for you.', go: 'Go to the map', after: 'How the storm ended' },
+  wood: { wait: 'Ulop is waiting for you under the oldest tree.', go: 'Go to the tree', after: 'What became of the forest' },
   gong: { wait: 'Alipato and four thousand smiths are waiting for you.', go: 'Go to the beach', after: 'How the fire ended' },
 };
 /** A choice the story asks, or what the player chose. */
@@ -209,7 +212,7 @@ export function campaignScreen(v: KingdomView, chapter: number, online = false, 
   const say = needs !== null ? note('info', `Raise Bahay-Hari to level ${needs} to open this chapter.`)
     : won ? note('good', `Chapter ${chapter} is complete, and ${info.safe}${last ? '. You have won the whole campaign' : ''}.`)
       : !here[0]?.unlocked ? note('info', 'Finish the chapter before this one first.') : note('info', 'Beat each stage to open the next.');
-  return `${chapterTabs(chapter)}<div class="map${chapter === 5 ? ' storm' : chapter === 6 ? ' ash' : ''}">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
+  return `${chapterTabs(chapter)}<div class="map${chapter === 5 ? ' storm' : chapter === 6 ? ' ash' : chapter === 7 ? ' mist' : ''}">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
     <div class="chapter"><h2>Campaign</h2><p>Chapter ${chapter} · ${info.title}, ${info.gloss}</p></div>${nodes}</div>
     <div class="body">${say}${online ? `<div class="pair">${button('Open the Arena', 'arena')}${button('Samahan', 'samahan')}</div>` : ''}${trials(v, false)}${chapter === 4 && v.finale ? councilPanel(v.finale) : ''}${v.choices.filter((c) => v.stages[c.afterStage - 1]?.chapter === chapter).map((c) => decisionPanel(c)).join('')}
     <section class="panel"><div class="row"><b class="gold">Repeat rewards</b><b>${v.repeat.left} left</b></div><p class="sub">Winning a stage again gives 40% of its first Palay, Kahoy and Ginto, and 25% of the XP. ${moreIn(v.repeat)} You can save up to ${v.repeat.max}.</p><p class="sub">With three stars, you can sweep a stage: the same battle, without watching it.</p></section></div>`;
@@ -225,7 +228,7 @@ function hardScreen(v: KingdomView, chapter: number): string {
   const trail = (TRAIL[chapter - 1] ?? TRAIL[0]).map((d, i) => `<path d="${d}"${(here[i]?.stars ?? 0) > 0 ? ' class="open"' : ''}/>`).join('');
   const done = v.stages.filter((s) => s.chapter === chapter).every((s) => s.stars > 0);
   const total = v.challenges.hard.reduce((n, s) => n + s.stars, 0);
-  return `${chapterTabs(chapter)}<div class="map ember${chapter === 5 ? ' storm' : chapter === 6 ? ' ash' : ''}">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
+  return `${chapterTabs(chapter)}<div class="map ember${chapter === 5 ? ' storm' : chapter === 6 ? ' ash' : chapter === 7 ? ' mist' : ''}">${live(`map|${chapter}`, MAPS[chapter - 1] ?? MAPS[0], 'land')}<svg viewBox="0 0 1024 1536" aria-hidden="true">${trail}</svg>
     <div class="chapter"><h2>Hard mode</h2><p>Chapter ${chapter} · ${total} of ${v.challenges.hard.length * 3} stars</p></div>${nodes}</div>
     <div class="body">${here.every((s) => s.stars > 0) ? note('good', `Chapter ${chapter} is beaten in hard mode.`) : note('info', done ? 'Each stage has its own rule. Losses here are real.' : `Win every stage of Chapter ${chapter} in the story first.`)}${trials(v, true)}</div>`;
 }
@@ -302,10 +305,10 @@ export function foeSection(name: string, p: Pick<PrepView, 'enemy' | 'trainable'
 const OUTLOOK = { likely: ['good', 'Likely win'], close: ['info', 'Could go either way'], risky: ['warn', 'Risky: you will probably lose'] } as const;
 export const outlookNote = (p: Pick<PrepView, 'outlook' | 'refusal'>, ready: number): string => (p.outlook ? note(OUTLOOK[p.outlook][0], OUTLOOK[p.outlook][1]) : ready > 0 && p.refusal ? note('warn', refusalText(p.refusal)) : '');
 
-/** The storm on the battlefields of Chapter 5, and the mountain of Chapter 6. */
+/** The storm on the battlefields of Chapter 5, the mountain of Chapter 6 and the fog of Chapter 7. */
 export function weatherPanel(v: KingdomView, stage: number): string {
-  const { weather: w, fire } = v.stages[stage - 1] ?? {};
-  return w ? `<section class="panel weather"><b class="gold">${WEATHER[stage] ?? 'The weather'}</b><p>${weatherText(stage, w)}</p>${fire ? `<p>${fireText(fire)}</p>` : ''}</section>` : '';
+  const { weather: w, fire, fog } = v.stages[stage - 1] ?? {};
+  return w ? `<section class="panel weather"><b class="gold">${WEATHER[stage] ?? 'The weather'}</b><p>${weatherText(stage, w)}</p>${fire ? `<p>${fireText(fire)}</p>` : ''}${fog ? `<p>${fogText(fog, 0.2)}</p>` : ''}</section>` : '';
 }
 export function prepSheet(v: KingdomView, stage: number, army: TroopCounts, formation: FormationId, p: PrepView, ally: FactionId | null): [string, string] {
   const ready = troopTotal(v.army.available);
@@ -363,6 +366,6 @@ export function moreScreen(status: SaveStatus, ago: string, online: OnlinePlay |
   return `${header('More', false)}<div class="body">${ranking}${account}<section class="panel"><h3>Your save</h3>${s}<p class="sub">${online ? 'Your kingdom is saved in your account. You can also export a copy to keep.' : 'The game is stored only on this device, in this browser. Clearing the browser’s data deletes it, so export a copy you want to keep.'}</p>
     ${button('Save now', 'save', { wide: true })}${button('Export a copy', 'export', { wide: true })}${button('Load a copy', 'ask:import', { wide: true })}</section>
     <section class="panel"><div class="row"><h3>Sound and music</h3>${button(soundOn() ? 'On' : 'Off', 'sound', { kind: soundOn() ? 'primary' : 'plain' })}</div></section>
-    <section class="panel"><h3>About this release</h3><p>This version covers your kingdom, court, heroes and family, and the whole campaign: six chapters, 30 stages and three endings.</p><p>This is an early test version. Its art, history and stories are still waiting for a cultural review, and may change.</p><p class="sub">The Liwayway Archipelago and its people are fictional, inspired by the precolonial Philippines and its neighbors.</p></section>
+    <section class="panel"><h3>About this release</h3><p>This version covers your kingdom, court, heroes and family, and the whole campaign: seven chapters, 35 stages and three endings.</p><p>This is an early test version. Its art, history and stories are still waiting for a cultural review, and may change.</p><p class="sub">The Liwayway Archipelago and its people are fictional, inspired by the precolonial Philippines and its neighbors.</p></section>
     <section class="panel"><h3>Start over</h3><p class="sub">This ends your current kingdom.</p>${button('Reset game', 'ask:reset', { kind: 'danger', wide: true })}</section></div>`;
 }

@@ -56,4 +56,22 @@ export const DECISION: Record<ChoiceId, { readonly title: string; readonly ask: 
       ['In Dalisay, in front of the palace', 'People cross the sea to strike it, and they pay for it, until your neighbors ask you for some peace before breakfast. Alipato has a forge behind your kitchen now. At night he still lies down with one ear on the ground. It is quiet. And at last, so is he.'],
     ],
   },
+  path: {
+    title: 'The village in the trees',
+    ask: 'They have lived up here for three generations, and no map shows them. Now you have seen them, and so has your whole army. An old man holds out a cup of water to you, because you are a guest, and his hand is shaking. “How many people are you going to tell?” he asks.',
+    options: [
+      ['“Nobody. And we brought rice.”', 'Your soldiers carry the sacks over the bridge, one at a time, and look very hard at their own feet the whole way. When they are asked about it at home, they all tell the same story. It is about a remarkable flower.'],
+      ['“I will ask you before I tell anybody.”', 'He thinks about that for a long time. “Nobody has ever asked us first,” he says. Then he drinks the water himself, laughs, and goes to get you another cup.'],
+      ['“The five peoples need this wood.”', 'It is true, and nobody up here says that it is not. They show you where the fallen trees are. They do it quickly and politely. When you look back from the bridge, every lamp is out.'],
+    ],
+  },
+  wood: {
+    title: 'The oldest tree',
+    ask: 'There is enough wood on this hill for every boat that the families need, and for a hundred years after that. The shipbuilders have come up behind you. They look at the tree, and one by one they put down their axes. “I am too old to keep turning signposts,” says Ulop. “So you say it, king. Who comes in?”',
+    options: [
+      ['Nobody. Leave the forest in peace', 'The boats are built from what the storm had thrown down, plank by plank, and it takes twice as long. On the day of the launch a boat comes out of the fog that nobody ordered. It is perfect. There is no name on it, only leaves.'],
+      ['One path, and all five peoples keep it', 'Each people sends one guard and one gardener. For every tree that goes out, ten small ones go in, and Ulop counts them. She has never been so busy, or so rude, or slept so well. The signs all tell the truth now, except one. She says that she needs one.'],
+      ['The king’s forest, and the king’s wood', 'You mark the trees that may be cut, and there are fewer than your builders hoped. Ulop walks behind you with her staff and argues about each of them. She wins almost every time. You begin to think that this is why you brought her.'],
+    ],
+  },
 };

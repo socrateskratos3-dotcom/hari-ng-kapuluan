@@ -1,5 +1,5 @@
 import type { Cost, DestinationId, HeroId, KingdomView, Landing, SailQuote, ShipKind } from '../../application';
-import { painting, seaArt } from '../art';
+import { LOOK_ART, painting, seaArt, wayArt } from '../art';
 import { bar, button, costRow, icon, note } from '../components/parts';
 import { CLASS, HERO, TRP, clock, refusalText, rewardText, span } from '../text';
 
@@ -16,6 +16,8 @@ export const shipHome = (name: HeroId): string => `${HERO[name]} is home from th
 export function seaSheet(v: KingdomView): [string, string] {
   const s = v.sea;
   if (s.slots === 0) return ['Ships and voyages', `${seaArt('pier', 'wide-art')}<p>Build a Pantalan, and you can send ships out for Ginto, Aral and rarer finds.</p>${button('See Pantalan', 'building:pantalan', { kind: 'primary', wide: true })}`];
+  const flag = v.shop.find((x) => x.kind === 'flag' && x.on);
+  const flies = flag ? `<img class="ship-flag" src="${LOOK_ART[flag.id]}" alt="" decoding="async">` : '';
   const ship = (x: Sea['ships'][number]): string => {
     const t = x.voyage;
     const worn = `<div class="row"><span>Condition</span><b>${x.durability} / ${s.durability}</b></div>${bar(x.durability / s.durability, 'Condition', x.durability < s.minDurability ? 'low' : '')}`;
@@ -24,14 +26,17 @@ export function seaSheet(v: KingdomView): [string, string] {
         : `<p>${HERO[t.captain]} sails ${PLACE[t.to][1]}. Chance of success: ${pct(t.chance)}.</p><div class="row"><span>Back in</span><b class="gold">${clock(t.secondsLeft)}</b></div>${bar(t.progress, 'Voyage')}`
         : `${worn}${button('Plan a voyage', `sail:${x.id}`, { kind: x.durability < s.minDurability ? 'plain' : 'primary', wide: true, off: x.durability < s.minDurability })}
           ${x.repair ? `${button(`Repair for ${x.repair.cost.kahoy ?? 0} Kahoy`, `repair:${x.id}`, { wide: true, kind: x.durability < s.minDurability ? 'primary' : 'plain', off: x.repair.refusal !== null })}` : ''}${x.durability < s.minDurability ? `<p class="sub">${refusalText({ ok: false, code: 'NEEDS_REPAIR', amount: s.minDurability })}</p>` : ''}`;
-    return `<section class="panel vessel">${seaArt(x.readySeconds > 0 ? 'pier' : t ? t.to : x.kind, '')}<div><b class="gold">${SHIP[x.kind][0]}</b>${body}</div></section>`;
+    return `<section class="panel vessel"><div class="hull">${seaArt(x.readySeconds > 0 ? 'pier' : t ? t.to : x.kind, '')}${x.readySeconds > 0 ? '' : flies}</div><div><b class="gold">${SHIP[x.kind][0]}</b>${body}</div></section>`;
   };
   const make = (k: Sea['kinds'][number]): string => `<section class="panel vessel">${seaArt(k.kind, '')}<div><b class="gold">${SHIP[k.kind][0]}</b><p class="sub">${SHIP[k.kind][1]}. Adds ${pct(k.bonus)} to success. Takes ${span(k.buildMs)}.</p>${costRow(k.cost, missing(k.refusal))}
     ${k.refusal && !k.refusal.missing ? `<p class="sub">${icon('i-lock', 16)} ${refusalText(k.refusal)}</p>` : button(`Build a ${SHIP[k.kind][0]}`, `ship:${k.kind}`, { wide: true, kind: s.ships.length === 0 ? 'primary' : 'plain', off: k.refusal !== null })}</div></section>`;
-  return ['Ships and voyages', `${season(s)}<div class="row"><b>Voyages under way</b><b class="gold">${s.used} of ${s.slots}</b></div>
+  return ['Ships and voyages', `${season(s)}${voyageCard(v)}<div class="row"><b>Voyages under way</b><b class="gold">${s.used} of ${s.slots}</b></div>
     ${s.ships.length > 0 ? s.ships.map(ship).join('') : note('info', 'You have no ship yet. Build your first one here.')}
-    <h3>Build a ship</h3>${s.kinds.map(make).join('')}<p class="sub">${s.nextSlot === null ? '' : `A second voyage at a time opens at Pantalan ${s.nextSlot}. `}The harbor can hold ${s.maxShips} ships.</p>`];
+    <h3>Build a ship</h3>${s.kinds.map(make).join('')}<p class="sub">${s.nextSlot === null ? '' : `A second voyage at a time opens at Pantalan ${s.nextSlot}. `}The harbor can hold ${s.maxShips} ships.</p>${button(flag ? 'Change your flag' : 'Choose a flag for your ships', `shop-pick:${flag?.id ?? 'flagTala'}`, { wide: true })}`];
 }
+
+/** The way to the Habagat Voyage, while it is on. */
+const voyageCard = (v: KingdomView): string => (v.habagat.open ? `<button type="button" class="outing voyage-card" data-act="habagat">${wayArt('voyage')}<span><b>Habagat Voyage</b><small>${v.habagat.ready > 0 ? 'A chest is ready to open' : v.habagat.days > 0 ? `+${pct(v.habagat.bonus)} success for every ship that leaves now` : 'The wind has gone, but ships still bring points'}</small></span></button>` : '');
 
 export function sailSheet(v: KingdomView, id: number, to: DestinationId, captain: HeroId, quote: (captain: HeroId) => SailQuote): [string, string] {
   const s = v.sea;
@@ -47,7 +52,7 @@ export function sailSheet(v: KingdomView, id: number, to: DestinationId, captain
   return [`${SHIP[ship.kind][0]} voyage`, `<section><h3>Where to?</h3><div class="leaders spots">${spots}</div></section><section><h3>Captain</h3><div class="leaders">${crew}</div>
       <p class="sub">${h?.heroClass === 'mandaragat' ? `${HERO[captain]} is a ${CLASS.mandaragat[0]}, and reads the sea 25% better.` : `A ${CLASS.mandaragat[0]} reads the sea 25% better.`}${h?.leads ? ` ${HERO[captain]} leads your army, and cannot fight until the ship is home.` : h?.squad ? ` ${HERO[captain]} will not lead your ${TRP[h.squad][0]} until the ship is home.` : ''}</p></section>
     <section class="panel"><div class="row"><b>Chance of success</b><b class="gold">${pct(q.chance)}</b></div>${bar(q.chance, 'Chance of success')}
-      <p class="sub">Every voyage ${pct(q.base)}, captain +${pct(q.captain)}, ship +${pct(q.ship)}, risk −${pct(q.risk)} (${SEASON[s.season.id][0]} season). Never above ${pct(q.max)}.</p></section>
+      <p class="sub">Every voyage ${pct(q.base)}, captain +${pct(q.captain)}, ship +${pct(q.ship)}${q.wind > 0 ? `, Habagat Voyage +${pct(q.wind)}` : ''}, risk −${pct(q.risk)} (${SEASON[s.season.id][0]} season). Never above ${pct(q.max)}.</p></section>
     <section class="panel"><b class="gold">If it succeeds</b><p>${rewardText(place)}</p>${b ? `<p class="sub">${pct(b.chance)} chance to also find ${[rewardText({ resources: {}, items: b.items }), `${b.fragments} Alaala Fragments`].filter(Boolean).join(' and ')}.</p>` : ''}
       <p class="sub">If it fails, you save 30% of the goods, and the ship is worn ${s.wear.failure} points instead of ${s.wear.success}. Everyone comes home.</p></section>
     ${q.refusal ? note('warn', refusalText(q.refusal)) : ''}${button(`Set sail (${span(q.ms)})`, `set-sail:${id}:${to}:${captain}`, { kind: 'primary', wide: true, off: q.refusal !== null })}`];
@@ -56,5 +61,5 @@ export function sailSheet(v: KingdomView, id: number, to: DestinationId, captain
 export function landingSheet(l: Landing): [string, string] {
   const got = [rewardText(l.granted), l.fragments > 0 ? `${l.fragments} Alaala Fragments` : ''].filter(Boolean).join(', ');
   return [l.success ? 'A good voyage' : 'A hard voyage', `${seaArt(l.to, 'wide-art')}<p>${l.success ? `${HERO[l.captain]} found what the ship went for ${PLACE[l.to][1]}, and brought everyone home.` : `The weather turned ${PLACE[l.to][1]}. ${HERO[l.captain]} chose the crew over the cargo, and everyone is home.`}</p>
-    <div class="panel"><b class="gold">Brought home</b><p>${got || 'Nothing. Your storage is full.'}</p></div><p class="sub">The ship’s condition is now ${l.durability}.</p>${button('Good', 'close', { kind: 'primary', wide: true })}`];
+    <div class="panel"><b class="gold">Brought home</b><p>${got || 'Nothing. Your storage is full.'}</p></div>${l.points > 0 ? `<div class="panel row"><b>Habagat Voyage</b><b class="gold">+${l.points} points</b></div>` : ''}<p class="sub">The ship’s condition is now ${l.durability}.</p>${button('Good', 'close', { kind: 'primary', wide: true })}`];
 }

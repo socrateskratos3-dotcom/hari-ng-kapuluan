@@ -63,7 +63,7 @@ describe('Chapter 5', () => {
   it('has words for every stage, boss, weather and choice', () => {
     for (const d of stages) { expect(STORY[d.stage]).toBeDefined(); expect(WEATHER[d.stage]).toBeTruthy(); }
     for (const n of bossStages(G)) expect(BOSS[n]).toBeDefined();
-    expect(CHAPTER).toHaveLength(6);
+    expect(CHAPTER).toHaveLength(7);
     for (const [id, c] of Object.entries(G.story)) expect(DECISION[id as keyof typeof DECISION].options).toHaveLength(c.options.length);
   });
 });

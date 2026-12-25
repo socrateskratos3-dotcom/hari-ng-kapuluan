@@ -56,6 +56,8 @@ export type BattleEvent =
       readonly targetRemaining: TroopCounts;
       readonly targetHpPct: number;
     }
+  /** Fog hides the enemy: the visitors hit with this share of their strength in this round. */
+  | { readonly type: 'fog'; readonly round: number; readonly hit: number }
   /** Burning stones from the mountain fall on both armies. */
   | { readonly type: 'fire'; readonly round: number; readonly losses: Readonly<Record<Side, TroopCounts>>; readonly player: SideSnapshot; readonly enemy: SideSnapshot }
   | { readonly type: 'round_end'; readonly round: number; readonly player: SideSnapshot; readonly enemy: SideSnapshot }

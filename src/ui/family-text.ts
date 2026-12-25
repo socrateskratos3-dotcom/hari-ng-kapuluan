@@ -288,6 +288,94 @@ export const FAMILY: Readonly<Record<ConsortId, FamilyText>> = {
       ['Third time', 'The flower has come up again. It has two buds. I have done nothing differently, except that I talk to it now, in the evening, about the day. I believe I learned that from somebody. Do not look so pleased. Come and see it.'],
     ],
   },
+  marilag: {
+    dates: {
+      river: [
+        { line: 'There is gold in this river, you know. Not much. You would have to wash sand for a year to make one earring.', says: [
+          ['Then nobody should bother.', 'My mother bothered. Eleven years. I am wearing it.'],
+          ['One earring? Who gets the other?', 'That is exactly what my mother asked, after the first year. So she washed sand for a second one. You would have liked her.'],
+          ['Shall we try?', 'In those clothes? ...Take off your sandals. Hold the pan flat. Flatter.']] },
+        { line: 'You keep looking at my hands. They are burned, I know. It comes with the work.', says: [
+          ['I was wondering what each one was.', 'This was a wedding cup. This was a buckle. This one was a kettle, because I was hungry. Nobody has ever asked me that.'],
+          ['They are good hands.', 'They are. Thank you. I keep them that way on purpose.'],
+          ['You could have servants for that.', 'And they would have the burns, and I would have clean hands and nothing to do with them.']] },
+      ],
+      market: [
+        { line: 'Do not turn around. The man on the left is selling brass as gold. The woman on the right is selling gold as brass, and does not know it.', says: [
+          ['I will call the guards.', 'For the man, yes. In a moment. But what about her?'],
+          ['Buy everything she has.', 'I could. And then I would lie awake for a month. Try again.'],
+          ['Go and tell her.', 'I hoped you would say that. Wait here. ...She cried, and she gave me a mango. It is the best thing I have earned all week.']] },
+        { line: 'He has asked twelve for that chain. It is worth nine. You say it. I want to see what you do.', says: [
+          ['“How long did it take you?”', 'Four days, he said, and then he came down to nine by himself. Where did you learn that? It took me ten years to learn that.'],
+          ['“I am the king. Nine.”', 'It worked. It always works, once.'],
+          ['“Twelve is fine.”', 'It is not fine! It is three more than fine! Give me the purse.']] },
+      ],
+      dance: [
+        { line: 'I wore all of it tonight. The whole table. I sound like a small market when I move.', says: [
+          ['Then everyone will know where to find me.', 'Beside the noise. Good. Stay there.'],
+          ['You could take some of it off.', 'I could, and you could have said something nicer.'],
+          ['You look like the sun came in.', 'Too much. But say it again a little more quietly, and I will accept it.']] },
+        { line: 'See that couple? He dances badly, and she is leading him so that nobody notices. That is good work. There is no seam anywhere.', says: [
+          ['Is that what you do with me?', 'You noticed. That is a pity. I thought it was one of my best.'],
+          ['Teach me, so you do not have to.', 'All right. Count to four, and do not look at your feet. They know that you are the king. They will behave.'],
+          ['I dance very well.', 'Yes. And brass is gold.']] },
+      ],
+    },
+    gifts: {
+      love: 'She turns it over at once to see how the back was made. She runs her thumb along it for a long time. “Whoever made this did not hurry,” she says. From her there is no higher praise.',
+      like: '“Good,” she says, and means it. The next day it has a small gold pin in it, and it is better.',
+      plain: 'She thanks you, and she does not weigh it. You see her look at the scales, though.',
+    },
+    talks: [
+      ['The mat', 'Every evening I shake out the mat that I work on, and I save the dust. After a year there is enough for one small bead. My mother did it, and I have hers. It is the only thing that I would run back into a fire for.'],
+      ['The false cup', 'I made one once. When I was nineteen, and hungry. It looked like gold for about a year. I have paid that man back three times over, and he still tells everybody how honest I am. Now you know, and he does not.'],
+      ['What it weighs', 'I can tell the weight of anything by holding it. Coins, fish, children. I cannot do it with this. I have tried. Every time I think that I have the number, it is more.'],
+    ],
+  },
+  luningning: {
+    dates: {
+      river: [
+        { line: 'It is very odd to be on the water and always see both sides of it. How do you know when you have arrived?', says: [
+          ['When the boat stops.', 'On my island we would say that you have hit something.'],
+          ['There are signs.', 'Signs. With words? On the shore? That is cheating, my king.'],
+          ['When it is where I wanted to be.', 'Hm. By that rule we arrived some time ago. Put the oars in and let us drift.']] },
+        { line: 'Lie down. All the way, in the bottom of the boat. Now you cannot see the river, or your palace. What do you see?', says: [
+          ['Everything moves except one.', 'Yes! That one. That is the one that brings us home. Some people look for half their life before they see that.'],
+          ['Stars.', 'You are not wrong. Look longer.'],
+          ['My back is wet.', 'So is mine. We are going to stay here anyway.']] },
+      ],
+      market: [
+        { line: 'I have never seen the market with the lamps lit and me awake at the same time. Is it always so loud? What is that? Is it fried?', says: [
+          ['One of each. We will find out.', 'One of ... each? There are nineteen of them. Oh, I should have come down from the roof years ago.'],
+          ['It is fried banana.', 'It is much more than that. You have only got used to it.'],
+          ['We should not fill up before supper.', 'I do not know that rule. I get up when supper is over.']] },
+        { line: 'That boy sells star charts. He has put the great turtle upside down, and half of the sky is missing.', says: [
+          ['I will have them taken away.', 'He made them himself! With a feather! You will do nothing of the kind.'],
+          ['Would you show him the other half?', 'I would have to come every night for a month. He says that he can only pay in fried banana. I have accepted.'],
+          ['Does it matter?', 'If you follow that chart, you will meet a reef. A real one. But yes, let us be kind about it.']] },
+      ],
+      dance: [
+        { line: 'At home we dance on the sand and nobody wears shoes. This floor is so flat. I keep waiting for it to move.', says: [
+          ['It will hold you.', 'I know. That is what I do not trust about it.'],
+          ['Then we go down to the beach.', 'Now? With the drums? ...They are coming with us. All of them! Look what you did!'],
+          ['You will get used to it.', 'People keep saying that to me about floors.']] },
+        { line: 'There are too many lamps. I cannot see one single star. I feel as if somebody shut a door over my head.', says: [
+          ['Come. I know a dark corner.', 'You found the one place where you can see the sky between two roofs. You looked for it before I came, did you not? Do not answer. I know.'],
+          ['The lamps are pretty too.', 'They are. They are only so sure of themselves.'],
+          ['Close your eyes. Tell me which are up now.', 'The hook, the two brothers, the ... You are holding my hand so that I do not walk into the drums. That is very sensible. Go on doing it.']] },
+      ],
+    },
+    gifts: {
+      love: 'She eats the first one slowly with her eyes shut, and the other eleven very fast. Then she looks up, and there is sugar on her nose. “I was going to share those,” she says.',
+      like: 'She holds it up to the lamp and then to the window, to see what it does with each kind of light. It goes on the wall between two islands.',
+      plain: 'She thanks you warmly. In the morning you find it on the roof, holding down a chart in the wind.',
+    },
+    talks: [
+      ['The teacher', 'My grandfather taught me. He went blind when I was twelve, and he still sat outside every night. He asked me what I saw, and he told me where we were. I was never sure which of us was reading the sky.'],
+      ['The one time', 'I was wrong once. It was only a small mistake, and we came to the wrong island. It had people on it who had been waiting two years for a boat. I have never told anybody that it was a mistake. They call me very wise there.'],
+      ['The fixed star', 'I tell every student: do not steer by what is bright, steer by what stays. I said it for ten years before I understood it. I looked down from the roof one night, and your lamp was on. That is all. That is the whole story.'],
+    ],
+  },
 };
 
 /** {her}, {other} and {heir} are replaced with names. One line for each option, and what came of it. */
@@ -329,4 +417,6 @@ export const AT_COURT: Readonly<Record<ConsortId, PlaceAtCourt>> = {
   sinag: { room: ['The loom room', 'Every thread has its place, and you are not to touch the blue ones.'], title: ['Punong Manghahabi', 'Master Weaver', '“And what does it cost?” asks Sinag. “Nothing,” you say. She has to sit down for a moment.'], skill: ['Long Pattern', 'She teaches how to see the whole cloth, and to pull the right thread.'] },
   himig: { room: ['The song room', 'A ring of cushions, and always one more person than there are cushions.'], title: ['Tinig ng Bayan', 'Voice of the People', 'Himig opens her mouth, and for once nothing comes out. The whole hall waits. Then she laughs, and sings your left foot into the thanks.'], skill: ['Marching Song', 'She gives the hero a song, and the soldiers follow it.'] },
   sidlak: { room: ['The quiet room', 'A bare floor, sticks on the wall, and one red flower in the window.'], title: ['Guro ng Sandata', 'Teacher of Arms', 'Sidlak bows, exactly as deep as she should. Her pupils cheer from the yard. They have to run around it twice for that.'], skill: ['Good Feet', 'She teaches the hero to strike from the ground up.'] },
+  marilag: { room: ['The gold room', 'Small tools, small scales, and a mat that is shaken out over a bowl every evening.'], title: ['Punong Panday-Ginto', 'Master Goldsmith', 'Marilag weighs the medal that comes with it. “Honest,” she says, and sounds a little surprised. Then she puts it on, and does not take it off.'], skill: ['Fine Measure', 'She teaches how to find the one weak link.'] },
+  luningning: { room: ['The star room', 'Half of it has no roof. She says that this is the good half.'], title: ['Tagabasa ng Bituin', 'Reader of Stars', 'She thanks you at midnight, because that is when she is awake. The whole harbor lights its lamps for her, all at once.'], skill: ['Sure Course', 'She teaches how to know the way before the first step.'] },
 };

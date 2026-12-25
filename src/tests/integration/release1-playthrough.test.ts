@@ -7,7 +7,7 @@ import { G, army, harness, repo } from '../fixtures/game';
 const HOUR = 3_600_000;
 
 describe('Release 1 playthrough using only player commands', () => {
-  it('a new kingdom can win all six chapters, and the save stays valid throughout', async () => {
+  it('a new kingdom can win all seven chapters, and the save stays valid throughout', async () => {
     const h = harness();
     const s = h.make();
     await s.start();
@@ -43,11 +43,15 @@ describe('Release 1 playthrough using only player commands', () => {
       if (s.document.stageStars[19]! > 0) for (const id of ['bagwis', 'marikit'] as const) for (const slot of ['active', 'passive', 'command'] as const) s.upgradeSkill(id, slot);
       const stage = s.document.stageStars.indexOf(0) + 1;
       // At the burning mountain of Stage 30, a shield wall is worth more than a hard attack.
-      const formation = stage === 30 ? 'pader' : v.kingdomLevel >= 2 ? 'sibat' : 'hanay';
+      // In the fog of Chapter 7 a line that holds hands loses far less.
+      const formation = stage === 30 ? 'pader' : stage > 30 ? 'hanay' : v.kingdomLevel >= 2 ? 'sibat' : 'hanay';
       // The storm of Chapter 5 weakens some troops, so the ruler also trains others and takes the better army.
-      if (stage > 20 && v.army.available.bantay < v.army.cap) { const m = Math.min(60, trainQuote(G, s.document, 'bantay', 0, rank).max); if (m >= 10) s.train(army(m), rank); }
+      // Chapter 7 hides many archers in the fog, and Talim beat archers.
+      const more = stage > 30 ? 'talim' : 'bantay';
+      if (stage > 20 && v.army.available[more] < v.army.cap) { const m = Math.min(60, trainQuote(G, s.document, more, 0, rank).max); if (m >= 10) s.train(more === 'talim' ? army(0, m) : army(m), rank); }
       const usual = suggestedArmy(kingdomView(G, s.document).army.byRank, kingdomView(G, s.document).army.cap);
-      const dry = army(Math.min(v.army.cap, s.document.army.available.bantay));
+      const other = Math.min(v.army.cap, s.document.army.available[more]);
+      const dry = more === 'talim' ? army(0, other) : army(other);
       const troops = stage > 20 && prepView(G, s.document, { stage, troops: dry, formation }).outlook === 'likely' ? dry : usual;
       if (prepView(G, s.document, { stage, troops, formation }).outlook === 'likely') s.fight(stage, troops, formation);
       else if (hours % (v.kingdomLevel >= 7 ? 24 : 4) === 0) for (const old of [stage - 1, stage - 2]) if (old > 0 && prepView(G, s.document, { stage: old, troops, formation }).outlook === 'likely' && s.document.sweep.bank > 0) { s.fight(old, troops, formation); break; }
@@ -57,7 +61,7 @@ describe('Release 1 playthrough using only player commands', () => {
     }
     expect(s.document.stageStars.every((x) => x > 0)).toBe(true);
     expect(s.document.inventory.panawagan).toBeGreaterThan(3 + 20 + 5 * 10); // the rest came from mission chests, given at the daily reset
-    expect(s.document.inventory).toMatchObject({ aralSmall: 2 + 2 + 3 + 3 + 3 + 4 + 4 + 4 + 5 + 5 + 5 + 6 + 6 + 6 + 7 + 7 + 7 + 8 + 8 + 8 + 9 + 9 + 9 + 10 + 10 + 10 + 11 + 11 + 11 + 12 });
+    expect(s.document.inventory).toMatchObject({ aralSmall: 2 + 2 + 3 + 3 + 3 + 4 + 4 + 4 + 5 + 5 + 5 + 6 + 6 + 6 + 7 + 7 + 7 + 8 + 8 + 8 + 9 + 9 + 9 + 10 + 10 + 10 + 11 + 11 + 11 + 12 + 12 + 12 + 13 + 13 + 13 });
     expect(s.holdCouncil()).toMatchObject({ ok: true, ending: { id: 'council', allies: [] } });
     await s.suspend();
     const r = await repo(h.store).load();

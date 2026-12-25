@@ -8,7 +8,7 @@ import { animalBadge } from './animals';
 import { outfitBadge } from './outfit';
 import { gearPlaces } from './gear';
 import { weaponBadge, weaponPanel } from './weapon';
-import { heirPerson, ART, outfitOf, painting, petitionerFace, raftsArt, shoreArt, forgeArt, gongArt } from '../art';
+import { heirPerson, ART, outfitOf, painting, petitionerFace, raftsArt, shoreArt, forgeArt, gongArt, villageArt, oldtreeArt, wayArt } from '../art';
 import { gameIcon, type GameIcon } from '../live/icons';
 import { live } from '../live/live';
 import { cutout } from '../live/scenes';
@@ -47,12 +47,14 @@ export function courtScreen(v: KingdomView, online = false): string {
   const f = v.festival;
   const flag = v.shop.find((x) => x.kind === 'banner' && x.on);
   const pista = f.open ? `<button type="button" class="pista" data-act="pista">${flag ? `<img class="ani" src="${LOOK_ART[flag.id]}" alt="" decoding="async">` : bannerPicture()}<b>Pista ng Ani</b><small>${f.earned >= f.decreeAt && !f.decree ? 'Your decree is ready' : `${num(f.marks)} marks`}</small></button>` : v.banner.hung ? `<button type="button" class="pista quiet" data-act="pista" aria-label="Harvest banner">${bannerPicture()}</button>` : flag ? `<button type="button" class="pista quiet" data-act="shop-pick:${flag.id}" aria-label="Your banner"><img class="ani" src="${LOOK_ART[flag.id]}" alt="" decoding="async"></button>` : '';
+  const w = v.habagat;
+  const voyage = w.days > 0 || w.ready > 0 ? `<button type="button" class="pista" data-act="habagat">${wayArt('voyage')}<b>Habagat Voyage</b><small>${w.ready > 0 ? 'A chest is ready' : `${num(w.points)} points`}</small></button>` : '';
   const k = v.contest;
   const contest = k.open ? `<button type="button" class="contest-call${k.ready > 0 ? ' calls' : ''}" data-act="contest">${gameIcon(CONTEST[k.id].icon, 46)}<b>${CONTEST[k.id].title}</b>${k.ready > 0 ? '' : `<small>${num(k.points)} points</small>`}${k.ready > 0 ? `<em>${k.ready}</em>` : ''}</button>` : '';
   const person = (id: PersonId, name: string, about: string, side: string, bubble = ''): string =>
     `<button type="button" class="stand ${side}" data-act="person:${id}">${cutout(isConsort(id) ? looks(v, id) : outfitOf(id))}${bubble ? `<span class="bubble">${bubble}</span>` : ''}<span class="plate"><b>${name}</b><small>${about}</small></span></button>`;
   return `<div class="court${g ? ' led' : ''}${next >= 0 && h.arrived ? ' trio' : ''}">${live(h.arrived ? `court|${outfitOf(lead)}|${looks(v, her)}${next >= 0 ? `|${heirPerson(next)}` : ''}` : `court|${outfitOf(lead)}`, ART.throneRoom, 'hall')}
-    <div class="throne"><h2 class="sr">Throne room</h2>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}${pista}${contest}${asker}</div>
+    <div class="throne"><h2 class="sr">Throne room</h2>${v.finale?.ending ? `<small class="gold">${ENDING[v.finale.ending.id].title}</small>` : ''}${voyage || pista}${contest}${asker}</div>
     ${next >= 0 && h.arrived ? `<button type="button" class="next-ruler" data-act="heir:${next}"><b>${v.heirs[next]!.name}</b><small>Your successor</small></button>` : ''}
     <div class="stands${h.arrived ? '' : ' one'}">${person(lead, HERO[lead], 'Leads your army', 'left')}${h.arrived ? person(her, CONSORT[her].name, h.waitSeconds > 0 ? `Meet in ${clock(h.waitSeconds)}` : trustWord(h), 'right', speaks ? 'May I speak with you?' : v.moment?.waitSeconds === 0 && v.moment.her === her ? 'Come home a while. You must see this.' : '') : ''}</div>
     <div class="altar">${g ? `<div class="card guide"><span>${g[0]}</span>${button(g[2], g[1], { kind: 'primary' })}</div>` : ''}
@@ -181,7 +183,9 @@ export function verdictSheet(v: KingdomView, h: Heard): [string, string] {
 const sceneArt = (id: ChoiceId): string => (id === 'rafts' ? `<img class="ending" src="${raftsArt}" alt="A town of rafts tied together in the storm, with lamps in its windows">`
   : id === 'shore' ? `<img class="ending" src="${shoreArt}" alt="The morning after the storm: leaders around a wet map on a table, and thousands of rafts on a bright sea">`
   : id === 'forge' ? `<img class="ending" src="${forgeArt}" alt="Smiths strike their anvils in a long row at night, under a smoking mountain, while boats wait at the black steps">`
-  : id === 'gong' ? `<img class="ending" src="${gongArt}" alt="A great gong on a beach in the morning, with Alipato, many people and their boats, and a new black island across the sea">` : '');
+  : id === 'gong' ? `<img class="ending" src="${gongArt}" alt="A great gong on a beach in the morning, with Alipato, many people and their boats, and a new black island across the sea">`
+  : id === 'path' ? `<img class="ending" src="${villageArt}" alt="A hidden village of wooden houses and hanging bridges between great trees, in the evening fog">`
+  : id === 'wood' ? `<img class="ending" src="${oldtreeArt}" alt="Ulop and leaders of the five peoples stand under an enormous old tree. The axes lie on the ground, and young trees wait in baskets">` : '');
 /** One of the story's moral choices, and what came of it. */
 export function decisionSheet(v: KingdomView, id: ChoiceId, choice: number | null, verdict: Verdict | null): [string, string] {
   const c = v.choices.find((x) => x.id === id);

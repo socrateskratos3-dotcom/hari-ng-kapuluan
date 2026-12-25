@@ -104,7 +104,7 @@ export function signInPage(root: HTMLElement, account: Account, hasKingdomHere: 
 export interface KingdomCard { readonly level: number; readonly stagesWon: number }
 /** The account and this device each have a kingdom, and only one can stay. */
 export function whichKingdom(root: HTMLElement, online: KingdomCard, here: KingdomCard): Promise<'online' | 'here'> {
-  const about = (k: KingdomCard): string => `Kingdom ${k.level}, ${k.stagesWon} of 30 stages won`;
+  const about = (k: KingdomCard): string => `Kingdom ${k.level}, ${k.stagesWon} of 35 stages won`;
   return new Promise((resolve) => {
     let sure = false;
     const pick = (x: 'online' | 'here'): void => { leave(root); resolve(x); };

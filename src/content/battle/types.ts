@@ -53,6 +53,8 @@ export interface StageDef {
   readonly boss?: { readonly skill: ActiveSkillId; readonly level: number; readonly rarityScale: number };
   /** The storm on this battlefield: how hard these troops hit, on both sides, as a multiple. */
   readonly weather?: Partial<TroopCounts>;
+  /** Thick fog: in these rounds the visiting army hits with only this share of its strength. The people of the place see well enough. */
+  readonly fog?: { readonly rounds: readonly number[]; readonly hit: number };
   /** A mountain of fire: at the end of these rounds, burning stones take this share of each army. */
   readonly fire?: { readonly rounds: readonly number[]; readonly loss: number };
 }
@@ -83,6 +85,8 @@ export interface BattleRules {
   readonly starvationMorale: number;
   readonly troopStats: Readonly<Record<TroopType, TroopStats>>;
   readonly formations: Readonly<Record<FormationId, FormationDef>>;
+  /** The share of the fog that still blinds, by formation; 1 where nothing is given. */
+  readonly fogSight: Partial<Record<FormationId, number>>;
   /** The share of burning stones that still gets through, by formation; 1 where nothing is given. */
   readonly fireShelter: Partial<Record<FormationId, number>>;
   readonly activeRounds: readonly number[];

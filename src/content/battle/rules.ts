@@ -97,7 +97,14 @@ export const BATTLE_RULES: BattleRules = {
     { stage: 28, chapter: 6, kingdomLevel: 10, enemyTroops: 1255, strength: 2.11, mix: { bantay: 35, talim: 35, mamamana: 15, sagwan: 15 }, weather: { talim: 0.85 }, fire: { rounds: [3, 6, 9], loss: 0.05 } },
     { stage: 29, chapter: 6, kingdomLevel: 10, enemyTroops: 1305, strength: 2.13, mix: { bantay: 25, talim: 45, mamamana: 15, sagwan: 15 }, weather: { mamamana: 0.6, bantay: 1.15 }, fire: { rounds: [3, 6, 9], loss: 0.1 } },
     { stage: 30, chapter: 6, kingdomLevel: 10, enemyTroops: 1357, strength: 2.15, mix: { bantay: 20, talim: 50, mamamana: 15, sagwan: 15 }, weather: { mamamana: 0.7, bantay: 1.3 }, fire: { rounds: [2, 4, 6, 8, 10], loss: 0.18 }, boss: { skill: 'hasik', level: 1, rarityScale: 1 } },
+    // PROVISIONAL - NOT CANON: Chapter 7 grows like Chapters 5 and 6. The forest people know the way in the fog, and the visitors do not. Nobody can aim an arrow far.
+    { stage: 31, chapter: 7, kingdomLevel: 10, enemyTroops: 1412, strength: 2.17, mix: { bantay: 20, talim: 20, mamamana: 55, sagwan: 5 }, weather: { mamamana: 0.6, talim: 1.1 }, fog: { rounds: [1, 2], hit: 0.6 } },
+    { stage: 32, chapter: 7, kingdomLevel: 10, enemyTroops: 1468, strength: 2.19, mix: { bantay: 20, talim: 20, mamamana: 55, sagwan: 5 }, weather: { mamamana: 0.55, talim: 1.1 }, fog: { rounds: [1, 2, 3], hit: 0.6 } },
+    { stage: 33, chapter: 7, kingdomLevel: 10, enemyTroops: 1527, strength: 2.21, mix: { bantay: 20, talim: 20, mamamana: 55, sagwan: 5 }, weather: { mamamana: 0.45, talim: 1.15 }, fog: { rounds: [1, 2, 3], hit: 0.5 } },
+    { stage: 34, chapter: 7, kingdomLevel: 10, enemyTroops: 1588, strength: 2.23, mix: { bantay: 15, talim: 20, mamamana: 60, sagwan: 5 }, weather: { mamamana: 0.4, talim: 1.2 }, fog: { rounds: [1, 2, 3, 4], hit: 0.5 } },
+    { stage: 35, chapter: 7, kingdomLevel: 10, enemyTroops: 1651, strength: 2.25, mix: { bantay: 10, talim: 15, mamamana: 70, sagwan: 5 }, weather: { mamamana: 0.25, talim: 1.35 }, fog: { rounds: [1, 2, 3, 4, 5], hit: 0.4 }, boss: { skill: 'tuso', level: 1, rarityScale: 1 } },
   ],
+  fogSight: { hanay: 0.2 }, // PROVISIONAL - NOT CANON: in a line, everybody holds on to the next one.
   fireShelter: { pader: 0.5 }, // PROVISIONAL - NOT CANON: a wall of shields catches half of the burning stones.
   provisional: { // PROVISIONAL — NOT CANON
     prng: 'mulberry32',

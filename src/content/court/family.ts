@@ -58,6 +58,7 @@ export const FAMILY_RULES: FamilyRules = {
     hiyas: { love: 'song', like: ['garland', 'cloth'] }, ligaya: { love: 'sweets', like: ['song', 'carving'] },
     mayumi: { love: 'carving', like: ['sweets', 'song'] }, sinag: { love: 'garland', like: ['pearl', 'carving'] },
     himig: { love: 'pearl', like: ['song', 'sweets'] }, sidlak: { love: 'cloth', like: ['garland', 'sweets'] },
+    marilag: { love: 'carving', like: ['cloth', 'song'] }, luningning: { love: 'sweets', like: ['pearl', 'garland'] },
   },
   answers: {
     hiyas: { river: [[2, 1, 0], [1, 0, 2]], market: [[0, 2, 1], [2, 0, 1]], dance: [[1, 2, 0], [2, 1, 0]] },
@@ -66,12 +67,14 @@ export const FAMILY_RULES: FamilyRules = {
     sinag: { river: [[0, 1, 2], [2, 1, 0]], market: [[1, 2, 0], [2, 0, 1]], dance: [[2, 0, 1], [0, 2, 1]] },
     himig: { river: [[1, 2, 0], [0, 1, 2]], market: [[2, 0, 1], [1, 2, 0]], dance: [[0, 2, 1], [2, 1, 0]] },
     sidlak: { river: [[2, 0, 1], [1, 2, 0]], market: [[0, 1, 2], [2, 0, 1]], dance: [[1, 2, 0], [2, 0, 1]] },
+    marilag: { river: [[0, 2, 1], [2, 1, 0]], market: [[1, 0, 2], [2, 1, 0]], dance: [[2, 0, 1], [1, 2, 0]] },
+    luningning: { river: [[1, 0, 2], [2, 1, 0]], market: [[2, 1, 0], [0, 2, 1]], dance: [[1, 2, 0], [2, 0, 1]] },
   },
   talksAt: [3, 6, 9], talkGain: { dangal: 20 },
   room: { level: 2, cost: { kahoy: 400, ginto: 200 }, meal: 6 },
   title: { level: 4, cost: { ginto: 500, dangal: 40 }, bonus: 0.01, support: 0.02 },
   support: { base: 0.03, perLevel: 0.01, skills: {
-    hiyas: ['pamumuno', 'talino'], ligaya: ['tatag', 'lakas'], mayumi: ['liksi', 'tatag'], sinag: ['talino', 'liksi'], himig: ['pamumuno', 'liksi'], sidlak: ['lakas', 'liksi'],
+    hiyas: ['pamumuno', 'talino'], ligaya: ['tatag', 'lakas'], mayumi: ['liksi', 'tatag'], sinag: ['talino', 'liksi'], himig: ['pamumuno', 'liksi'], sidlak: ['lakas', 'liksi'], marilag: ['talino', 'tatag'], luningning: ['liksi', 'pamumuno'],
   } },
   festivalDressLevel: 5,
   momentEveryMs: 44 * H,

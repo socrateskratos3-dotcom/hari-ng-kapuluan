@@ -404,4 +404,146 @@ export const CONSORT: Record<ConsortId, ConsortText> = {
       'She falls asleep sitting up, with a straight back. You let the lamp burn down, and you do not move.',
     ],
   },
+  marilag: {
+    name: 'Marilag', role: 'Goldsmith',
+    about: 'She can tell the weight of a thing by holding it, and usually she can do the same with people. Her work is worn at half of the weddings on the river. She notices every seam, and she is too polite to mention most of them.',
+    alt: 'Marilag, a woman in a dark green blouse and a leather apron, holding a small hammer and a fine gold chain up to the evening light',
+    work: (n) => `The gold trade trusts her scales, and brings in ${n}% more Ginto.`,
+    street: [
+      { line: 'A woman in a leather apron is on her knees in the street with a small brush. “Do not move,” she says. “You are standing on an earring.”', says: [
+        ['Stand very still', 'She brushes around your foot for some time. “There,” she says. “A quarter of a grain of gold. Most people would have walked home with it.” She looks at your face now. “Oh. It is you.”'],
+        ['Lift your foot and help her look', 'You find the hook, and she finds the rest. “Good eyes,” she says. “Clumsy, but good eyes.” Then she sees who you are, and she does not take it back.']] },
+      { line: 'The goldsmith is arguing with a rich man at her door. He wants his cup back with less silver in it than he paid for. She wants to know how he found out.', says: [
+        ['Ask her if it is true', '“It is one bead short,” she says. “I told him so. I put it on the bill.” She shows you the bill. The rich man has gone very red.'],
+        ['Wait until he has read the bill', 'He reads it, and then he reads it again, and then he bows and leaves. “Nobody ever reads to the end,” she says. “You knew that he had not.”']] },
+      { line: 'Marilag puts something small and heavy into your hand. “Your crown,” she says. “I mean, the piece of it that fell off at the harvest festival. I have had it for a year. I wanted to see if anyone would say so.”', says: [
+        ['Nobody noticed. I did not either', '“That is an honest answer, and it weighs exactly right,” she says. “I had better come and look at the rest of it.” She is at your court that same evening.'],
+        ['And why now?', '“Because you stood still for an earring,” she says. She is at your court that same evening, with a very small hammer.']] },
+    ],
+    scenes: {
+      scales: [
+        { line: 'Before we begin. These are my scales. I put one on each side of any talk that matters. You may laugh.', says: [['What goes on them?'], ['Is this necessary?']] },
+        { line: 'On this side, what somebody says. On that side, what they do. Mostly they are not even close. Yours has been moving about all week.', says: [['Up or down?'], ['You have been weighing me?']] },
+        { line: 'It was not necessary for the other smiths either. They were cheated twice a year and called it weather.', says: [['Then show me how it works.'], ['I am not going to cheat you.']] },
+        { line: 'Up. It annoys me. I had already written down a number.', says: [['Then keep the pen near you.', 'I keep it behind my ear. You will find that I am always ready to be wrong. I only do not enjoy it.']] },
+        { line: 'Everybody says that. The honest ones say it as well, that is the difficulty. So I do not listen to it. I put it on the scales.', says: [['And what do they say?', 'That you are heavier than you look. It is a compliment, in my trade.']] },
+        { line: 'Give me your hand. Now close your eyes. Which of these two is heavier? ...Good. You waited before you answered. That is the whole of it. The rest is brass.', says: [['And which one was heavier?', 'They are the same. You are the first one this year who said so.']] },
+      ],
+      thumb: [
+        { line: 'I was mending the lock on your treasure room. There is a scratch beside it, very old, as if somebody had opened it with a kitchen knife. Is that something that I should know?', says: [['I was nine. There was honey inside.'], ['It was never opened.']] },
+        { line: 'I found the knife mark on the inside too. So it was opened, and then it was closed again very carefully. Shall I polish it away?', says: [
+          ['Leave it.', 'I hoped so. It is the only thing on that door that was not made to impress anybody.'],
+          ['What would you do?', 'I would put a thin line of gold in it. Then it is not a scratch. Then it is a story. ...I will do it tonight.'],
+          ['Polish it. A king has no scratches.', 'As you like. It takes a morning. It is a pity, though. It is the best part of the door.']] },
+      ],
+      false: [
+        { line: 'Somebody has been paying your soldiers with false gold. Forty pieces. It is good work, too. I am almost proud of whoever it is.', says: [['How did you find out?'], ['Who has lost by it?']] },
+        { line: 'I found the maker. A boy of sixteen, with three sisters and a dead father. He cried on my floor. I know what the law says. I came to you before I went to the law.', says: [
+          ['He pays it back, every piece.', 'It will take him six years. That is just. I thought about it for a long time, and I could not find the seam in it.'],
+          ['The law is the law.', 'Yes. I knew that you might say that. I only wanted to hear it from you, and not from a clerk.'],
+          ['Would you teach him?', 'He starts tomorrow. He will make forty true pieces, and I will stand behind him the whole time. You are a dangerous man to bring a problem to. It comes back so much bigger.']] },
+      ],
+      mother: [
+        { line: 'This is my mother’s hammer. It is too small for my hand. I use it every day, and every day it hurts right here.', says: [['Then why do you use it?'], ['Tell me about her.']] },
+        { line: 'She never once said that my work was good. She only turned the piece over and looked at the back. When she died, I found all of it in a box. Every bad ring I ever made. She had kept them.', says: [
+          ['So she did say it.', 'She did. In the worst way, and twenty years late. I laughed until I cried. That is the kind of woman you are talking to, I am afraid.'],
+          ['Will you show me the box?', 'The bad rings? Nobody has seen them. ...Come tomorrow, before I change my mind. Do not say anything kind about the frog.'],
+          ['A new hammer would not hurt.', 'No. It would not. That is true, and it is not the point at all.']] },
+      ],
+      order: [
+        { line: 'I have an order from across the water. A gold bed. For one man, to sleep in. It would take me three years, and I would never have to work again.', says: [['Do you want to make it?'], ['Think of the price!']] },
+        { line: 'No. Isn’t that strange? I drew it last night. It was perfect. And I thought, nobody will ever turn that over and look at the back.', says: [
+          ['What do you want to make?', 'Hinges. Do not laugh. Small gold ones, for ordinary doors. So that something in every house shuts without a noise. I would never have said that aloud to anybody else.'],
+          ['Then write to him and say no.', 'I have. Politely. I told him that a bed like that is very cold. I hope he thinks about it.']] },
+        { line: 'I did think of it. I thought of it for the whole night. It is a very big number. And you said that quickly, for somebody who waits before he answers.', says: [
+          ['The kingdom could use the gold.', 'So could I. It is still a cold bed. I am going to write no, and I am going to put this talk on the scales.'],
+          ['You are right. What do you want?', 'There. That one was slower. I want to make small things for people who will use them. And I would like to do it here.']] },
+      ],
+      ring: [
+        { line: 'I have made two hundred rings for other people. I always ask them the same thing: are you sure, because I cannot make it bigger later. I have been sitting here asking myself all afternoon. I am sure. It is very strange not to have anything to correct. So?',
+          withAnother: 'I have made two hundred rings for other people. I asked {other} before I came here. I put it to her like a price, straight out. She took my mother’s hammer, looked at it, and said that there is a workbench free on the sunny side. So. I always ask them if they are sure, because I cannot make it bigger later. I am sure. And you?', says: [
+          ['Stay with me, as my consort.', 'Yes. Say it once more, slowly, I want to remember the weight. ...Yes. And I will make the ring myself. I do not trust anyone else with it.'],
+          ['Stay as my friend, and keep my scales.', 'Honest weight. I can work with that. I will tell you when you are light, and I will not charge for it.'],
+          ['Take your time. Gold does not spoil.', 'That is my own line. I say that to customers. Very well. It does not spoil. Ask me again.']] },
+      ],
+    },
+    notYet: 'Not yet. It is not a no. The piece is still warm, and if you polish it now, you spoil it.',
+    meals: [
+      'She takes the bones out of her fish in one piece, and lays them on the side of the plate like a small comb. Then she does yours.',
+      'She tells you what everybody in the hall is wearing, what it is worth, and which of them does not know it.',
+      'You talk about your mothers. She turns her cup over and looks at the bottom, and then laughs because you saw it.',
+      'She falls asleep against the doorpost with a chain in her hand. In the morning it is finished, and she cannot remember doing it.',
+    ],
+  },
+  luningning: {
+    name: 'Luningning', role: 'Night navigator',
+    about: 'She grew up on an island so small that everybody on it could see everybody else. She brings ships home in the dark by stars, swell and birds. She sleeps until noon, and she would like it to be known that this is work.',
+    alt: 'Luningning, a woman in a midnight blue blouse with small white stars, holding a round chart of bamboo and shells on a pier at night',
+    work: (n) => `With her on the roof, your ships sail at night too, and bring home ${n}% more Kahoy and Dangal.`,
+    street: [
+      { line: 'It is almost noon. A woman is sleeping on a coil of rope at the harbor, and three captains are standing around her in silence. “We are waiting until she wakes up,” one of them whispers. “She knows the way.”', says: [
+        ['Whisper too, and ask who she is', '“Luningning,” whispers the captain. “She brought eleven ships through the reef last night with a lamp and a stick.” She opens one eye. “Twelve,” she says, and sleeps on.'],
+        ['Hold a palm leaf over her face', 'The sun has moved. You stand there for some time, and it is quite pleasant. “Thank you,” she says at last, without opening her eyes. “A little to the left.”']] },
+      { line: 'You meet her at night on the pier. She is holding a hoop of bamboo and shells up against the sky, and she is telling an owl that it is wrong.', says: [
+        ['Ask what the shells are', '“Islands,” she says. “And the sticks are waves. That one is your kingdom. It fell off once, but I have glued it back on.”'],
+        ['Ask what the owl said', '“North,” she says. “It is always north with that owl.” She shows you why it is not north. It takes half of the night, and you do not notice.']] },
+      { line: '“I need a high roof,” says Luningning. “With no trees, no smoke and no one who asks me to breakfast. There is one in this town. You live under it.”', says: [
+        ['It leaks', '“Good,” she says. “Then I can see out of it.” She is at your court that same evening, just as everybody else is going to bed.'],
+        ['What do I get for it?', '“You will never be lost again,” she says. “It is a fair price for a roof.” She is at your court that same evening, with a hoop, a stick and one very old pillow.']] },
+    ],
+    scenes: {
+      night: [
+        { line: 'You came up. At this hour! The cook told me that kings go to bed. Do you know what you are looking at?', says: [['The sky.'], ['No. Tell me.']] },
+        { line: 'The sky, he says. That is like saying “people”. Pick one. Any one. I will tell you who it is.', says: [['The bright one, there.'], ['The small one beside it.']] },
+        { line: 'Oh, good. Those are my favorite two words. All right. Lie down, or your neck will hurt tomorrow and you will blame me.', says: [['Which one do we begin with?'], ['The tiles are cold.']] },
+        { line: 'Everybody picks that one. It is not even a star, it wanders. It is very pretty, and if you follow it you will die on a rock.', says: [['I will remember that.', 'Please do. It is good advice for more than boats.']] },
+        { line: 'Ah. That one is shy. You can only see it if you look a little to the side. I know people like that. They are usually worth the trouble.', says: [['I can see it now.', 'Yes. You stopped trying so hard. That is all there is to it, and it took me nine years.']] },
+        { line: 'With the one that does not move. All the others go around it, all night. My grandfather used to say that it is not proud of it. It only stays.', says: [['Show me again tomorrow.', 'Tomorrow there will be cloud. Come anyway. I will tell you what is behind it.']] },
+      ],
+      names: [
+        { line: 'You asked about names. On my island, the hook, the turtle and the two brothers all have one. But there is a patch over there that nobody ever named. I found out that I do not like it.', says: [['Then name it.'], ['Perhaps it had a name once.']] },
+        { line: 'I would not dare to do it alone. A name is for everyone who comes after. What do you see there? Be quick, do not be clever.', says: [
+          ['A spoon.', 'A spoon! It is. It really is. My whole island steers by turtles and heroes, and now there is going to be a spoon.'],
+          ['Somebody holding a lamp.', 'So that is what it is. I have looked at it all my life. She is waiting for someone, look, she is holding it up high. ...I need a moment.'],
+          ['My crown.', 'No.']] },
+      ],
+      cloud: [
+        { line: 'Three nights of cloud. Nineteen boats are out there, and I have not got one star to give them. The captains keep looking at me. I am so tired of that look.', says: [['What do you have left?'], ['Sit down. When did you last eat?']] },
+        { line: 'The swell. If I lie flat in a boat, I can feel which island bent the wave. It works. But I would have to go out there, and if I am wrong, I am wrong with nineteen boats behind me.', says: [
+          ['I will light every fire on the coast.', 'Then they have me in front and you behind. Yes. Yes! Do it on both hills, so that we can line them up. Go, run!'],
+          ['Then do not be wrong.', 'Oh, thank you. I had not thought of that.'],
+          ['I trust you. So do they.', 'That is the heavy part, you know. ...I will take rice with me. And you will be on the pier when I come back.']] },
+      ],
+      noon: [
+        { line: 'It is noon, and I am awake. I hate it. It is so bright, and everyone is so cheerful. I got up because I wanted to ask you something and you are always asleep when I think of it.', says: [['You could have woken me.'], ['Could it not wait?']] },
+        { line: 'Everybody I know sees me for one hour, at the edge of their day. I have a great many friends who yawn. Do you ever think that a person can be too far off to the side of things?', says: [
+          ['I will take the hour. Any hour.', 'You would yawn too. ...You would, and you would still come up. I have seen you do it. All right. I can go back to bed now.'],
+          ['You see us all. We never look up.', 'That is so. And I like that you know it. Look up now and then, that is all I ask. I wave, you know. Nobody has ever seen it.'],
+          ['Then sleep at night like everyone.', 'And who would bring them home?']] },
+      ],
+      voyage: [
+        { line: 'There is a ship going east. Farther than anybody has gone. They want me to find the way. There are stars there that nobody on this side has seen.', says: [['Do you want to go?'], ['It is too dangerous. I forbid it.']] },
+        { line: 'With my whole heart. And I was packed, and I stood on the pier, and I looked for the star that stays. And I looked at your roof first. That has never happened to me before.', says: [
+          ['Go. We will keep the lamp lit.', 'You really would. For two years. I believe you, and that is what is so annoying. ...I taught my best student all I know last night. She sails tomorrow. I am going to want letters about every single star.'],
+          ['What did it tell you?', 'That I have been all over the sea to find one thing that does not move. I gave them my charts and my second best student. The best one refused to miss breakfast.']] },
+        { line: 'You forbid it. Do you know who forbids things at sea? Rocks. I came to talk with you, not with a rock.', says: [
+          ['You are right. Tell me about it.', 'It is this far. No, my arms are too short. ...I am not going, as it happens. I decided it before I came up here. But I had to know that you would not hold the rope.'],
+          ['I was afraid.', 'So was I. You could have begun with that. It is a much better word than forbid. I am staying, and it is not because of you, it is because of my knees. A little because of you.']] },
+      ],
+      shore: [
+        { line: 'My people have a rule. If you want to know where you live, do not ask where you sleep. Ask where you look when it is dark. I have looked, my king. Every night since the rains. I am rather sure of my position. Where are you?',
+          withAnother: 'My people have a rule. If you want to know where you live, ask where you look when it is dark. I told that to {other}, and she said that she has seen me looking, and that the whole palace has, and that somebody had better do something about it before I fall off the roof. She was laughing. She is very kind. So. I am rather sure of my position. Where are you?', says: [
+          ['Here. Stay with me, as my consort.', 'Here. Yes. Yes! That is the best course anyone has ever given me. I am going to keep the roof, and I am going to sleep until noon. And yes.'],
+          ['Close by. Stay as my friend.', 'Two lights, side by side. You can steer a very long way by two lights. I would like that.'],
+          ['Still looking. Give me time.', 'I have got all night. I always have. Ask me again, and bring a blanket.']] },
+      ],
+    },
+    notYet: 'Not yet. I can see the island, but not the way in. We would hit something. Let us go around it once more.',
+    meals: [
+      'This is her breakfast and your supper. She has rice, fish and four mangoes, and asks you how yesterday ends.',
+      'She lays the whole coast out on the table in beans. You are not allowed to eat the harbor.',
+      'She does not say much. After a time you notice that she has put out one lamp after another, so that you can both see the window.',
+      'She falls asleep in the middle of a word, sitting up. When she wakes, she finishes it.',
+    ],
+  },
 };

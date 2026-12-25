@@ -85,6 +85,7 @@ export function reportSheet(r: BattleReport): [string, string] {
       const who = heroAt(r, e.side, e.troop);
       out.push(`<p>${e.side === 'enemy' ? 'Enemy: ' : ''}${who ? `${HERO[who]} uses <b>${STRIKE_NAME[who]}</b>` : STRIKE[e.kind][0]}: ${(e.side === 'enemy' ? FOE_STRIKE : (k: typeof e.kind) => STRIKE[k][1])(e.kind)(Math.round(e.effect * 1000) / 10, TRP[e.troop][0])} this round.</p>`);
     }
+    if (e.type === 'fog') out.push(`<p>Fog hides the enemy. Your army hits ${Math.round((1 - e.hit) * 100)}% less hard this round.</p>`);
     if (e.type === 'fire') out.push(`<p>Burning stones fall. Dalisay loses ${troopTotal(e.losses.player)}, the enemy ${troopTotal(e.losses.enemy)}.</p>`);
     if (e.type === 'attack') {
       const lost = (Object.entries(e.losses) as [TroopType, number][]).filter(([, n]) => n > 0).map(([t, n]) => `${n} ${TRP[t][0]}`).join(', ');
