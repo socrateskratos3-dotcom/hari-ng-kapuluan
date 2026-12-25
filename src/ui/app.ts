@@ -4,6 +4,9 @@ import { cast, clash, endClash } from './live/clash';
 import { FEAT } from './feat-text';
 import { LOOK } from './shop-text';
 import { shopSheet } from './screens/shop';
+import { packSheet, storeSheet, type Paying } from './screens/store';
+import { PACK } from './store-text';
+import type { PackId, Payments } from '../application';
 import { celebrate, fly, hearts, reveal } from './live/juice';
 import { syncLive } from './live/live';
 import { play, play as sound, setSound, soundOn, wake } from './live/sound';
@@ -80,7 +83,7 @@ type Layer =
   | { readonly kind: 'decide'; readonly id: ChoiceId; readonly verdict: Verdict | null }
   | { readonly kind: 'neighbors' } | { readonly kind: 'folk'; readonly folk: FactionId; readonly parts: number; readonly hero: HeroId }
   | { readonly kind: 'trade'; readonly folk: FactionId; readonly give: TradeGood; readonly take: TradeGood; readonly share: number }
-  | { readonly kind: 'shop'; readonly pick: LookId } | { readonly kind: 'sea' | 'steward' | 'bag' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
+  | { readonly kind: 'store' } | ({ readonly kind: 'pack' } & Paying) | { readonly kind: 'shop'; readonly pick: LookId } | { readonly kind: 'sea' | 'steward' | 'bag' } | { readonly kind: 'sail'; readonly ship: number; readonly to: DestinationId; readonly captain: HeroId } | { readonly kind: 'landed'; readonly landing: Landing }
   | { readonly kind: 'smithy' } | { readonly kind: 'item' | 'discard'; readonly item: number } | { readonly kind: 'place'; readonly hero: HeroId; readonly slot: GearSlot }
   | { readonly kind: 'contest'; readonly tab: ContestTab } | { readonly kind: 'missions'; readonly tab: MissionTab; readonly group?: FeatGroup } | { readonly kind: 'summon' } | { readonly kind: 'called'; readonly called: readonly Called[] }
   | { readonly kind: 'trial'; readonly mode: ChallengeMode; readonly n: number } | { readonly kind: 'tower' | 'rematches' | 'festival' | 'habagat' } | { readonly kind: 'tradition'; readonly pick: FactionId | null }
@@ -124,7 +127,7 @@ export class App {
   /** The kingdom was opened elsewhere: nothing here may act or draw any more. */
   private stopped = false;
   private clock = 0;
-  constructor(private readonly root: HTMLElement, private readonly game: GameSession, private readonly online: OnlinePlay | null = null) {}
+  constructor(private readonly root: HTMLElement, private readonly game: GameSession, private readonly online: OnlinePlay | null = null, private readonly payments: Payments | null = null) {}
 
   stop(): void {
     this.stopped = true;
@@ -209,6 +212,25 @@ export class App {
   private freeHero(worth: (h: HeroId) => number): HeroId {
     const free = kingdomView(this.game.rules, this.game.document).heroes.filter((h) => h.joined && !h.busy);
     return free.sort((x, y) => Number(x.leads || x.squad !== null) - Number(y.leads || y.squad !== null) || worth(y.id) - worth(x.id))[0]?.id ?? 'bagwis';
+  }
+
+  /** Asks the payment service, then gives what was paid for. */
+  private async payFor(): Promise<void> {
+    const t = this.top();
+    if (t?.kind !== 'pack' || !t.adult || t.busy || !this.payments) return;
+    const no = this.game.packRefusal(t.pack);
+    if (no) { this.did(no); this.render(); return; }
+    const waiting: Layer = { ...t, busy: true };
+    this.layers[this.layers.length - 1] = waiting;
+    this.render();
+    let order: string | null = null;
+    let failed = false;
+    try { order = await this.payments.pay(t.pack); } catch { failed = true; }
+    if (order !== null && this.did(this.game.deliverPack(t.pack, order))) {
+      celebrate(this.root, 'star', PACK[t.pack][0], `${num(this.game.rules.store.packs[t.pack].perlas)} Perlas are yours`);
+    } else if (order === null) this.say(failed ? 'The payment did not work. Nothing was bought.' : 'You stopped the payment. Nothing was bought.');
+    this.layers = this.layers.map((l) => (l === waiting ? { ...t, adult: false } : l));
+    this.render();
   }
 
   private did(r: Refusal | { ok: true }, done?: string): boolean {
@@ -528,12 +550,18 @@ export class App {
       }
       case 'shop': case 'shop-pick': {
         const l: Layer = { kind: 'shop', pick: name === 'shop' ? 'frameKabibe' : a as LookId };
+        if (this.top()?.kind === 'store' && this.layers.at(-2)?.kind === 'shop') { this.back(); return; }
         if (this.top()?.kind !== 'shop') { this.open(l); break; }
         this.layers[this.layers.length - 1] = l;
         // The picture of what was chosen is at the top.
         this.root.querySelector('.try')?.scrollIntoView({ block: 'center' });
         break;
       }
+      case 'store': this.open({ kind: 'store' }); break;
+      case 'store-limit': this.did(this.game.setStoreLimit(Number(a)), 'Your limit is changed'); break;
+      case 'pack': this.open({ kind: 'pack', pack: a as PackId, adult: false, busy: false }); break;
+      case 'pack-adult': { const t = this.top(); if (t?.kind === 'pack' && !t.busy) this.layers[this.layers.length - 1] = { ...t, adult: !t.adult }; break; }
+      case 'pack-pay': void this.payFor(); break;
       case 'shop-buy': if (this.did(this.game.buyLook(a as LookId), `${LOOK[a as LookId][0]} is yours`)) celebrate(this.root, 'star', LOOK[a as LookId][0], LOOK[a as LookId][1]); break;
       case 'shop-use': this.did(this.game.showLook(a as LookId, b === '1'), b === '1' ? 'Now in use' : 'Put away'); break;
       case 'feat': case 'feat-all': {
@@ -1203,7 +1231,9 @@ export class App {
     else if (top?.kind === 'trade') sheet = tradeSheet(v, top.folk, top.give, top.take, top.share, tradeQuote(game.rules, game.document, top.folk, top.give, top.take, top.share));
     else if (top?.kind === 'steward') sheet = stewardSheet(v);
     else if (top?.kind === 'bag') sheet = bagSheet(v);
-    else if (top?.kind === 'shop') sheet = shopSheet(v, top.pick);
+    else if (top?.kind === 'shop') sheet = shopSheet(v, top.pick, this.payments !== null);
+    else if (top?.kind === 'store') sheet = storeSheet(v, this.payments?.mode ?? null);
+    else if (top?.kind === 'pack') sheet = packSheet(v, top, this.payments?.mode ?? null);
     else if (top?.kind === 'sea') sheet = seaSheet(v);
     else if (top?.kind === 'sail') sheet = sailSheet(v, top.ship, top.to, top.captain, (h) => sailQuote(game.rules, game.document, top.ship, top.to, h));
     else if (top?.kind === 'landed') sheet = landingSheet(top.landing);

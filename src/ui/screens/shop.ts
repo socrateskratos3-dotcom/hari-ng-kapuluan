@@ -27,25 +27,26 @@ function trying(v: KingdomView, id: LookId, kind: LookKind): string {
 }
 
 /** The Perlas shop: things to look at, never strength. */
-export function shopSheet(v: KingdomView, pick: LookId): [title: string, body: string] {
+export function shopSheet(v: KingdomView, pick: LookId, selling: boolean): [title: string, body: string] {
   const chosen = v.shop.find((x) => x.id === pick)!;
   const have = v.inventory.perlas;
   const [name, gloss, about] = LOOK[pick];
   const kinds = Object.keys(LOOK_KIND) as LookKind[];
   const tab = (k: LookKind): string => `<button type="button" data-act="shop-pick:${v.shop.find((x) => x.kind === k)!.id}" aria-pressed="${k === chosen.kind}">${LOOK_KIND[k][0]}</button>`;
   const tile = (x: (typeof v.shop)[number]): string => `<button type="button" class="deed look-${x.kind}" data-act="shop-pick:${x.id}" aria-pressed="${x.id === pick}">${picture(x.id)}<b>${LOOK[x.id][0]}</b>
-    <small>${x.on ? 'In use' : x.owned ? 'Yours' : x.price === null ? 'Earned at sea' : price(x.price)}</small></button>`;
+    <small>${x.on ? 'In use' : x.owned ? 'Yours' : x.price === null ? (x.from === 'araw' ? 'Supporter set' : 'Earned at sea') : price(x.price)}</small></button>`;
   const short = (chosen.price ?? 0) - have;
   const action = chosen.owned ? button(chosen.on ? 'Put away' : 'Use it', `shop-use:${pick}:${chosen.on ? 0 : 1}`, { kind: chosen.on ? 'plain' : 'primary', wide: true })
+    : chosen.from === 'araw' ? `${note('info', 'It comes only with the supporter set.')}${button('See the supporter set', 'pack:araw', { kind: 'primary', wide: true })}`
     : chosen.price === null ? `${note('info', 'It is not for sale. It waits in the third chest of the Habagat Voyage.')}${button('See the Habagat Voyage', 'habagat', { kind: 'primary', wide: true })}`
     : `${button(`Buy for ${num(chosen.price)} Perlas`, `shop-buy:${pick}`, { kind: 'primary', wide: true, off: short > 0 })}${short > 0 ? note('info', `You need ${num(short)} more Perlas.`) : ''}`;
   const hangs = chosen.kind === 'banner' && !chosen.on && v.banner.hung ? '<p class="sub">It takes the place of the harvest banner, which you keep.</p>' : '';
-  return ['Perlas shop', `<div class="purse"><img src="${STALL_ART}" alt=""><span>You have</span><b>${price(have)}</b></div>
+  return ['Perlas shop', `<div class="purse"><img src="${STALL_ART}" alt=""><span>You have</span><b>${price(have)}</b>${button('Get Perlas', 'store')}</div>
     <div class="pages four" role="group" aria-label="What to look at">${kinds.map(tab).join('')}</div>
     ${trying(v, pick, chosen.kind)}
     <div class="look-words"><b class="gold">${name}</b> <small>${gloss}</small><p>${about}</p></div>${action}${hangs}
     <p class="sub">${LOOK_KIND[chosen.kind][1]}.${chosen.kind === 'decor' ? ' All of them can stand at the same time.' : ' You can use one at a time.'}</p>
     <div class="presents looks">${v.shop.filter((x) => x.kind === chosen.kind).map(tile).join('')}</div>
-    ${note('info', 'Everything here only changes how things look, and stays yours. Perlas come from playing: daily missions, achievements, weekly contests and islands. They are never sold for money.')}
+    ${note('info', `Everything here only changes how things look, and stays yours. Perlas come from playing: daily missions, achievements, weekly contests and islands. ${selling ? 'You can also buy them, but you never have to.' : 'You never have to pay for them.'}`)}
     ${button('Go to achievements', 'missions-tab:feats', { wide: true })}`];
 }

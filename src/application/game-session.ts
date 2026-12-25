@@ -17,10 +17,11 @@ import type { FactionId, TrialId } from '../content/game/diplomacy';
 import type { DestinationId, ShipKind } from '../content/game/sea';
 import type { FeatId } from '../content/game/feats';
 import type { LookId } from '../content/game/shop';
+import type { PackId } from '../content/game/store';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GameBuildingId, GameRules } from '../content/game/types';
 import {
-  buyLook, showLook, chooseTradition, openHabagat, type HabagatGift, claimFeats, featIds, featReady, takeRulerGifts, rulerLevel, openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
+  buyLook, showLook, packRefusal, deliverPack, setStoreLimit, chooseTradition, openHabagat, type HabagatGift, claimFeats, featIds, featReady, takeRulerGifts, rulerLevel, openContestChest, takeContestPrize, trackPower, fightBorder, nameSuccessor, sendHeir, welcomeHeir, type Homecoming, fightChallenge, proclaim, buyWithMarks, hangBanner, offerGift, goOut, hearTalk, shareMoment, answerLetter, forgeWeapon, wearOutfit, explore, answerTale, setGuide, type Explored, welcomeCompanion, careFor, walkBeside, visitPerson, wear, helpBuild, takeGiant, takeWar, wed, type Spouse, makeRoom, giveTitle, standBehind, meetInTown, type Closer, holdCouncil, type Ending, appoint, cancelUpgrade, fightStage, startTraining, startUpgrade, heirStage, judge, meet, nameHeir, productionBonuses, recall, refreshDay, sweepStage, claimAll, claimLogin, claimWeekly, claimChest, claimMission, promoteHero, upgradeSkill, decide, answerRequest, passTrial, signPact, inviteGuest, sendGift, sendEnvoy, welcomeEnvoy, holdFestival, trade, type TradeDeal, buildShip, repairShip, setSail, welcomeShip, type Landing, craftGear, improveGear, wearGear, discardGear, type GearItem, type AralSize, type Granted, summonHeroes, chooseHero, type Called, setSquad, bestSquads, setLeader, setRole, setTutor, useAral, shareMeal, troopTotal,
   type BattleReport, type Outcome, type Parting, type Refusal, type Verdict,
 } from '../core/index';
 import type { IsleId } from '../content/game/isles';
@@ -230,6 +231,11 @@ export class GameSession {
   chooseTradition(id: FactionId): Refusal | { ok: true } { return this.commit((s) => chooseTradition(this.d.rules, s, id)); }
   openHabagat(i: number): Refusal | { ok: true; gift: HabagatGift } { return this.commit((s) => openHabagat(this.d.rules, s, i)); }
   buyLook(id: LookId): Refusal | { ok: true } { return this.commit((s) => buyLook(this.d.rules, s, id)); }
+  /** Null when the pack may be paid for. Ask before the payment starts. */
+  packRefusal(id: PackId): Refusal | null { return packRefusal(this.d.rules, this.document, id, this.advance()); }
+  /** Gives what a finished payment paid for; the same order is delivered only once. */
+  deliverPack(id: PackId, order: string): Refusal | { ok: true } { return this.commit((s, now) => deliverPack(this.d.rules, s, id, order, now)); }
+  setStoreLimit(limit: number): Refusal | { ok: true } { return this.commit((s) => setStoreLimit(this.d.rules, s, limit)); }
   showLook(id: LookId, on: boolean): Refusal | { ok: true } { return this.commit((s) => showLook(this.d.rules, s, id, on)); }
   hangBanner(hung: boolean): Refusal | { ok: true } { return this.commit((s) => hangBanner(this.d.rules, s, hung)); }
   setSquad(troop: TroopType, hero: HeroId | null): Refusal | { ok: true } { return this.commit((s) => setSquad(this.d.rules, s, troop, hero)); }

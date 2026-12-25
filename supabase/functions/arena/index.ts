@@ -52,7 +52,7 @@ var FEAT_RULES = {
 // src/content/game/shop.ts
 /**
 * SYS §4: Perlas are for cosmetics. PROVISIONAL - NOT CANON: the goods and the prices. All of them together cost 2,570 Perlas.
-* Nothing here gives strength, time or resources, and Perlas can only be earned by playing.
+* Nothing here gives strength, time or resources. The two `araw` looks come only with the supporter set (store.ts).
 */
 var SHOP_RULES = { all: {
 	frameKabibe: {
@@ -70,6 +70,11 @@ var SHOP_RULES = { all: {
 	frameAlab: {
 		kind: "frame",
 		price: 250
+	},
+	frameAraw: {
+		kind: "frame",
+		price: null,
+		from: "araw"
 	},
 	bannerDagat: {
 		kind: "banner",
@@ -117,9 +122,55 @@ var SHOP_RULES = { all: {
 	},
 	flagHabagat: {
 		kind: "flag",
-		price: null
+		price: null,
+		from: "habagat"
+	},
+	flagAraw: {
+		kind: "flag",
+		price: null,
+		from: "araw"
 	}
 } };
+// src/content/game/store.ts
+/**
+* SYS §28: cosmetics, Perlas and one supporter set. Never strength, chance, a countdown or energy.
+* PROVISIONAL - NOT CANON: the packs, the prices and the limits.
+*/
+var STORE_RULES = {
+	packs: {
+		supot: {
+			php: 49,
+			perlas: 100,
+			looks: [],
+			once: false
+		},
+		kabibe: {
+			php: 149,
+			perlas: 330,
+			looks: [],
+			once: false
+		},
+		baul: {
+			php: 299,
+			perlas: 720,
+			looks: [],
+			once: false
+		},
+		araw: {
+			php: 199,
+			perlas: 250,
+			looks: ["frameAraw", "flagAraw"],
+			once: true
+		}
+	},
+	limits: [
+		300,
+		1e3,
+		2500
+	],
+	firstLimit: 1e3,
+	limitDays: 30
+};
 // src/content/game/ruler.ts
 /** SYS §1. PROVISIONAL - NOT CANON: the gifts and the titles. SYS §1 allows no other lasting perks, so the gifts are given once. */
 var RULER_RULES = {
@@ -5057,6 +5108,7 @@ var GAME_RULES = {
 	ruler: RULER_RULES,
 	feats: FEAT_RULES,
 	shop: SHOP_RULES,
+	store: STORE_RULES,
 	challenges: CHALLENGE_RULES,
 	festival: FESTIVAL_RULES,
 	gear: GEAR_RULES,
@@ -6397,6 +6449,13 @@ function isIsles(rules, s, x) {
 		].includes(places[i])));
 	});
 }
+// src/core/game/store.ts
+function isStore(rules, x) {
+	const t = x;
+	if (typeof t !== "object" || t === null || !rules.store.limits.includes(t.limit) || !Array.isArray(t.orders)) return false;
+	const whole = (n) => Number.isSafeInteger(n) && n >= 0;
+	return new Set(t.orders.map((o) => o?.id)).size === t.orders.length && t.orders.every((o) => typeof o === "object" && o !== null && typeof o.id === "string" && o.id !== "" && o.id.length <= 80 && Object.hasOwn(rules.store.packs, o.pack) && whole(o.php) && whole(o.atUtcMs));
+}
 // src/core/game/challenge.ts
 /** Hard mode opens a chapter once its boss has been beaten, one stage after the other. */
 var hardOpen = (rules, s, stage) => {
@@ -6603,6 +6662,7 @@ function parseGame(raw, rules, economy, fail) {
 	if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail("stageStars");
 	if (g.isles !== void 0 && !isIsles(rules, g, g.isles)) return fail("isles");
 	if (g.looks !== void 0 && !isLooks(rules, g, g.looks)) return fail("looks");
+	if (g.store !== void 0 && !isStore(rules, g.store)) return fail("store");
 	if (g.companions !== void 0 && !isCompanions(rules, g, g.companions)) return fail("companions");
 	if (g.lastWar !== void 0 && (!isCount(g.lastWar) || g.lastWar < 1)) return fail("last war");
 	if (g.habagat !== void 0 && !isHabagat(rules, g.habagat)) return fail("habagat");

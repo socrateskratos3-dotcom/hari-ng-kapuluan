@@ -9,6 +9,7 @@ export const LOOK: Readonly<Record<LookId, readonly [name: string, gloss: string
   frameSampaguita: ['Sampaguita', 'Jasmine', 'A garland that somehow never fades. The court has stopped asking why.'],
   frameAlon: ['Alon', 'Wave', 'Silver waves, and fish that look as if they moved a moment ago.'],
   frameAlab: ['Alab', 'Flame', 'Iron from the mountain, still warm in the cracks.'],
+  frameAraw: ['Araw', 'Sun', 'Gold rays and pearls, for the ones who helped this kingdom grow.'],
   bannerDagat: ['Bandila ng Dagat', 'Sea banner', 'One sail on wide blue water. Every sailor who sees it stands a little straighter.'],
   bannerBulaklak: ['Bandila ng Bulaklak', 'Flower banner', 'White flowers on white cloth. Visitors lower their voices without knowing it.'],
   bannerBundok: ['Bandila ng Bundok', 'Mountain banner', 'The first sun of the morning, on the highest place that anyone can see.'],
@@ -21,4 +22,5 @@ export const LOOK: Readonly<Record<LookId, readonly [name: string, gloss: string
   flagPawikan: ['Bandilang Pawikan', 'Sea turtle flag', 'Slow, calm, and always home again in the end. Every mother at the harbor votes for this one.'],
   flagLimbas: ['Bandilang Limbas', 'Sea hawk flag', 'It sees the fish long before the fish sees anything at all.'],
   flagHabagat: ['Bandila ng Habagat', 'Monsoon flag', 'Only for crews that sailed when the great wind blew. It has two tails, because one was not enough.'],
+  flagAraw: ['Bandila ng Araw', 'Sun flag', 'A golden sun on deep red cloth. You can see it from the next island.'],
 };

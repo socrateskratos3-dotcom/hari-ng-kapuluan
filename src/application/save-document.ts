@@ -10,7 +10,7 @@ import type { HeroId } from '../content/heroes/roster';
 import type { MissionId, WeeklyId } from '../content/game/missions';
 import type { GearSlot } from '../content/game/gear';
 import type { GameBuildingId, GameRules } from '../content/game/types';
-import { isContest, isHabagat, isLooks, rulerLevelAt, squadPlaces, weeklyProgress,
+import { isContest, isHabagat, isLooks, isStore, rulerLevelAt, squadPlaces, weeklyProgress,
   APTITUDES, titleOf, bondLevel, bossStages, hardOpen, towerOpen, SKILL_SLOTS, councilOpen, endingFor, factionIds, voyageSlots, TROOP_TYPES, starSpent, stageKL, arrived, supporterOf, isSpouse, isCompanions, isIsles, isGiants, assertValidEconomyState, createInitialEconomyState, buildingLevel, createInitialGameState, heirStage, heroJoined, kingdomLevel, newSweep, postOf, seatCount, tutorSubject, troopTotal, woundedTotal,
   type EconomyState, type GameState,
 } from '../core/index';
@@ -241,6 +241,7 @@ function parseGame(raw: Record<string, unknown>, rules: GameRules, economy: Econ
   if (stageStars.some((v, i) => v > 0 && kingdomLevel(g) < stageKL(rules, i + 1))) return fail('stageStars');
   if (g.isles !== undefined && !isIsles(rules, g, g.isles)) return fail('isles');
   if (g.looks !== undefined && !isLooks(rules, g, g.looks)) return fail('looks');
+  if (g.store !== undefined && !isStore(rules, g.store)) return fail('store');
   if (g.companions !== undefined && !isCompanions(rules, g, g.companions)) return fail('companions');
   if (g.lastWar !== undefined && (!isCount(g.lastWar) || g.lastWar < 1)) return fail('last war');
   if (g.habagat !== undefined && !isHabagat(rules, g.habagat)) return fail('habagat');

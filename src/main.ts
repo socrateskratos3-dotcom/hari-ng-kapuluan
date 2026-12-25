@@ -10,6 +10,7 @@ import { WebCryptoHasher } from './infrastructure/persistence/sha256-hasher';
 import { CryptoSeedSource } from './platform/web/crypto-seed';
 import { IndexedDbBlobStore } from './platform/web/indexeddb-blob-store';
 import { requestPersistentStorage, watchVisibility } from './platform/web/lifecycle';
+import { payments } from './platform/web/payments';
 import { claimSingleTab } from './platform/web/single-tab';
 import { App, showProblem } from './ui/app';
 import { ONLINE_PROBLEM, signInPage, whichKingdom, type KingdomCard } from './ui/gate';
@@ -125,7 +126,7 @@ async function main(root: HTMLElement): Promise<void> {
   }
   const game = new GameSession({ rules: GAME_RULES, clock, seeds: new CryptoSeedSource(), saves: how.saves });
   const play = (): void => {
-    const app = new App(root, game, how.online);
+    const app = new App(root, game, how.online, payments);
     how.onEnd = (why) => {
       app.stop();
       if (why === 'other_device') showProblem(root, 'Open on another device', 'Your kingdom is being played on another device, so it stopped here. Your progress there is safe.', undefined, 'Play here instead');

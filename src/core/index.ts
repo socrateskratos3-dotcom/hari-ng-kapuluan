@@ -23,6 +23,7 @@ export * from './game/ruler';
 export * from './game/feat-state';
 export * from './game/feats';
 export * from './game/looks';
+export * from './game/store';
 export * from './game/habagat';
 export * from './game/tradition';
 export * from './game/power';

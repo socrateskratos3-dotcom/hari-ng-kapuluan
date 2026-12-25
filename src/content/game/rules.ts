@@ -1,5 +1,6 @@
 import { FEAT_RULES } from './feats';
 import { SHOP_RULES } from './shop';
+import { STORE_RULES } from './store';
 import { RULER_RULES } from './ruler';
 import { FINALE } from './finale';
 import { BATTLE_RULES } from '../battle/rules';
@@ -82,7 +83,7 @@ export const GAME_RULES: GameRules = {
   startPanawagan: 3, // SYS §4
   heroStars: { cost: [10, 20, 40, 80], bonus: 0.1 }, // SYS §9, §10
   missions: MISSION_RULES,
-  ruler: RULER_RULES, feats: FEAT_RULES, shop: SHOP_RULES,
+  ruler: RULER_RULES, feats: FEAT_RULES, shop: SHOP_RULES, store: STORE_RULES,
   challenges: CHALLENGE_RULES,
   festival: FESTIVAL_RULES,
   gear: GEAR_RULES,

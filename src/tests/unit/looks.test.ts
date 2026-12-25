@@ -10,9 +10,10 @@ const ok = <T extends { ok: boolean }>(r: T) => { if (!r.ok) throw new Error(JSO
 const forSale = lookIds(G).filter((id) => G.shop.all[id].price !== null);
 
 describe('the Perlas shop (SYS §4: cosmetics)', () => {
-  it('sells four of each kind', () => {
+  it('has four of each kind, and two more in the supporter set', () => {
     const n = (k: string): number => Object.values(G.shop.all).filter((x) => x.kind === k).length;
-    expect([n('frame'), n('banner'), n('decor'), n('flag')]).toEqual([4, 4, 4, 4]);
+    expect([n('frame'), n('banner'), n('decor'), n('flag')]).toEqual([5, 4, 4, 5]);
+    expect(buyLook(G, with_(9999), 'frameAraw')).toEqual({ ok: false, code: 'NOT_READY' });
     // The flag of the Habagat Voyage is only earned.
     expect(buyLook(G, with_(9999), 'flagHabagat')).toEqual({ ok: false, code: 'NOT_READY' });
   });

@@ -327,7 +327,7 @@ The user asked for them ("Build achievements"). SYS §26: 30 in six kinds (6, 6,
 
 ### Perlas shop (no new save version)
 The user asked for it ("Build Perlas shop"). SYS §4 gives Perlas to cosmetics, and SYS §28 allows frames and building looks. Twelve looks: four picture frames, four throne room banners and four town decorations, 2,150 Perlas in all. Bought once, kept for ever, shown or put away freely. They change no strength, time or resource.
-- PROVISIONAL: the goods, names, pictures and prices (100 to 300). Perlas can only be earned by playing. There is no real money, no chance and no time limit.
+- PROVISIONAL: the goods, names, pictures and prices (100 to 300). There is no chance and no time limit. (Packs for real money were added later; see below.)
 - PROVISIONAL: the harvest banner and a shop banner hang in the same place, so one takes the place of the other. Both are kept.
 - The save part is optional, so older kingdoms and the Arena server do not change.
 - Ship flags came later; see below. Not built: convenience goods (SYS names a third builder) and the 50 Perlas that SYS gives a new kingdom.
@@ -347,6 +347,13 @@ The user chose it ("Ship flags and sea festival"). SYS §25: +10% success for fi
 
 ### Founding traditions (no new save version)
 The user chose it ("Founding traditions"). SYS §3: chosen once, a small lasting bonus, tied to one neighbor. PROVISIONAL: +8% to one kind of production (Ilaya Ginto, Dagat-Pulo Kahoy, Hagdanan Palay, Kasultanan Bakal, Amihan Dangal) and +10 Ugnayan with that people. The choice comes after the first battle is won and never blocks the player. Kingdoms that began earlier may also choose once.
+
+### Packs for real money: the shop only, payments not connected (no new save version)
+The user asked for it ("I want in app purchases", then "First lets create shop before that"). This changes "no real-money purchases" above; SYS §28 allows it after the MVP and its limits are kept: no strength, no chance, no countdown, no pop-ups in battle.
+- PROVISIONAL: Perlas packs of 100 for ₱49, 330 for ₱149 and 720 for ₱299. The supporter set, once, for ₱199: 250 Perlas, the Araw frame and the Araw ship flag. These two looks come only with the set; they change no strength.
+- PROVISIONAL: a spending limit of ₱300, ₱1,000 or ₱2,500 for 30 days (₱1,000 at first), a purchase history, and a question before each payment: 18 or older, or a parent or guardian agrees.
+- The public game shows the packs as "coming later"; nothing can be bought or received there. Builds made with `VITE_STORE=test` use a test payment without money.
+- Needed before real payments: a payment service, a server that confirms each payment and records the order (the save alone must not be trusted), refund rules and terms, a contact, hosting that allows sales, password reset, and the Arena function pasted again (it must know the two new looks).
 
 ## 8. Open questions
 1. Are the hero list and the later-chapter split approved?

@@ -1,4 +1,4 @@
-import type { CompanionId, IsleId, LookId } from '../application';
+import type { CompanionId, IsleId, LookId, PackId } from '../application';
 import keyArt from './assets/art/key.webp';
 import tuklaw from './assets/art/tuklaw.webp';
 import unos from './assets/art/unos.webp';
@@ -23,6 +23,12 @@ import flagTalaArt from './assets/live/flag-tala.webp';
 import flagPawikanArt from './assets/live/flag-pawikan.webp';
 import flagLimbasArt from './assets/live/flag-limbas.webp';
 import flagHabagatArt from './assets/live/flag-habagat.webp';
+import flagArawArt from './assets/live/flag-araw.webp';
+import frameArawArt from './assets/live/frame-araw.webp';
+import pearlsPouch from './assets/art/pearls-pouch.webp';
+import pearlsShell from './assets/art/pearls-shell.webp';
+import pearlsChest from './assets/art/pearls-chest.webp';
+import pearlsSet from './assets/art/pearls-set.webp';
 import alabMap from './assets/art/alab-map.webp';
 import fireField from './assets/art/battlefield-fire.webp';
 import forgeArt from './assets/art/forge.webp';
@@ -281,9 +287,10 @@ const BUILDING_ART: Record<GameBuildingId, readonly [string, string, string]> = 
 export const buildingArt = (id: GameBuildingId, level: number): string => BUILDING_ART[id][level >= 7 ? 2 : level >= 4 ? 1 : 0];
 /** What the Perlas shop sells. */
 export const LOOK_ART: Readonly<Record<LookId, string>> = {
-  frameKabibe: frameKabibeArt, frameSampaguita: frameSampaguitaArt, frameAlon: frameAlonArt, frameAlab: frameAlabArt, bannerDagat: bannerDagatArt, bannerBulaklak: bannerBulaklakArt, bannerBundok: bannerBundokArt, bannerAgila: bannerAgilaArt, decorHardin: decorHardinArt, decorSulo: decorSuloArt, decorBangka: decorBangkaArt, decorArko: decorArkoArt, flagTala: flagTalaArt, flagPawikan: flagPawikanArt, flagLimbas: flagLimbasArt, flagHabagat: flagHabagatArt,
+  frameKabibe: frameKabibeArt, frameSampaguita: frameSampaguitaArt, frameAlon: frameAlonArt, frameAlab: frameAlabArt, bannerDagat: bannerDagatArt, bannerBulaklak: bannerBulaklakArt, bannerBundok: bannerBundokArt, bannerAgila: bannerAgilaArt, decorHardin: decorHardinArt, decorSulo: decorSuloArt, decorBangka: decorBangkaArt, decorArko: decorArkoArt, flagTala: flagTalaArt, flagPawikan: flagPawikanArt, flagLimbas: flagLimbasArt, flagHabagat: flagHabagatArt, flagAraw: flagArawArt, frameAraw: frameArawArt,
 };
 export { STALL_ART };
+export const PACK_ART: Readonly<Record<PackId, string>> = { supot: pearlsPouch, kabibe: pearlsShell, baul: pearlsChest, araw: pearlsSet };
 export const PLACE_ART = { family: familyPlace, heroes: heroesPlace, market: marketPlace, arena: arenaPlace, tower: towerPlace, samahan: samahanPlace, animals: animalsPlace, isles: islesPlace } as const;
 
 /** One face from a painted sheet of `cols` x `rows` portraits. Decorative: the name is always written beside it. */

@@ -20,6 +20,7 @@ import type { HeirRules } from '../court/heirs';
 import type { SamahanRules } from './samahan';
 import type { FeatRules } from './feats';
 import type { ShopRules } from './shop';
+import type { StoreRules } from './store';
 import type { RulerRules } from './ruler';
 import type { WarRules } from './war';
 import type { ContestRules } from './contest';
@@ -72,6 +73,7 @@ export interface GameRules {
   readonly ruler: RulerRules;
   readonly feats: FeatRules;
   readonly shop: ShopRules;
+  readonly store: StoreRules;
   readonly buildings: Readonly<Record<GameBuildingId, BuildingDef>>;
   readonly maxBuildingLevel: number;
   readonly buildCostFactorL1: number;

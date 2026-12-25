@@ -25,7 +25,7 @@ export function topBar(v: KingdomView): string {
   const lead = v.heroes.find((h) => h.leads)?.id ?? 'bagwis';
   const ring = v.shop.find((x) => x.kind === 'frame' && x.on);
   return `<header class="top"><div class="title"><button type="button" class="avatar f${v.ruler.title}${ring ? ` ${ring.id}` : ''}" style="--p:${v.ruler.next === null ? 100 : ((v.ruler.xp / v.ruler.next) * 100).toFixed(1)}%" data-act="ruler" aria-label="Ruler Level ${v.ruler.level}${v.ruler.gifts > 0 ? ', gifts wait for you' : ''}"><img src="${ART[outfitOf(lead)]}" alt=""><span class="kl">${v.ruler.level}</span>${v.ruler.gifts > 0 ? '<i class="gift"></i>' : ''}</button>
-    <div class="realm"><h1>Dalisay</h1><small>Kingdom ${v.kingdomLevel}</small></div><button type="button" class="people" data-act="people" aria-label="People: ${num(v.population)} of ${num(v.populationCap)}">
+    <div class="realm"><h1>Dalisay</h1><small>Kingdom ${v.kingdomLevel}</small></div><button type="button" class="people top-perlas" data-act="shop" aria-label="Perlas shop. You have ${num(v.inventory.perlas)} Perlas"><i class="pearl" aria-hidden="true"></i>${num(v.inventory.perlas)}</button><button type="button" class="people" data-act="people" aria-label="People: ${num(v.population)} of ${num(v.populationCap)}">
     ${icon('i-people', 18)} ${num(v.population)}</button><button type="button" class="round cog" data-act="tab:more" aria-label="More: save and settings">${gameIcon('gear', 34)}</button></div><div class="chips">${chips}</div></header>`;
 }
 export function tabBar(tab: string): string {

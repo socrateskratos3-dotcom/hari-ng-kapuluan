@@ -1,5 +1,6 @@
 import type { GiantId } from '../content/game/samahan';
 import type { WarOutcome } from '../content/game/war';
+import type { PackId } from '../content/game/store';
 import type { GameBuildingId } from '../content/game/types';
 import type { ArenaArmy, HeirCard, ArenaOrder, BattleReport } from '../core/index';
 // Ports: the application depends on these; infrastructure/platform implement them.
@@ -44,6 +45,14 @@ export interface SaveRepository<T> {
   exportText(document: T): Promise<string>;
   /** Verifies, migrates and validates exported text; throws if it is damaged or too new. Saves nothing. */
   importText(text: string): Promise<T>;
+}
+
+/** Real-money payments. The game asks for one pack and gets the number of a finished payment. */
+export interface Payments {
+  /** `test` never moves money. */
+  readonly mode: 'test' | 'real';
+  /** Resolves with the payment's own number, or null when the player stopped. */
+  pay(pack: PackId): Promise<string | null>;
 }
 
 /** Source of the first battle seed of a new game (unsigned 32-bit). */
